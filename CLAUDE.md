@@ -5,6 +5,23 @@ The goal is a small game: walk the town, enter every building, meet about 37 res
 Read `docs/DESIGN.md` before a big change: it holds the owner's requests, the decisions and the open tasks.
 After a big change, add one line to the decisions or open tasks in `docs/DESIGN.md`.
 
+## AI reasoning effort
+
+When choosing an effort level for a task or thread, use the lowest level that covers the decisions still open. Follow the owner's explicit choice. These defaults guide selection and do not change a running session's settings.
+
+| Work | Effort | Hollow Pine examples |
+|---|---|---|
+| Documentation and planning | Low | Record an agreed design, outline a PR or turn known steps into a test checklist. |
+| UI and straightforward changes | Low | Rename a button, adjust spacing, fix a tooltip or update an existing shortcut hint. |
+| Asset integration | Medium | Import a chair with an established workflow and verify its scale, materials and placement. |
+| Standard implementation | Medium | Add a control that synchronizes walk mode, keyboard input and fullscreen state. |
+| Complex geometry and physics | High | Diagnose why a stair landing blocks movement or why jumping traps the player in furniture. |
+| Major architectural decisions | High | Choose the engine or design how saved changes survive revisions to the town. |
+
+Use the same distinction when planning. Sketching a toolbar with known controls is Low. Deciding how those controls interact across input modes is Medium. A room description can drive furniture placement, so check what consumes the text before treating it as a copy edit.
+
+Set a clear finish condition and run the relevant checks. Record unrelated findings for later. When a difficult decision is settled, use the appropriate lower effort for routine follow-up work.
+
 ## Run
 Vite + TypeScript. Node 20.19 or newer.
 - `npm install` once, then `npm run dev` and open the URL it prints.
