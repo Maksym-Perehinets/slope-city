@@ -4,7 +4,7 @@ import type { HouseOpts, Style } from './types';
 import { fitout } from '../interior/fitout';
 import { add as ad, bx, cyl as cy, grp, mesh as ms, pl, prism, rot2 } from './geometry';
 import { R, rr } from './random';
-import { loadModel } from './model';
+import { model } from './model';
 
 const PI = Math.PI;
 
@@ -403,25 +403,9 @@ export const house = (spec: Partial<HouseOpts>): T.Group => {
     if (o.sign) {
       const sw = Math.min(w * 0.78, 12),
         shh = sw / 6;
-      const sign = ad(gr, pl(sw, shh, 'sign:' + o.sign), 0, top - 0.6 - shh / 2, fz + 0.19);
-      if (o.signModel) {
-        // Keep one cutaway target while the original lettering stands in for the GLB.
-        const mount = grp(gr, sign.position.x, sign.position.y, sign.position.z);
-        mount.userData.keep = true;
-        (gr.userData.baked ??= []).push(mount);
-        ad(mount, sign);
-        sign.castShadow = sign.receiveShadow = true;
-        loadModel(o.signModel)
-          .then((model) => {
-            model.traverse((part) => {
-              part.castShadow = part.receiveShadow = true;
-            });
-            mount.remove(sign);
-            sign.geometry.dispose();
-            mount.add(model);
-          })
-          .catch((error) => console.error('Could not load', o.sign, error));
-      }
+      const sign =
+        o.assetId === 'pine-knot' ? model('pine-knot-sign') : pl(sw, shh, 'sign:' + o.sign);
+      ad(gr, sign, 0, top - 0.6 - shh / 2, fz + 0.19);
       ad(gr, bx(sw + 0.3, 0.12, 0.12, o.trim), 0, top - 0.6 + 0.06, fz + 0.22);
       ad(gr, bx(sw + 0.3, 0.12, 0.12, o.trim), 0, top - 0.6 - shh - 0.06, fz + 0.22);
     }
