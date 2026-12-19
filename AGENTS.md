@@ -1,53 +1,44 @@
 # Hollow Pine
 
-Hollow Pine is a small, walkable Weird West town. Keep the snowy valley,
-warm windows, low-poly silhouettes and pixel textures consistent.
+A walkable Weird West town in a snowy valley. Preserve the warm windows,
+low-poly silhouettes, pixel textures and deterministic world generation.
 
-## Replies and code comments
+## Start with the task
 
-- The owner prefers short, clear replies. Lead with the result, say each point once and add detail only when useful.
-- Simplify the code first. Comment only when a hidden constraint or tricky decision needs explaining. Keep it brief and skip obvious steps.
-- See [examples](CLAUDE.md#replies-and-code-comments).
+- Check `git status --short --branch` and relevant diffs. Preserve unfinished
+  edits and untracked files. Coordinate overlapping work before editing.
+- For game changes, follow the matching row in the [task index](docs/INDEX.md).
+  Read only the guides relevant to the change. Verify paths
+  and commands against the current source and [scripts](package.json).
+- Before substantial changes, read [design notes](docs/DESIGN.md). Record
+  each major decision there in one line with the reason and any key trade-off.
+  Put unresolved questions under open tasks. Skip routine edits.
+- For assigning or transferring work, use the [effort guide and templates](docs/workflows/tasks.md).
+  Keep unrelated ideas out of the current task.
 
-## Working with the owner and Opus
+## Working style
 
-- Read `CLAUDE.md` for shared game conventions, especially coordinates,
-  terrain, textures, room keywords and walk mode. Check current file paths
-  and startup commands against `index.html`, `src/` and `package.json`.
-- Read `docs/DESIGN.md` before substantial changes. Record each major decision
-  there in one line with the reason and any key trade-off. List unresolved
-  questions under open tasks. Skip routine edits.
-- Check `git status --short --branch` and inspect relevant diffs first.
-  Preserve unfinished edits and untracked work. If another agent is editing
-  the same code, coordinate ownership before changing it. Separate worktrees
-  are useful for parallel tasks based on committed code.
-- Keep changes focused. Avoid unrelated formatting, dependency upgrades
-  and speculative abstractions. Use short, plain sentences in the game UI.
-
-## Game checks
-
-- Preserve the low-resolution render, dithering, nearest filtering and
-  16 pixels per metre. Keep world generation deterministic.
-- Check building foundations against terrain and water. Keep building names,
-  interior data and bed totals in sync. Room text affects furniture placement.
-- When changing movement or geometry, check collision and walkable surfaces
-  alongside visible meshes.
+- The owner prefers short, clear replies. Lead with the result and say each
+  point once. Use simple sentences in the game UI.
+- Simplify the code first. Comment briefly only when a hidden constraint or
+  tricky decision needs explaining. Skip obvious steps. See [examples](docs/workflows/tasks.md#examples).
+- Use typed TypeScript and ES modules. Avoid new implicit `any` parameters
+  and globals. Keep shared state in `src/app/state.ts` and debug switches in
+  `src/app/debug.ts`. Avoid unrelated formatting, upgrades and abstractions.
 
 ## Verification
 
-- On this Mac, use Playwright MCP with the dedicated AI Chrome profile
-  (`Profile 2`). Open a fresh tab for local tests. Leave work tabs, browser
-  sign-in and saved data alone. If the AI profile is unavailable, report it.
-- Bind the dev server to loopback. Keep screenshots outside the repository
-  unless requested. Stop any temporary server you started after testing.
-- Use the scripts available in `package.json`. Run `npm run typecheck` for
-  TypeScript changes and `npm run build` for integration changes. Compare
-  failures with the baseline when working in a changing tree.
-- For game changes, run `npm run dev` and open the printed URL in a
-  WebGL-capable browser. Check the console, confirm the town renders and
-  exercise the changed behavior. Playwright can drive these checks.
-- For geometry changes, inspect the main street, a cutaway and Stand inside.
-  Walk through a doorway and climb a stair. Use `window.__walk` if available.
-  For lighting changes, compare Frost morning and Snowy evening.
-- Report checks run, failures and any unverified behavior. A successful
-  build alone does not establish that the scene renders or movement works.
+- Run `npm run typecheck` for TypeScript edits and `npm run build` for
+  integration changes. Before committing, run typecheck, `npm run lint`
+  and `npm run format:check`.
+- For game changes, follow the [browser checks](docs/workflows/testing.md).
+  Use Playwright MCP with the dedicated AI Chrome profile (`Profile 2`) in
+  a fresh tab. Keep work tabs, sign-in and saved data untouched. Report an
+  unavailable profile. Bind servers to loopback and stop any you start.
+- Preserve 560 × 315 rendering, dithering, nearest filtering and 16 pixels
+  per metre. Check foundations against terrain and water. Keep building
+  names, interior data and bed totals in sync.
+- Room text can change furniture. Check placement, collision, walking
+  surfaces and the floor plan together when geometry changes.
+- Report checks run, failures and anything unverified. Compare failures
+  with the baseline when the working tree is changing.

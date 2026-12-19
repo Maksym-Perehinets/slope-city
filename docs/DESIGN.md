@@ -22,6 +22,7 @@ Read this before a big change. It records what the owner asked for, what was dec
 10. First-person walk mode: WASD, mouse look, Space to jump, walk inside.
 
 ## Decisions and the reasons
+- **Agent guidance** lives in one shared [guide](../AGENTS.md) to avoid duplicate instructions. The [task index](INDEX.md) needs updates when code or checks move.
 - **Two rows along one street**, 12 m of clear street between the porches, about 5 m between buildings. The rows follow the curve of the river.
 - **West row (uphill side):** lodge, store and post office, sheriff and jail, doctor and barber, schoolhouse, livery stable.
 - **East row (river side):** Pine Knot saloon, assay and mine office, smithy, bunkhouse, sawmill (with water wheel), Widow Carr's cabin.

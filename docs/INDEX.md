@@ -1,0 +1,27 @@
+# Find a task
+
+Pick the closest row. Follow the links or search for the named symbol.
+Use the [browser checklist](workflows/testing.md) for all game changes.
+
+| Task | Start here | Also check |
+|---|---|---|
+| Startup or loading | [Entry](../src/main.ts) → [openTown](../src/app/town-view.ts) → [build](../src/app/scene.ts) | [Viewer state](../src/app/state.ts), first shot and console |
+| UI, fullscreen or input | [Markup](../index.html), [CSS](../src/styles/main.css), [controls](../src/app/controls.ts) | [Walk input](../src/app/walk-input.ts), keyboard and touch |
+| Camera or cutaway | [Shots](../src/app/town-view.ts), [framing](../src/app/framing.ts), [setInside](../src/app/buildings.ts) | [Baked layers](architecture/rendering.md), both floors |
+| Light, mood or pixels | [setMood](../src/app/scene.ts), [renderer](../src/engine/renderer.ts) | [Rendering](architecture/rendering.md), both moods |
+| Road, river, bridge or foundation | [Town layout](../src/towns/hollow-pine/town.ts), [heights](../src/engine/heights.ts) | [Terrain](architecture/terrain.md), bridge approaches and floor heights |
+| Trees, people or street props | [Vegetation](../src/engine/vegetation.ts), [figures](../src/engine/figures.ts), [props](../src/engine/props.ts) | [Town placement](../src/towns/hollow-pine/town.ts), paths and seed |
+| Building, door or stairs | [house](../src/engine/building.ts), [fitout](../src/interior/fitout.ts) | [Interiors](architecture/interiors.md), [walking](architecture/walking.md) |
+| Furniture or room text | [Chair example](architecture/interiors.md#changing-a-chair), [models](../src/interior/furniture.ts), [fill](../src/interior/fill.ts), [placement](../src/interior/rooms.ts) | [Floor plan](../src/app/floorplan.ts), [collision](../src/interior/collision.ts), [walk test](../tests/walk.ts) |
+| Residents, beds or visitors | [Interior data](../src/towns/hollow-pine/interiors.ts), [residents](../src/app/residents.ts) | [Building specs](../src/towns/hollow-pine/town.ts), [room rules](architecture/interiors.md) |
+| Movement or collision | [walkTick](../src/app/walk.ts), [collision data](../src/interior/collision.ts) | [Walking](architecture/walking.md), [walk test](../tests/walk.ts) |
+| Town map | [Plan](../src/app/plan.ts), [relief](../src/engine/relief.ts) | Building numbers, orientation and camera marker |
+
+For data shapes, see [building and room types](../src/engine/types.ts),
+[town and shot types](../src/towns/types.ts) or [viewer types](../src/app/types.ts).
+
+## Planning
+
+- [Design decisions and open questions](DESIGN.md) explain why the town works this way.
+- [Roadmap](ROADMAP.md) tracks planned features and review criteria.
+- [Task briefs, handoffs and effort levels](workflows/tasks.md) support coordination.

@@ -2,7 +2,7 @@ import type { TownInteriors } from '../types';
 
 /* Hollow Pine interiors: rooms, contents, beds and the reason for each building's place.
    Room: [name, width share, what is inside, beds]. Rows run from the front (street side) to the back.
-   src/interior reads the same data to build the 3D furniture, so text keywords matter (see CLAUDE.md). */
+   Room text affects furniture placement. See docs/architecture/interiors.md. */
 export const interiors: TownInteriors = {
   visitors: [
     [
