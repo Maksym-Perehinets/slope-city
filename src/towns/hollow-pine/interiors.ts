@@ -2,7 +2,7 @@ import type { TownInteriors } from '../types';
 
 /* Hollow Pine interiors: rooms, contents, beds and the reason for each building's place.
    Room: [name, width share, what is inside, beds]. Rows run from the front (street side) to the back.
-   Room text affects furniture placement. See docs/architecture/interiors.md. */
+   Blender layouts fix furniture placement for converted buildings. See docs/architecture/interiors.md. */
 export const interiors: TownInteriors = {
   visitors: [
     [
@@ -32,6 +32,7 @@ export const interiors: TownInteriors = {
   ],
   buildings: {
     'Hollow Pine lodge': {
+      building: 'hollow-pine-lodge',
       role: 'Lodge and meals',
       why: 'It is the first big house on the street from the north road. Travellers come in cold and see its lit windows first. The livery is at the far end, so guests walk the whole street past the store and the saloon.',
       fl: [
@@ -96,6 +97,7 @@ export const interiors: TownInteriors = {
       ],
     },
     'Store and post office': {
+      building: 'store-and-post-office',
       role: 'Trade and mail',
       why: 'It stands next to the lodge. Mail comes in on the sled to the lodge door and crosses to the post window in a minute. The family lives upstairs to guard the goods.',
       fl: [
@@ -152,6 +154,7 @@ export const interiors: TownInteriors = {
       ],
     },
     'Sheriff and jail': {
+      building: 'sheriff-and-jail',
       role: 'Law',
       why: 'It stands in the middle of the west row, straight across from the saloon. From the office window the sheriff sees the saloon door all night.',
       fl: [
@@ -187,6 +190,7 @@ export const interiors: TownInteriors = {
       ],
     },
     'Doctor and barber': {
+      building: 'doctor-and-barber',
       role: 'Doctor and barber',
       why: 'It stands between the jail and the school. Miners hurt at the mine come down the street, and the doctor can reach the school or the jail in a few steps.',
       fl: [
@@ -216,6 +220,7 @@ export const interiors: TownInteriors = {
       ],
     },
     Schoolhouse: {
+      building: 'schoolhouse',
       role: 'School and meeting hall',
       why: 'It stands near the middle of town, away from the saloon. On Sundays without a pastor it is also the meeting hall. Its bell rings for school, for fire and for a lost child in the snow.',
       fl: [
@@ -245,6 +250,7 @@ export const interiors: TownInteriors = {
       ],
     },
     'Livery stable': {
+      building: 'livery-stable',
       role: 'Horses and sleds',
       why: 'It stands at the south end of the west row, the last building before the bridge road. Teams come in from the valley road and stop here first. The corral climbs the slope behind it.',
       fl: [
@@ -267,6 +273,7 @@ export const interiors: TownInteriors = {
       ],
     },
     'Pine Knot saloon': {
+      building: 'pine-knot-saloon',
       role: 'Saloon',
       why: 'It stands at the north end of the east row, opposite the lodge, so every traveller and every miner from the diggings passes its door. The sheriff watches it from across the street.',
       fl: [
@@ -320,6 +327,7 @@ export const interiors: TownInteriors = {
       ],
     },
     'Assay and mine office': {
+      building: 'assay-and-mine-office',
       role: 'Mine business',
       why: 'It stands next to the saloon on the east row, on the path the miners take down from the diggings. They weigh their ore here first, then walk next door to spend the money.',
       fl: [
@@ -344,6 +352,7 @@ export const interiors: TownInteriors = {
       ],
     },
     Smithy: {
+      building: 'smithy',
       role: 'Work and home',
       why: 'It stands in the middle of the east row. The sawmill, the mine carts and the sleds all need iron work. Its fire is far from the lodge and the store.',
       fl: [
@@ -382,6 +391,7 @@ export const interiors: TownInteriors = {
       ],
     },
     Bunkhouse: {
+      building: 'bunkhouse',
       role: 'Lodging',
       why: 'It stands next to the sawmill, so the hands walk to work in the dark without crossing the street.',
       fl: [
@@ -398,6 +408,7 @@ export const interiors: TownInteriors = {
       ],
     },
     Sawmill: {
+      building: 'sawmill',
       role: 'Work',
       why: 'It stands on the river bank so the water wheel can drive the saw. A flume brings faster water from upstream.',
       fl: [
@@ -427,6 +438,7 @@ export const interiors: TownInteriors = {
       ],
     },
     'Widow Carr\u2019s cabin': {
+      building: 'widow-carrs-cabin',
       role: 'Home',
       why: 'It stands between the street and the river, close to the bridge road. The widow sells eggs to everyone who passes.',
       fl: [
@@ -456,6 +468,7 @@ export const interiors: TownInteriors = {
       ],
     },
     'Cabin of the Olsens': {
+      building: 'cabin-of-the-olsens',
       role: 'Home',
       why: 'It stands on its own levelled pad above the street, with a stone base on the downhill side. The family wanted a view of the valley.',
       fl: [
@@ -480,6 +493,7 @@ export const interiors: TownInteriors = {
       ],
     },
     'Cabin of Swede Pete': {
+      building: 'cabin-of-swede-pete',
       role: 'Home',
       why: 'It stands highest on the slope, near the mine path. Pete and his brother walk to the mine in ten minutes.',
       fl: [
@@ -497,6 +511,7 @@ export const interiors: TownInteriors = {
       ],
     },
     Chapel: {
+      building: 'chapel',
       role: 'Church',
       why: 'It stands across the river on the east bank. The founders wanted the dead on the far side of the water.',
       fl: [

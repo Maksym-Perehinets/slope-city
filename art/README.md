@@ -54,3 +54,34 @@ const local = (...v) => porch.localToWorld(cam.position.clone().set(...v))
 cam.position.copy(local(-0.78, 1.72, 9.13))
 cam.lookAt(local(0, 2.61, 8))
 ```
+
+## Building scenes
+
+Each converted building has an editable scene in `art/buildings` and a matching
+GLB and JSON file in `src/towns/hollow-pine/assets`. The first files preserve
+the existing town's geometry. Edit the Blender scene for future changes.
+Materials use game palette keys. The studio preview shows base colours.
+The game adds pixel textures, sign lettering, lighting and dithering.
+
+Move a chair in its room collection, save and export from the repository root.
+
+```sh
+blender -b --factory-startup art/buildings/pine-knot-saloon.blend --python-exit-code 1 -P art/export-building.py
+```
+
+- Keep the Building collection and its flat object hierarchy. Preview cameras
+  stay out of the GLB. One Blender unit equals one metre.
+- Preserve each object's unique `hpId`, its `hpLayer` (ground, up or roof)
+  and its `hpKind`. Furniture uses `hpRoom` for floor, row and column, starting
+  at zero. Update that address when moving an item into another room.
+- `hpSolid` enables collision. `hpSleeps` counts sleeping places. Stacked goods
+  share an `hpPlacement`. Chairs move independently of their tables.
+- `hpModel` selects a separately reviewed GLB at this object's transform when
+  available. Edit that asset for detail and the building scene for placement.
+- The JSON holds wall and stair collision, room bounds, clearances and smoke
+  anchors. Update those when changing the structure. Furniture bounds come
+  from the GLB. Keep the texture order and random draw count stable so a
+  furniture edit does not move the forest or change other buildings.
+
+Run the [walk check](../docs/workflows/testing.md) and compare the plan and
+cutaway. Check doorways, stairs, both moods and both floors where applicable.

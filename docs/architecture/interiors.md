@@ -12,7 +12,14 @@ and optional bed count. Rows run from the front of the building to the back.
 [rooms](../../src/interior/rooms.ts) converts those shares into local bounds.
 [fitout](../../src/interior/fitout.ts) adds partitions, doors and upper floors.
 
-## Room text changes geometry
+## Blender buildings
+
+Follow the [scene export guide](../../art/README.md#building-scenes). The
+[building loader](../../src/towns/hollow-pine/buildings.ts) reads the room
+and object data before the static bake. Changing prose cannot move a chair.
+A building without a layout file still uses the original rules below.
+
+## Legacy room text and geometry
 
 Check the matching branch of [fill](../../src/interior/fill.ts) before editing
 prose. Order matters. For example, a barber shop must avoid the general shop

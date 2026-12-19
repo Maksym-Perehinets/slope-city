@@ -1,4 +1,5 @@
 import type { FloorSpec, RoomSpec } from '../engine';
+import type { Fixture } from '../towns/hollow-pine/buildings';
 import type { Place } from '../towns';
 import { esc } from './dom';
 
@@ -160,6 +161,8 @@ export function floorSVG(
   const o: string[] = [];
   let y = d / 2,
     n = n0;
+  const labels: string[] = [];
+  const fixtures: Fixture[] | undefined = p.g?.userData.fixtures;
   const out: PlanRoom[] = [];
   f.rows.forEach((row) => {
     const rh = row.h * d,
@@ -171,33 +174,35 @@ export function floorSVG(
       o.push(
         `<rect x="${x}" y="${y0}" width="${rw}" height="${rh}" fill="${RC[t][0]}" stroke="#d8c8a8" stroke-width=".1"/>`,
       );
-      o.push(furn(r, x, y0, rw, rh));
-      const beds = r[3] || 0;
-      if (beds) {
-        const cols = Math.max(1, Math.floor((rw - 0.3) / 1.12));
-        for (let i = 0; i < beds; i++) {
-          const c = i % cols,
-            rr = Math.floor(i / cols),
-            bx = x + 0.25 + c * 1.12,
-            by = y0 + 0.25 + rr * 2.15;
-          if (by + 1.9 > y0 + rh) continue;
-          o.push(
-            `<rect x="${bx}" y="${by}" width=".9" height="1.9" fill="#c9b48a" stroke="#15100c" stroke-width=".05"/><rect x="${bx + 0.1}" y="${by + 0.1}" width=".7" height=".4" fill="#efe4cf"/>`,
-          );
+      if (!fixtures) {
+        o.push(furn(r, x, y0, rw, rh));
+        const beds = r[3] || 0;
+        if (beds) {
+          const cols = Math.max(1, Math.floor((rw - 0.3) / 1.12));
+          for (let i = 0; i < beds; i++) {
+            const c = i % cols,
+              rr = Math.floor(i / cols),
+              bx = x + 0.25 + c * 1.12,
+              by = y0 + 0.25 + rr * 2.15;
+            if (by + 1.9 > y0 + rh) continue;
+            o.push(
+              `<rect x="${bx}" y="${by}" width=".9" height="1.9" fill="#c9b48a" stroke="#15100c" stroke-width=".05"/><rect x="${bx + 0.1}" y="${by + 0.1}" width=".7" height=".4" fill="#efe4cf"/>`,
+            );
+          }
         }
+        if (/stair|ladder/i.test(r[2]))
+          o.push(
+            `<g><rect x="${x + rw - 1.25}" y="${y0 + 0.15}" width="1.1" height="2.4" fill="#1e1610" stroke="#d8c8a8" stroke-width=".06"/>${[0, 1, 2, 3, 4, 5].map((k) => `<line x1="${x + rw - 1.25}" x2="${x + rw - 0.15}" y1="${y0 + 0.45 + k * 0.38}" y2="${y0 + 0.45 + k * 0.38}" stroke="#d8c8a8" stroke-width=".05"/>`).join('')}</g>`,
+          );
       }
-      if (/stair|ladder/i.test(r[2]))
-        o.push(
-          `<g><rect x="${x + rw - 1.25}" y="${y0 + 0.15}" width="1.1" height="2.4" fill="#1e1610" stroke="#d8c8a8" stroke-width=".06"/>${[0, 1, 2, 3, 4, 5].map((k) => `<line x1="${x + rw - 1.25}" x2="${x + rw - 0.15}" y1="${y0 + 0.45 + k * 0.38}" y2="${y0 + 0.45 + k * 0.38}" stroke="#d8c8a8" stroke-width=".05"/>`).join('')}</g>`,
-        );
       n++;
-      o.push(
+      labels.push(
         `<circle cx="${x + 0.55}" cy="${y - 0.55}" r=".42" fill="#efe4cf"/><text x="${x + 0.55}" y="${y - 0.53}" font-size=".5" font-weight="800" fill="#15100c" text-anchor="middle" dominant-baseline="central">${n}</text>`,
       );
       {
         const mx = Math.floor((rw - 1.25) / 0.26);
         if (mx >= 4)
-          o.push(
+          labels.push(
             `<text x="${x + 1.1}" y="${y - 0.53}" font-size=".46" fill="#efe4cf" dominant-baseline="central">${esc(r[0].length > mx ? r[0].slice(0, mx - 1) + '…' : r[0])}</text>`,
           );
       }
@@ -209,6 +214,29 @@ export function floorSVG(
   o.push(
     `<rect x="${-w / 2}" y="${-d / 2}" width="${w}" height="${d}" fill="none" stroke="#efe4cf" stroke-width=".28"/>`,
   );
+  if (fixtures) {
+    for (const item of fixtures) {
+      if (item.fi !== fi) continue;
+      const { x0, x1, z0, z1, kind } = item;
+      const color = item.sleeps
+        ? '#c9b48a'
+        : kind === 'stove'
+          ? '#313135'
+          : kind === 'chair'
+            ? '#7a6448'
+            : FW;
+      o.push(
+        `<g data-fixture="${esc(item.id)}">`,
+        kind === 'cardTable' || (kind === 'table' && Math.abs(x1 - x0 - (z1 - z0)) < 0.01)
+          ? fc((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, color)
+          : fR(x0, z0, x1 - x0, z1 - z0, color),
+        '</g>',
+      );
+    }
+    const stair = p.g?.userData.stair;
+    if (stair) o.push(fR(stair.x0, stair.z0, stair.x1 - stair.x0, stair.z1 - stair.z0, '#1e1610'));
+  }
+  o.push(...labels);
   if (fi === 0) {
     const dx = p.o.door || 0,
       dw = p.o.dw || 1.3;

@@ -28,6 +28,10 @@ export async function loadModels(assets: Record<string, string>): Promise<void> 
   for (const result of results) if (result.status === 'rejected') throw result.reason;
 }
 
+export function hasModel(id: string): boolean {
+  return templates.has(id);
+}
+
 /** Resolve palette keys in placement order so network timing cannot change seeded textures. */
 export function model(id: string): Group {
   const template = templates.get(id);
