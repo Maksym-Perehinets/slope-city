@@ -6,6 +6,7 @@ Read this before a big change. It records what the owner asked for, what was dec
 - A Weird West town with an old-school RPG look, like the early Elder Scrolls games: low-poly 3D, pixel textures, low render resolution, dithering.
 - Hollow Pine is the chosen town. The owner likes it because it is cozy: snow, warm lit windows, smoke from every chimney, a dark pine valley.
 - The long-term goal is a small game built from this town. A move to Godot is possible later. A .glb export of the town is a planned step.
+- Each world will start with the same handcrafted town. The simulation will keep running without viewers. See the [first three phases](ROADMAP.md) for the website, Blender workflow and simulation plan.
 - The weird element must stay small and specific. Hollow Pine has one: the antler circle with the bone figure in the woods east of the river. The rest of the town is a normal, living town.
 
 ## Owner's requests so far (in order)
