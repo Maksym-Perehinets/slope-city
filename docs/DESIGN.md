@@ -23,6 +23,7 @@ Read this before a big change. It records what the owner asked for, what was dec
 
 ## Decisions and the reasons
 - The [Pine Knot lamp](../art/README.md) loads an editable Blender model as a GLB on the existing light so its identity and flicker survive art changes. Loading separately lets the town open while the mesh arrives.
+- The two Pine Knot bar tables share one GLB. Their chairs set the full collision bounds before the model arrives, so placement stays deterministic.
 - Blender material names select town shaders to keep the pixel palette and unlit glass. Studio shading stays in Blender.
 - **Agent guidance** lives in one shared [guide](../AGENTS.md) to avoid duplicate instructions. The [task index](INDEX.md) needs updates when code or checks move.
 - **Two rows along one street**, 12 m of clear street between the porches, about 5 m between buildings. The rows follow the curve of the river.
