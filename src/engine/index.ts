@@ -1,6 +1,7 @@
 /* The pixel-3D engine: seeded random, pixel textures, materials, geometry, terrain, building kit, props, sky and renderer. */
 export { R, clamp, lerp, rr, seed, sm } from './random';
 export { tex } from './textures';
+export { loadModel } from './model';
 export { material } from './materials';
 export { add, bx, cyl, grp, mesh, pl, prism, rot2 } from './geometry';
 export { along, near, pads, path } from './heights';

@@ -3,6 +3,7 @@ import * as T from 'three';
 import * as E from '../../engine';
 import { R, clamp, lerp, rr, sm } from '../../engine';
 import type { Place, TownCtx, TownDef } from '../types';
+import porchLamp from './assets/pine-knot-lamp.glb?url';
 import { interiors } from './interiors';
 
 const PI = Math.PI;
@@ -88,14 +89,26 @@ function kit(ctx: TownCtx) {
             s.o.d / 2 + (s.o.ff ? 0.4 : 0) + (s.lamp[1] ?? 1.6),
             s.ry,
           );
-          k.lamp(
+          const light = k.lamp(
             s.x + ox,
             fl + (s.lamp[2] ?? 2.7),
             s.z + oz,
             s.lamp[3] || 0xffa040,
             s.lamp[4] || 1.4,
             s.lamp[5] || 22,
+            1,
+            !s.lampModel,
           );
+          if (s.lampId) light.name = s.lampId;
+          if (s.lampModel) {
+            E.loadModel(s.lampModel)
+              .then((model) => {
+                // Face the street while keeping the original world-aligned footprint.
+                model.rotation.y = -PI / 2;
+                light.add(model);
+              })
+              .catch((error) => console.error('Could not load', light.name, error));
+          }
         }
         if (s.beds !== null) ctx.places.push(s);
       });
@@ -439,7 +452,11 @@ const hollow: TownDef = {
         lit: 0.9,
         shut: null,
       },
-      { lamp: [0, 1.6, 2.8, 0xffa040, 1.8, 26] },
+      {
+        lamp: [0, 1.6, 2.8, 0xffa040, 1.8, 26],
+        lampId: 'pine-knot-porch-lamp',
+        lampModel: porchLamp,
+      },
     );
     B(
       'Assay and mine office',

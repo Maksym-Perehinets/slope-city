@@ -10,6 +10,7 @@ Use the [browser checklist](workflows/testing.md) for all game changes.
 | Camera or cutaway | [Shots](../src/app/town-view.ts), [framing](../src/app/framing.ts), [setInside](../src/app/buildings.ts) | [Baked layers](architecture/rendering.md), both floors |
 | Light, mood or pixels | [setMood](../src/app/scene.ts), [renderer](../src/engine/renderer.ts) | [Rendering](architecture/rendering.md), both moods |
 | Road, river, bridge or foundation | [Town layout](../src/towns/hollow-pine/town.ts), [heights](../src/engine/heights.ts) | [Terrain](architecture/terrain.md), bridge approaches and floor heights |
+| Pine Knot porch lamp | [Blender export and preview](../art/README.md), [GLB loader](../src/engine/model.ts) | [Town placement](../src/towns/hollow-pine/town.ts), both moods |
 | Trees, people or street props | [Vegetation](../src/engine/vegetation.ts), [figures](../src/engine/figures.ts), [props](../src/engine/props.ts) | [Town placement](../src/towns/hollow-pine/town.ts), paths and seed |
 | Building, door or stairs | [house](../src/engine/building.ts), [fitout](../src/interior/fitout.ts) | [Interiors](architecture/interiors.md), [walking](architecture/walking.md) |
 | Furniture or room text | [Chair example](architecture/interiors.md#changing-a-chair), [models](../src/interior/furniture.ts), [fill](../src/interior/fill.ts), [placement](../src/interior/rooms.ts) | [Floor plan](../src/app/floorplan.ts), [collision](../src/interior/collision.ts), [walk test](../tests/walk.ts) |
