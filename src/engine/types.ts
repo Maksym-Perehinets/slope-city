@@ -45,6 +45,8 @@ export type RoofKind = 'gable' | 'flat' | 'hip' | 'shed' | 'false' | (string & {
 
 /** Options of `house`. Local origin is the floor centre; the front faces +z. */
 export interface HouseOpts {
+  /** Shared identifier for the building’s authored props. */
+  assetId?: string;
   w: number;
   d: number;
   /** Storey height. */
@@ -74,7 +76,6 @@ export interface HouseOpts {
   /** Door x offset on the front. */
   door: number;
   sign: string | null;
-  bucketModel?: string;
   snow: boolean;
   logs: boolean;
   /** Pad lift above the ground. */
