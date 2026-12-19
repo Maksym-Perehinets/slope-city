@@ -1,4 +1,4 @@
-# Hollow Pine · First three phases
+# Hollow Pine roadmap
 
 **Goal.** Open Hollow Pine on a phone in the morning and find out what happened
 overnight. Walk through the same town on a PC. Both devices see one history.
@@ -6,6 +6,28 @@ overnight. Walk through the same town on a PC. Both devices see one history.
 Phase 0 gave us a walkable browser preview. The next three phases use one place,
 the Pine Knot saloon, to prove the website, art workflow and simulation work
 together. The existing porch lamp gives us a small first experiment.
+Phases 4–8 are a backlog for later.
+
+## P0 · Owner decision for Sunday, 20 December 2026
+
+- [ ] **Decide how Codex and Claude should find their way around the repo.**
+  Aim to cut the cost of long prompts and repeated file searches while keeping
+  the owner focused on outcomes, demos and decisions.
+
+Questions for the owner
+
+1. What must every agent know at startup? Consider a short shared guide with
+   the essential rules and links to the rest. Keep each rule in one place.
+2. What can agents read on demand? Try a small task index that points from
+   common requests to the right files, tests and relevant design decisions.
+3. What should survive a handoff? Try a brief note with the goal, current
+   branch, verified results and next decision so a new agent can start fresh.
+
+**Finish the decision** by choosing one layout and a cheap way to test it.
+For example, ask a fresh agent where to change a chair and how to verify it.
+Compare input tokens (or text read), searches and files opened before and
+after. Check that it still finds the floor plan, collision and walking tests.
+Keep the change only if it saves work without missing relevant checks.
 
 ## What we have decided
 
@@ -81,6 +103,62 @@ same speed. Restart the service and check that recorded events stay intact.
 For the first test, resume from the last saved time after a shutdown. A running
 server with no viewers continues normally.
 
+## Later phases · To do
+
+### 4. First autonomous resident
+
+- [ ] Give the barman a bed, a shift, basic needs and a route between the
+      bedroom and bar. Let him open up, use the lamp and close for the night.
+- [ ] Follow him on either device. Check that he can recover from a blocked
+      route and resume his routine after a save. Keep basic actions working
+      when the local model is offline.
+
+### 5. Experiments with local AI
+
+- [ ] Give a resident perception, memories, beliefs, emotions, goals and a
+      personality. Let the owner inspect what the resident saw, remembered
+      and chose. Keep private knowledge separate from the town's event log.
+- [ ] Replay the same evening from a saved snapshot. Vary one thing at a time,
+      such as memory, reflection, model or fine-tuning. Compare behaviour,
+      response time and hardware use. Only allow actions the world can carry out.
+
+### 6. A small community
+
+- [ ] Bring Big Nils and the cook into the saloon. Give them separate routines,
+      possessions and relationships. Let them share news and disagree.
+- [ ] Watch one meal service, then run several days at high speed. Check that
+      people can share doors and furniture and remember their interactions.
+
+### 7. A working town and economy
+
+- [ ] Connect the store and saloon with a delivery. Track stock, ownership,
+      prices and payments. See how the cook responds when supplies run out.
+- [ ] Expand through the sheriff's office, lodge, workshops, homes and remaining
+      buildings toward 37 residents. Add visitors, jobs, wages and trade.
+      Give each resident a home and replace decorative crowds as people arrive.
+- [ ] Let the owner review overnight events, follow a resident or business
+      and compare independent saves that began with the same town.
+
+### 8. A town that changes over time
+
+- [ ] Start with a repair. Then let residents build extensions, move homes,
+      form families, start businesses and eventually establish new settlements.
+      Each change needs a cause, resources, time and a place in the history.
+- [ ] Keep changes to trees, buildings and possessions across restarts. Update
+      appearance, collision, ownership and routes together. Preserve day zero.
+- [ ] Explore optional intervention. Introduce a circumstance or suggestion,
+      record it in the history and observe how residents respond. Keep
+      observation the default.
+
+### Work to carry across phases
+
+- [ ] Extend the Blender workflow to buildings, props, animated residents,
+      horses and trees. Keep procedural forests clear of authored paths.
+- [ ] Add weather, snowfall, wear, warm interior light and spatial sound.
+      Check the same scenes on phone and PC as the town grows.
+- [ ] Support owner edits to objects and surroundings on both devices.
+      Keep experimental worlds separate from the original town.
+
 ## How to lead the work without writing code
 
 Give one agent one observable outcome at a time. Practice a different skill
@@ -110,9 +188,3 @@ when assigning work.
 Keep the [walking checks](../tests/walk.ts) passing throughout. They cover
 15 buildings, 55 accessible rooms, two locked cells, four climbs, the bridge
 and 37 sleeping places.
-
-## After these three phases
-
-Give one saloon resident a routine and a memory of the evening. Try different
-local models against the same saved starting conditions. Add Big Nils, the
-barman and the cook one at a time before expanding to the rest of the town.
