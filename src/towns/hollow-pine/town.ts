@@ -3,6 +3,7 @@ import * as T from 'three';
 import * as E from '../../engine';
 import { R, clamp, lerp, rr, sm } from '../../engine';
 import type { Place, TownCtx, TownDef } from '../types';
+import barBucket from './assets/pine-knot-bucket.glb?url';
 import porchLamp from './assets/pine-knot-lamp.glb?url';
 import { interiors } from './interiors';
 
@@ -447,6 +448,7 @@ const hollow: TownDef = {
         inner: 'bat:#6a2a24',
         ff: 2.2,
         sign: 'PINE KNOT SALOON',
+        bucketModel: barBucket,
         porch: { d: 2.6, two: true },
         chim: 'R',
         lit: 0.9,

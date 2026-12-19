@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { add as ad, bx } from '../engine/geometry';
+import { loadModel } from '../engine/model';
 import type { HouseOpts, Room } from '../engine/types';
 import { R, lerp } from '../engine/random';
 import { F, W3 } from './furniture';
@@ -85,7 +86,27 @@ export function fill(c: T.Group, rm: Room, o: HouseOpts) {
     wallPut(c, rm, F.stove(ch), 'L', 0.5);
     wallPut(c, rm, F.antlers(), 'L', 0.2, 0, 2.2);
     wallPut(c, rm, F.picture(1.2, 0.7), 'R', 0.75, 0, 1.8);
-    [0.3, 0.7].forEach((u) => midPut(c, rm, F.bucket(), u, 0.92));
+    const buckets = [0.3, 0.7].map((u) => {
+      const bucket = F.bucket();
+      midPut(c, rm, bucket, u, 0.92);
+      return bucket;
+    });
+    if (o.bucketModel) {
+      // Keep the measured pails out of the static bake until the model arrives.
+      for (const bucket of buckets) bucket.userData.keep = true;
+      loadModel(o.bucketModel)
+        .then((model) => {
+          model.rotation.y = PI;
+          model.traverse((part) => {
+            if (part instanceof T.Mesh) part.castShadow = part.receiveShadow = true;
+          });
+          for (const bucket of buckets) {
+            bucket.clear();
+            bucket.add(model.clone());
+          }
+        })
+        .catch((error) => console.error('Could not load bar bucket', error));
+    }
     return;
   }
   if (/dining/.test(n)) {
