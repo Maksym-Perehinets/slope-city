@@ -89,6 +89,10 @@ export function furn(r: RoomSpec, x: number, y0: number, rw: number, rh: number)
         fc(xx, y0 + rh / 2 + 0.75, 0.16, '#7a6448'),
       );
     }
+  } else if (/barber/.test(n)) {
+    o.push(fc(cx, y0 + rh / 2, 0.36, '#7a2a22'), fR(cx - 0.36, y0 + 0.2, 0.72, 0.47));
+  } else if (/surgery/.test(n)) {
+    o.push(fR(x + 0.8, y0 + 0.2, 0.8, 1.9, '#c8c0b0'), fR(x + rw - 0.6, y0 + 1, 0.4, 1.2));
   } else if (/shop/.test(n)) {
     o.push(
       fR(x + 0.5, y0 + 1.2, rw - 1.8, 0.6, '#8a5a32'),
@@ -150,7 +154,7 @@ export function floorSVG(
 ): { svg: string; rooms: PlanRoom[]; n: number } {
   const w = p.o.w,
     d = p.o.d,
-    pd = fi === 0 ? (p.o.porch ? p.o.porch.d || 2.4 : p.o.ramada || 0) : 0,
+    pd = fi === 0 ? (p.o.porch ? p.o.porch.d || 2.4 : 0) : 0,
     P = 0.7,
     H2 = d + pd;
   const o: string[] = [];
@@ -213,7 +217,7 @@ export function floorSVG(
     );
     if (pd)
       o.push(
-        `<rect x="${-w / 2}" y="${d / 2 + 0.15}" width="${w}" height="${pd - 0.15}" fill="none" stroke="#b9a88d" stroke-width=".08" stroke-dasharray=".3 .2"/><text x="0" y="${d / 2 + pd / 2 + 0.1}" font-size=".5" fill="#b9a88d" text-anchor="middle" dominant-baseline="central">${p.o.ramada ? 'Ramada' : 'Porch'}</text>`,
+        `<rect x="${-w / 2}" y="${d / 2 + 0.15}" width="${w}" height="${pd - 0.15}" fill="none" stroke="#b9a88d" stroke-width=".08" stroke-dasharray=".3 .2"/><text x="0" y="${d / 2 + pd / 2 + 0.1}" font-size=".5" fill="#b9a88d" text-anchor="middle" dominant-baseline="central">Porch</text>`,
       );
   }
   return {

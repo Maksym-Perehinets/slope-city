@@ -4,8 +4,6 @@ export const debug = window as unknown as {
   DEBUGNAN?: boolean;
   /** Log inside-view camera positions. */
   DBG?: boolean;
-  /** Skip the thumbnails of the other towns in the picker. */
-  NOPICK?: boolean;
   /** Walk mode handles for tests. */
   __walk?: unknown;
 };

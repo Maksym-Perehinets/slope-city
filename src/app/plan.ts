@@ -1,7 +1,7 @@
 import * as E from '../engine';
 import * as T from 'three';
 import { $, esc } from './dom';
-import { S, cam, oc, state } from './state';
+import { town, cam, oc } from './state';
 
 /* The 2D town plan (SVG) and the camera marker on it. */
 /* plan */
@@ -34,19 +34,10 @@ export function plan(st) {
       `<polyline points="${L.pts.map((q) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ')}" fill="none" stroke="${L.c}" stroke-width="${L.w}" stroke-linecap="round" stroke-linejoin="round" opacity=".9"${L.dash ? ` stroke-dasharray="${k * 0.6} ${k * 0.9}"` : ''}/>`,
     ),
   );
-  const TC = {
-      cypress: '#2e3a1e',
-      pine: '#1e3024',
-      cottonwood: '#5a6a26',
-      dead: '#4a4038',
-      saguaro: '#3e5a2e',
-      joshua: '#5a5a34',
-    },
-    TR = { cypress: 3, pine: 2.6, cottonwood: 3.2, dead: 1.6, saguaro: 1.2, joshua: 1.8 };
-  (st.scene.userData.trees || []).forEach(([kd, x, z, s]) => {
+  (st.scene.userData.trees || []).forEach(([, x, z, s]) => {
     if (x > e.x0 && x < e.x0 + e.size && z > e.z0 && z < e.z0 + e.size)
       o.push(
-        `<circle cx="${x.toFixed(1)}" cy="${z.toFixed(1)}" r="${(TR[kd] * s).toFixed(1)}" fill="${TC[kd]}" stroke="#0c0906" stroke-width="${k * 0.2}" opacity=".9"/>`,
+        `<circle cx="${x.toFixed(1)}" cy="${z.toFixed(1)}" r="${(2.6 * s).toFixed(1)}" fill="#1e3024" stroke="#0c0906" stroke-width="${k * 0.2}" opacity=".9"/>`,
       );
   });
   st.list = st.ctx.places.filter((p) => !p.mark);
@@ -90,7 +81,7 @@ export function markCam() {
     dx = t.x - p.x,
     dz = t.z - p.z,
     L = Math.hypot(dx, dz) || 1,
-    k = (S[state.cur].v.ext.size / 100) * 7;
+    k = (town.v.ext.size / 100) * 7;
   c.setAttribute('cx', p.x.toFixed(1));
   c.setAttribute('cy', p.z.toFixed(1));
   l.setAttribute('x1', p.x.toFixed(1));

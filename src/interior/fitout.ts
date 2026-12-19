@@ -34,7 +34,7 @@ function planStair(s: Room, o: HouseOpts, Z0: number): StairPlan {
   if (/ladder/i.test(s.t)) {
     /* the hatch leaves a landing behind the top of the ladder */
     const hz0 = Math.min(Math.max(s.z0 + 0.2, Z0 + 0.8), s.z1 - 1.7);
-    return { ladder: true, side, sx, z0: hz0, z1: hz0 + 1.4, hz0, hz1: hz0 + 1.1 };
+    return { ladder: true, side, sx, z0: hz0, z1: hz0 + 1.4, hz0, hz1: hz0 + 1.4 };
   }
   /* leave a clear landing at the top and room to step on at the foot */
   const top = Math.max(s.z0 + 0.15, Z0 + 0.8);
@@ -92,7 +92,7 @@ export const fitout = (g: T.Group, gu: T.Group, o: HouseOpts, D: Interior): void
       if (r.fi === fi && overlaps(r, b)) (r.keep ??= []).push(b);
     });
   const dw = o.dw || 1.3;
-  keep(0, { x0: o.door - dw / 2 - 0.15, x1: o.door + dw / 2 + 0.15, z0: Z1 - 1.1, z1: Z1 + 1 });
+  keep(0, { x0: o.door - dw / 2 - 0.15, x1: o.door + dw / 2 + 0.15, z0: Z1 - 1.4, z1: Z1 + 1 });
 
   let stair: Room | null = null,
     S: StairPlan | null = null;
@@ -108,7 +108,8 @@ export const fitout = (g: T.Group, gu: T.Group, o: HouseOpts, D: Interior): void
     solid[0].push({ x0, x1, z0: S.z0, z1: S.z1 });
     solid[1].push({ x0, x1, z0: S.hz0, z1: S.hz1 });
     keep(0, { x0, x1, z0: S.z0, z1: S.z1 + 0.9 });
-    keep(1, { x0, x1, z0: S.hz0 - 0.9, z1: S.hz1 });
+    // Leave walking space around the rail as well as at the landing.
+    keep(1, { x0: x0 - 0.8, x1: x1 + 0.8, z0: S.hz0 - 0.9, z1: S.hz1 + 0.8 });
   }
   /* partitions per floor */
   for (let fi = 0; fi < o.fl; fi++) {
@@ -216,6 +217,7 @@ export const fitout = (g: T.Group, gu: T.Group, o: HouseOpts, D: Interior): void
     slab(hx0, hx1, hz1, Z1);
     /* guard rail on the open side and the far end of the opening */
     const gx = side > 0 ? hx0 : hx1;
+    sink.col.push([gx, hz0, gx, hz1, h, h + 0.93], [hx0, hz1, hx1, hz1, h, h + 0.9]);
     ad(gu, bx(0.06, 0.9, hz1 - hz0, W1), gx, h + 0.45, (hz0 + hz1) / 2);
     ad(gu, bx(0.06, 0.06, hz1 - hz0, W2), gx, h + 0.9, (hz0 + hz1) / 2);
     ad(gu, bx(hx1 - hx0, 0.9, 0.06, W1), (hx0 + hx1) / 2, h + 0.45, hz1);
@@ -223,6 +225,7 @@ export const fitout = (g: T.Group, gu: T.Group, o: HouseOpts, D: Interior): void
   /* furniture: the stair room keeps the flight side free */
   rooms.forEach((rm) => {
     const c = rm.fi ? gu : g;
+    rm.used = [];
     if (S && rm === stair) {
       const r2 = S.side > 0 ? { ...rm, x1: rm.x1 - 1.2 } : { ...rm, x0: rm.x0 + 1.2 };
       fill(c, r2, o);

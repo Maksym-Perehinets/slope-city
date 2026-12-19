@@ -39,9 +39,7 @@ export function material(k: MatKey): T.Material {
     m.userData.win = 1;
   } else if (t === 'winD') m = unlit({ map: tex('win', 0) });
   else if (t === 'black') m = unlit({ color: 0x050302 });
-  else if (t === 'moss' || t === 'reed' || t === 'glyph') {
-    m = ph({ map: tex(t, c), alphaTest: 0.5, side: T.DoubleSide, transparent: false });
-  } else if (t === 'sign') m = ph({ map: tex('sign', c) });
+  else if (t === 'sign') m = ph({ map: tex('sign', c) });
   else if (t === 'hole') m = unlit({ map: tex('hole', c) });
   else if (t === 'canvas') m = ph({ map: tex('canvas', c), side: T.DoubleSide });
   else if (t === 'leafF') m = ph({ map: tex('leaf', c), flatShading: true });

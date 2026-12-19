@@ -3,7 +3,7 @@ import * as E from '../engine';
 import { clearInside } from './buildings';
 import { debug } from './debug';
 import { $, reduce } from './dom';
-import { S, cam, oc, state } from './state';
+import { town, cam, oc, state } from './state';
 import type { ColSeg, Surf } from '../interior/collision';
 import type { Room } from '../engine';
 import type { Place, ViewShot, WorldSurf } from '../towns';
@@ -101,11 +101,7 @@ export function walkData(st: TownState): WalkData {
   });
   (st.ctx.wcol || []).forEach((q) => segs.push(q));
   const trees = (st.scene.userData.trees || [])
-    .map(([k, x, z, s]) => [
-      x,
-      z,
-      (k === 'pine' ? 0.4 : k === 'cypress' ? 0.9 : k === 'cottonwood' ? 0.6 : 0.45) * s,
-    ])
+    .map(([, x, z, s]) => [x, z, 0.4 * s])
     .concat((st.scene.userData.obst || []).map(([x, , z]) => [x, z, 0.7]));
   return (st.walk = { segs, blds, trees, wsurf: st.ctx.wsurf || [] });
 }
@@ -214,7 +210,7 @@ export function spawnAt(p: Place): Spawn {
   };
 }
 export function walkStart(sp?: Spawn): void {
-  const st = S[state.cur];
+  const st = town;
   if (!st) return;
   clearInside(st);
   state.tw = null;
@@ -233,7 +229,7 @@ export function walkStart(sp?: Spawn): void {
     WK.yaw = q.yaw;
     WK.p.y = groundAt(st, W, q.x, q.z, 1e4);
   } else {
-    const s0 = (st.v.shots || []).find((q): q is ViewShot => !q.ins) || {
+    const s0 = st.ctx.shots.find((q): q is ViewShot => !q.ins) || {
       p: [0, 0, 0],
       g: [0, 0, -1],
     };
@@ -282,7 +278,7 @@ export function walkStop(): void {
   $('walkb').setAttribute('aria-pressed', 'false');
   $('walkb').textContent = 'Walk around (WASD)';
   $('fsWalk').textContent = 'Walk';
-  const st = S[state.cur];
+  const st = town;
   if (st) st.pool.forEach((l) => (l.intensity = 0));
 }
 /** Light the rooms of the building and floor the walker is in. */
@@ -323,7 +319,7 @@ export function walkLights(st: TownState, W: WalkData): void {
   });
 }
 export function walkTick(dt: number): void {
-  const st = S[state.cur],
+  const st = town,
     W = walkData(st),
     k = WK.keys,
     p = WK.p;
@@ -372,4 +368,4 @@ export function walkTick(dt: number): void {
   oc.target.set(p.x - sy * 2, p.y + 1.6, p.z - cy * 2);
   if (WK.fr++ % 10 === 0) walkLights(st, W);
 }
-debug.__walk = { WK, walkStart, S: () => S[state.cur], spawnAt };
+debug.__walk = { WK, walkStart, S: () => town, spawnAt };

@@ -25,21 +25,15 @@ export interface Lamp {
   fl: number | string;
 }
 
-/** Rising sprites from one source: smoke, steam or mist. */
+/** Rising sprites from one source: smoke. */
 export interface PuffSource {
   ms: T.Sprite[];
   pos: number[];
   ph: number;
-  o: { n?: number; c?: number; size: number; h: number; a: number; sp: number; mist?: boolean };
+  o: { n?: number; c?: number; size: number; h: number; a: number; sp: number };
 }
 
-export interface Wisp {
-  s: T.Sprite;
-  p: number[];
-  ph: number;
-}
-
-/** A walkable rectangle in world space (bridge deck, boardwalk). */
+/** A walkable rectangle in world space (bridge deck). */
 export interface WorldSurf {
   x: number;
   z: number;
@@ -139,7 +133,6 @@ export interface Mood {
   /** Dither strength. */
   dz: number;
   water: string;
-  wi: number;
 }
 
 /** What a town's `build` receives and fills in. */
@@ -148,7 +141,6 @@ export interface TownCtx {
   lamps: Lamp[];
   anim: ((t: number) => void)[];
   puffs: PuffSource[];
-  wisps: Wisp[];
   places: Place[];
   smoke: T.Vector3[];
   /** Ground height with street levelling and pads. */
@@ -169,12 +161,8 @@ export interface TownCtx {
 }
 
 export interface TownDef {
-  id: string;
   name: string;
-  tag: string;
   seed: number;
-  /** Accent colour of the page. */
-  acc: string;
   look: string;
   weird: string;
   elev: string;
@@ -186,7 +174,5 @@ export interface TownDef {
   moods: Record<string, Mood>;
   /** Rooms of every building and the visitors without beds. */
   interiors: TownInteriors;
-  /** Filled by `build`. */
-  shots?: Shot[];
   build(ctx: TownCtx): void;
 }

@@ -1,3 +1,4 @@
+import { Box3, type Group } from 'three';
 import { lerp } from '../engine/random';
 import type { Box, HouseOpts, Interior, Room } from '../engine/types';
 import { CUR } from './collision';
@@ -53,101 +54,85 @@ const blocked = (rm: Room, b: Box, solid: boolean): boolean =>
   (solid && (rm.used ?? []).some((k) => overlaps(k, b)));
 
 type Wall = 'B' | 'F' | 'L' | 'R';
+const angles = { B: 0, F: PI, L: PI / 2, R: -PI / 2 };
 
-/** Position, rotation and floor box of an item of width `iw` and depth `dp` at `s` along a wall. */
-function onWall(rm: Room, wall: Wall, s: number, iw: number, dp: number) {
-  const m = 0.08;
-  if (wall === 'B' || wall === 'F') {
-    const x = lerp(rm.x0 + iw / 2 + m, rm.x1 - iw / 2 - m, s),
-      z = wall === 'B' ? rm.z0 + m * 0.5 : rm.z1 - m * 0.5,
-      box =
-        wall === 'B'
-          ? { x0: x - iw / 2, x1: x + iw / 2, z0: rm.z0, z1: rm.z0 + dp }
-          : { x0: x - iw / 2, x1: x + iw / 2, z0: rm.z1 - dp, z1: rm.z1 };
-    return { x, z, ry: wall === 'B' ? 0 : PI, box };
-  }
-  const z = lerp(rm.z0 + iw / 2 + m, rm.z1 - iw / 2 - m, s),
-    x = wall === 'L' ? rm.x0 + m * 0.5 : rm.x1 - m * 0.5,
-    box =
-      wall === 'L'
-        ? { x0: rm.x0, x1: rm.x0 + dp, z0: z - iw / 2, z1: z + iw / 2 }
-        : { x0: rm.x1 - dp, x1: rm.x1, z0: z - iw / 2, z1: z + iw / 2 };
-  return { x, z, ry: wall === 'L' ? PI / 2 : -PI / 2, box };
+/** Measure before baking. Factories have different origins and may include chairs. */
+function measure(it: Group, ry: number) {
+  it.rotation.y = ry;
+  const { min, max } = new Box3().setFromObject(it);
+  return { min, max, w: max.x - min.x, d: max.z - min.z };
 }
 
-/**
- * Place an item against a wall of a room: B back, L left, R right, F front; s = 0..1 along the wall.
- * The item slides along the wall to keep doorways and stairs clear, and floor items do not overlap.
- * A small item that finds no free place is left out. Beds are always placed, so bed counts stay right.
- */
-export function wallPut(c, rm: Room, it, wall: Wall, s: number, y = 0, lift = 0) {
-  const iw = it.userData.w || 1,
-    dep = it.userData.dep || 0,
-    dp = Math.max(dep, 0.15),
-    floor = !lift && dep > 0.3,
-    yy = rm.y + y + lift;
-  let at: ReturnType<typeof onWall> | null = null;
-  for (let k = 0; k <= 40 && !at; k++) {
-    const t = s + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.025;
-    if (t < 0 || t > 1) continue;
-    const p = onWall(rm, wall, t, iw, dp);
-    if (!blocked(rm, p.box, floor)) at = p;
-  }
-  if (!at) {
-    if (!it.userData.sleeps) return it;
-    at = onWall(rm, wall, s, iw, dp);
-  }
-  const { x, z, ry } = at;
-  it.position.set(x, yy, z);
-  it.rotation.y = ry;
+/** Use the same footprint for placement and walking. Leave rugs and wall decorations passable. */
+function place(
+  c: Group,
+  rm: Room,
+  it: Group,
+  size: ReturnType<typeof measure>,
+  x: number,
+  z: number,
+  lift: number,
+) {
+  const { min, max, w, d } = size;
+  const box = { x0: x, x1: x + w, z0: z, z1: z + d };
+  const floor = !lift && min.y < 0.3 && max.y > 0.31;
+  if (
+    x < rm.x0 + 0.06 ||
+    z < rm.z0 + 0.06 ||
+    box.x1 > rm.x1 - 0.06 ||
+    box.z1 > rm.z1 - 0.06 ||
+    blocked(rm, box, floor)
+  )
+    return false;
+  it.position.set(x - min.x, rm.y + lift, z - min.z);
   c.add(it);
-  if (floor) (rm.used ??= []).push(at.box);
-  if (CUR && floor) {
-    const hw = iw / 2,
-      cs = Math.cos(ry),
-      sn = Math.sin(ry),
-      P = [
-        [-hw, 0],
-        [hw, 0],
-        [hw, dep],
-        [-hw, dep],
-      ].map(([a, b]) => [x + a * cs + b * sn, z - a * sn + b * cs]);
-    for (let i = 0; i < 4; i++) {
-      const p = P[i],
-        q = P[(i + 1) % 4];
-      CUR.col.push([p[0], p[1], q[0], q[1], rm.y, rm.y + 1.1]);
+  if (floor) {
+    (rm.used ??= []).push(box);
+    const { x0, x1, z0, z1 } = box,
+      y = rm.y,
+      top = y + max.y;
+    // A jump can clear the sides of low furniture. Give the walker a top to land on.
+    CUR?.surf.push([x0, x1, z0, z1, top, rm.fi]);
+    CUR?.col.push(
+      [x0, z0, x1, z0, y, top],
+      [x1, z0, x1, z1, y, top],
+      [x1, z1, x0, z1, y, top],
+      [x0, z1, x0, z0, y, top],
+    );
+  }
+  return true;
+}
+
+/** Slide along the wall. Beds may also turn onto another wall. */
+export function wallPut(c: Group, rm: Room, it: Group, wall: Wall, s: number, y = 0, lift = 0) {
+  const walls: Wall[] = [wall];
+  if (it.userData.sleeps)
+    for (const other of ['B', 'L', 'R', 'F'] as const) if (other !== wall) walls.push(other);
+  for (const side of walls) {
+    const size = measure(it, angles[side]);
+    for (let k = 0; k <= 80; k++) {
+      const t = s + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.025;
+      if (t < 0 || t > 1) continue;
+      const x = lerp(rm.x0 + 0.08, rm.x1 - size.w - 0.08, side === 'L' ? 0 : side === 'R' ? 1 : t);
+      const z = lerp(rm.z0 + 0.08, rm.z1 - size.d - 0.08, side === 'B' ? 0 : side === 'F' ? 1 : t);
+      if (place(c, rm, it, size, x, z, y + lift)) return;
     }
   }
-  return it;
 }
 
-/** Place an item inside a room at (u, v) = 0..1 across and along it. It moves out of doorways. */
-export function midPut(c, rm: Room, it, u: number, v: number, ry = 0) {
-  const r = Math.max(it.userData.w || 0.8, it.userData.dep || 0.8) / 2;
-  const at = (du: number, dv: number) => {
-    const x = lerp(rm.x0, rm.x1, u + du),
-      z = lerp(rm.z0, rm.z1, v + dv);
-    return { x, z, box: { x0: x - r, x1: x + r, z0: z - r, z1: z + r } };
-  };
-  let p = at(0, 0);
-  if (blocked(rm, p.box, false))
-    search: for (let k = 1; k <= 6; k++)
-      for (const [du, dv] of [
-        [0, -1],
-        [0, 1],
-        [-1, 0],
-        [1, 0],
-      ]) {
-        const q = at(du * k * 0.06, dv * k * 0.06);
-        if (!blocked(rm, q.box, false)) {
-          p = q;
-          break search;
-        }
+/** Search outward from the requested centre. Fixed rows skip items that do not fit. */
+export function midPut(c: Group, rm: Room, it: Group, u: number, v: number, ry = 0, fixed = false) {
+  const size = measure(it, ry);
+  const x = lerp(rm.x0, rm.x1, u) - size.w / 2,
+    z = lerp(rm.z0, rm.z1, v) - size.d / 2;
+  for (let k = 0; k <= (fixed ? 0 : 16); k++) {
+    for (let i = -k; i <= k; i++) {
+      const j = k - Math.abs(i);
+      for (const dz of j ? [-j, j] : [0]) {
+        if (place(c, rm, it, size, x + i * 0.2, z + dz * 0.2, 0)) return;
       }
-  it.position.set(p.x, rm.y, p.z);
-  it.rotation.y = ry;
-  c.add(it);
-  return it;
+    }
+  }
 }
 export const W_ = (rm) => rm.x1 - rm.x0,
   D_ = (rm) => rm.z1 - rm.z0;

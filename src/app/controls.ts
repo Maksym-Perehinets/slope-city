@@ -1,28 +1,18 @@
-import { towns } from '../towns';
 import { clearInside, setInside, showB } from './buildings';
 import { $, cap, closest, pressed, reduce } from './dom';
 import { onPlace } from './framing';
-import { applyPost, setMood } from './scene';
-import { S, state, view } from './state';
-import { open, shot } from './town-view';
+import { setMood } from './scene';
+import { town, state } from './state';
+import { shot } from './town-view';
 import { WK, spawnAt, walkStart } from './walk';
 
-/* Page controls: town picker, shots, plan clicks, mood, pixel size, full screen and keys. */
+/* Page controls: shots, plan clicks, mood, full screen and keys. */
 export function initControls(): void {
-  $('pick').addEventListener('click', (e) => {
-    const b = closest(e, 'button[data-i]');
-    if (!b) return;
-    const i = Number(b.dataset.i);
-    if (i === state.cur) return;
-    $('msg').hidden = false;
-    $('msg').textContent = 'Building ' + towns[i].name + '…';
-    setTimeout(() => open(i), 30);
-  });
   $('shots').addEventListener('click', (e) => {
     const b = closest(e, 'button[data-s]');
     if (b) shot(Number(b.dataset.s), true);
   });
-  const pick2 = (e: Event) => {
+  const selectPlace = (e: Event) => {
     const g = closest(e, '[data-n]');
     if (g) {
       onPlace(Number(g.dataset.n));
@@ -35,7 +25,7 @@ export function initControls(): void {
   $('bdet').addEventListener('click', (e) => {
     const a = closest(e, '[data-act],[data-fl]');
     if (a) {
-      const st = S[state.cur],
+      const st = town,
         p = st.list?.find((q) => q.no === st.selB);
       if (!p) return;
       const r = $('stage').getBoundingClientRect();
@@ -58,49 +48,28 @@ export function initControls(): void {
       cap(p.n, (a.dataset.act === 'cut' ? 'Cutaway. ' : 'Inside. ') + 'Drag to look around.');
       return;
     }
-    pick2(e);
+    selectPlace(e);
   });
-  $('map').addEventListener('click', pick2);
-  $('ppl').addEventListener('click', pick2);
+  $('map').addEventListener('click', selectPlace);
+  $('ppl').addEventListener('click', selectPlace);
   $('mood').addEventListener('click', (e) => {
     const b = closest(e, 'button[data-v]');
     if (!b) return;
-    setMood(S[state.cur], b.dataset.v!);
-    applyPost(S[state.cur]);
+    setMood(town, b.dataset.v!);
     pressed('mood', b.dataset.v!);
-  });
-  $('res').addEventListener('click', (e) => {
-    const b = closest(e, 'button[data-v]');
-    if (!b) return;
-    view.size(Number(b.dataset.v));
-    pressed('res', b.dataset.v!);
-  });
-  $('post').addEventListener('change', () => applyPost(S[state.cur]));
-  const PXS = [256, 384, 560, 768];
-  let pxi = 1;
-  $('res').addEventListener('click', (e) => {
-    const b = closest(e, 'button[data-v]');
-    if (b) pxi = Math.max(0, PXS.indexOf(Number(b.dataset.v)));
   });
   const FS = {
     step(d: number) {
-      const n = S[state.cur].v.shots?.length ?? 0;
+      const n = town.ctx.shots.length;
       if (!n) return;
       shot((((state.curShot + d) % n) + n) % n);
     },
     mood() {
-      const st = S[state.cur],
+      const st = town,
         k = st.mood === 'a' ? 'b' : 'a';
       setMood(st, k);
-      applyPost(st);
       pressed('mood', k);
       cap(st.v.name, st.v.moods[k].n);
-    },
-    px() {
-      pxi = (pxi + 1) % PXS.length;
-      view.size(PXS[pxi]);
-      pressed('res', PXS[pxi]);
-      $('fsPx').textContent = 'Pixels: ' + ['Big', 'Medium', 'Small', 'Fine'][pxi];
     },
   };
   {
@@ -152,7 +121,6 @@ export function initControls(): void {
     $('fsPrev').addEventListener('click', () => FS.step(-1));
     $('fsNext').addEventListener('click', () => FS.step(1));
     $('fsMood').addEventListener('click', () => FS.mood());
-    $('fsPx').addEventListener('click', () => FS.px());
     $('fsCap').addEventListener('click', () => {
       const h = stage.classList.toggle('nocap');
       $('fsCap').textContent = h ? 'Show text' : 'Hide text';
@@ -167,9 +135,4 @@ export function initControls(): void {
       else if (on && !WK.on && e.key === 'ArrowLeft') FS.step(-1);
     });
   }
-
-  addEventListener('hashchange', () => {
-    const i = towns.findIndex((v) => v.id === location.hash.slice(1));
-    if (i >= 0 && i !== state.cur) open(i);
-  });
 }

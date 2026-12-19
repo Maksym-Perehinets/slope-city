@@ -5,7 +5,7 @@
   --line: #3b2c21;
   --ink: #efe4cf;
   --dim: #b9a88d;
-  --acc: #a9bd72;
+  --acc: #9cc2e8;
 }
 * {
   box-sizing: border-box;
@@ -63,84 +63,6 @@ h2 {
   }
 }
 
-header {
-  padding-top: 20px;
-  padding-bottom: 14px;
-  background: linear-gradient(#271b13, var(--bg));
-}
-header .back {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-weight: 600;
-  text-decoration: none;
-  margin-right: 18px;
-}
-h1 {
-  font:
-    400 clamp(36px, 6vw, 52px)/1.05 Rye,
-    Georgia,
-    serif;
-  margin: 2px 0 8px;
-}
-header p {
-  margin: 0;
-  max-width: 74ch;
-  color: var(--dim);
-}
-#pick {
-  display: none;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 10px;
-  margin-top: 18px;
-}
-@media (max-width: 600px) {
-  #pick strong {
-    font-size: 18px;
-  }
-  #pick em {
-    font-size: 13px;
-  }
-}
-#pick button {
-  display: block;
-  padding: 0;
-  text-align: left;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  overflow: hidden;
-}
-#pick button[aria-current='true'] {
-  border-color: var(--c);
-  box-shadow: 0 0 0 2px var(--c);
-}
-#pick canvas {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16/9;
-  background: #0a0806;
-  image-rendering: crisp-edges;
-  image-rendering: pixelated;
-}
-#pick span {
-  display: block;
-  padding: 9px 12px 11px;
-}
-#pick strong {
-  display: block;
-  font:
-    400 22px/1.1 Rye,
-    Georgia,
-    serif;
-  color: var(--c);
-}
-#pick em {
-  font-style: normal;
-  font-size: 14px;
-  color: var(--dim);
-}
-
 .top {
   padding-top: 22px;
   padding-bottom: 26px;
@@ -154,20 +76,6 @@ header p {
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
     align-items: start;
   }
-}
-#vh {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 14px;
-  margin-bottom: 10px;
-}
-#vh h2 {
-  margin: 0;
-  color: var(--acc);
-}
-#vh span {
-  color: var(--dim);
 }
 #stage {
   position: relative;
@@ -441,18 +349,6 @@ body.nofl {
   color: #14100c;
   font-weight: 800;
 }
-.chk {
-  display: inline-flex;
-  gap: 8px;
-  align-items: center;
-  min-height: 44px;
-  font-size: 15px;
-}
-.chk input {
-  width: 20px;
-  height: 20px;
-  accent-color: var(--acc);
-}
 .hint {
   margin: 4px 0 0;
   font-size: 14px;
@@ -536,14 +432,6 @@ body.nofl {
 #shots button[aria-pressed='true'] {
   border-color: var(--acc);
   box-shadow: 0 0 0 2px var(--acc);
-}
-#shots canvas {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16/9;
-  background: #0a0806;
-  image-rendering: crisp-edges;
-  image-rendering: pixelated;
 }
 #shots .tx {
   display: block;

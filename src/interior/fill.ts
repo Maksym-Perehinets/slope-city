@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { add as ad, bx } from '../engine/geometry';
+import type { HouseOpts, Room } from '../engine/types';
 import { R, lerp } from '../engine/random';
 import { F, W3 } from './furniture';
 import { D_, W_, midPut, wallPut } from './rooms';
@@ -7,15 +8,14 @@ import { D_, W_, midPut, wallPut } from './rooms';
 const PI = Math.PI;
 
 /** A loose pile of crates, barrels and sacks near (x, z), kept out of doorways. */
-function pile(c, rm, x: number, z: number, n: number) {
+function pile(c: T.Group, rm: Room, x: number, z: number, n: number) {
   const g = new T.Group();
   F.pile(g, 0, 0, n);
-  g.userData.w = g.userData.dep = 1.4;
   midPut(c, rm, g, (x - rm.x0) / W_(rm), (z - rm.z0) / D_(rm));
 }
 
 /* ---------- fill one room ---------- */
-export function fill(c, rm, o) {
+export function fill(c: T.Group, rm: Room, o: HouseOpts) {
   const n = rm.n.toLowerCase(),
     t = rm.t.toLowerCase(),
     rw = W_(rm),
@@ -76,15 +76,12 @@ export function fill(c, rm, o) {
   }
   if (/bar room|saloon/.test(n)) {
     const L = Math.min(rw * 0.55, 5);
-    wallPut(c, rm, F.bottles(L), 'B', 0.3);
+    wallPut(c, rm, F.bottles(Math.min(L, 3.6)), 'B', 0.5);
     const ct = F.counter(L, 1);
-    ct.position.set(lerp(rm.x0 + L / 2 + 0.1, rm.x1 - L / 2 - 0.1, 0.3), rm.y, rm.z0 + 1.6);
-    ct.rotation.y = PI;
-    c.add(ct);
-    for (let i = 0; i < 3; i++)
-      midPut(c, rm, F.table(0.9, 0.9, 4, true), 0.25 + i * 0.25, 0.72, R());
+    midPut(c, rm, ct, 0.38, 0.25, PI);
+    for (const u of [0.21, 0.79]) midPut(c, rm, F.table(0.9, 0.9, 4, true), u, 0.72, R());
+    midPut(c, rm, F.cardTable(), 0.5, 0.68, PI / 4);
     wallPut(c, rm, F.piano(), 'R', 0.35);
-    midPut(c, rm, F.cardTable(), 0.82, 0.45);
     wallPut(c, rm, F.stove(ch), 'L', 0.5);
     wallPut(c, rm, F.antlers(), 'L', 0.2, 0, 2.2);
     wallPut(c, rm, F.picture(1.2, 0.7), 'R', 0.75, 0, 1.8);
@@ -101,16 +98,14 @@ export function fill(c, rm, o) {
     wallPut(c, rm, F.picture(), 'B', 0.15, 0, 1.7);
     return;
   }
-  if (/shop|store floor/.test(n)) {
+  if (/^shop|store floor/.test(n)) {
     wallPut(c, rm, F.shelf(Math.min(rw - 0.6, 4), 2.1), 'B', 0.5);
     if (rd > 3.5) wallPut(c, rm, F.shelf(Math.min(rd - 1.2, 3), 2), 'L', 0.4);
     const ct = F.counter(Math.min(rw * 0.5, 3));
-    ct.position.set(lerp(rm.x0, rm.x1, 0.62), rm.y, rm.z0 + 1.4);
-    ct.rotation.y = PI;
-    c.add(ct);
     const sc = F.scale();
-    sc.position.set(lerp(rm.x0, rm.x1, 0.55), rm.y + 1.06, rm.z0 + 1.75);
-    c.add(sc);
+    sc.position.set(0.35, 1.06, 0.35);
+    ct.add(sc);
+    midPut(c, rm, ct, 0.62, 0.3, PI);
     pile(c, rm, lerp(rm.x0, rm.x1, 0.2), lerp(rm.z0, rm.z1, 0.8), 4);
     wallPut(c, rm, F.stove(ch), 'R', 0.75);
     midPut(c, rm, F.barrel(), 0.45, 0.75);
@@ -120,19 +115,15 @@ export function fill(c, rm, o) {
   }
   if (/post office/.test(n)) {
     wallPut(c, rm, F.pigeon(), 'B', 0.5);
-    const ct = F.counter(Math.max(1.2, rw - 0.8));
-    ct.position.set((rm.x0 + rm.x1) / 2, rm.y, rm.z0 + 1.3);
-    ct.rotation.y = PI;
-    c.add(ct);
+    const ct = F.counter(Math.max(1.2, rw - 1.25));
+    midPut(c, rm, ct, 0.65, 0.22, PI);
     for (let i = 0; i < 2; i++) midPut(c, rm, F.sack(), 0.3 + i * 0.4, 0.85);
     wallPut(c, rm, F.notice(), 'L', 0.6);
     return;
   }
   if (/front desk/.test(n)) {
     const ct = F.counter(Math.min(rw - 0.6, 2.4));
-    ct.position.set((rm.x0 + rm.x1) / 2 - 0.3, rm.y, rm.z0 + 1.3);
-    ct.rotation.y = PI;
-    c.add(ct);
+    midPut(c, rm, ct, 0.4, 0.22, PI);
     wallPut(c, rm, F.pigeon(), 'B', 0.3);
     wallPut(c, rm, F.clock(), 'L', 0.7);
     wallPut(c, rm, F.hooks(4), 'L', 0.25);
@@ -148,10 +139,10 @@ export function fill(c, rm, o) {
     if (/assay/.test(n)) {
       wallPut(c, rm, F.furnace(), 'L', 0.4);
       const tb = F.table(1.2, 0.6, 0);
-      midPut(c, rm, tb, 0.4, 0.6);
       const sc = F.scale();
-      sc.position.set(tb.position.x, rm.y + 0.79, tb.position.z);
-      c.add(sc);
+      sc.position.y = 0.79;
+      tb.add(sc);
+      midPut(c, rm, tb, 0.4, 0.6);
       wallPut(c, rm, F.shelf(1.4, 1.6), 'R', 0.3);
     } else {
       wallPut(c, rm, F.rifles(), 'R', 0.35, 0, 0.1);
@@ -166,33 +157,38 @@ export function fill(c, rm, o) {
     wallPut(c, rm, F.range(ch), 'B', 0.25);
     if (rw > 2.4) wallPut(c, rm, F.cupboard(), 'B', 0.8);
     wallPut(c, rm, F.pots(), 'B', 0.25, 0, 0);
+    if (/stair/.test(t)) {
+      wallPut(c, rm, F.table(0.8, 0.7, 0), 'B', 1);
+      return;
+    }
+    if (rd < 4) {
+      wallPut(c, rm, F.table(1.2, 0.7, 1), 'L', 0.85);
+      return;
+    }
     midPut(c, rm, F.table(1.2, 0.7, 2), 0.55, 0.62);
     wallPut(c, rm, F.barrel(), rm.frontRow ? 'R' : 'F', 0.9);
     pile(c, rm, rm.x0 + 0.6, (rm.z0 + rm.z1) / 2, 2);
-    if (/stair/.test(t)) return;
     return;
   }
   if (/forge/.test(n)) {
-    wallPut(c, rm, F.forge(ch), 'B', 0.4);
+    wallPut(c, rm, F.forge(ch), 'L', 0.4);
     midPut(c, rm, F.anvil(), 0.45, 0.7);
     return;
   }
   if (/saw floor/.test(n)) {
-    midPut(c, rm, F.saw(Math.min(rd - 0.5, 9)), 0.5, 0.5, 0);
+    midPut(c, rm, F.saw(Math.min(rd - 1.8, 9)), 0.55, 0.4);
     pile(c, rm, rm.x0 + 0.8, rm.z1 - 1, 3);
     return;
   }
   if (/class/.test(n)) {
     wallPut(c, rm, F.blackboard(Math.min(rw - 2, 3)), 'B', 0.5);
-    wallPut(c, rm, F.desk(0), 'B', 0.2).position.z += 0.9;
+    midPut(c, rm, F.desk(0), 0.2, 0.19);
     midPut(c, rm, F.globe(), 0.85, 0.2);
     const cols = Math.max(1, Math.floor((rw - 1.2) / 1.4)),
       rows = Math.max(1, Math.floor((rd - 3.2) / 1.15));
     for (let i = 0; i < cols; i++)
       for (let j = 0; j < rows; j++) {
-        const dk = F.schoolDesk();
-        dk.position.set(rm.x0 + ((i + 0.5) * rw) / cols, rm.y, rm.z0 + 2.6 + j * 1.15);
-        c.add(dk);
+        midPut(c, rm, F.schoolDesk(), (i + 0.5) / cols, (2.8 + j * 1.15) / rd, 0, true);
       }
     wallPut(c, rm, F.stove(ch), 'R', 0.5);
     wallPut(c, rm, F.picture(0.7, 0.5), 'L', 0.4, 0, 1.8);
@@ -200,11 +196,10 @@ export function fill(c, rm, o) {
   }
   if (/nave/.test(n)) {
     wallPut(c, rm, F.altar(), 'B', 0.5);
-    for (let z = rm.z0 + 3; z < rm.z1 - 1; z += 1.05) {
+    for (let z = rm.z0 + 3.6; z < rm.z1 - 1.5; z += 1.05) {
       [-1, 1].forEach((v) => {
         const p = F.pew(rw / 2 - 1);
-        p.position.set((rm.x0 + rm.x1) / 2 + v * (rw / 4 + 0.3), rm.y, z);
-        c.add(p);
+        midPut(c, rm, p, 0.5 + v * (0.25 + 0.3 / rw), (z + 0.22 - rm.z0) / rd, 0, true);
       });
     }
     wallPut(c, rm, F.organ(), 'L', 0.12);
@@ -215,8 +210,7 @@ export function fill(c, rm, o) {
     const k = Math.max(1, Math.floor((rw - 0.4) / 2));
     for (let i = 0; i < k; i++) {
       const st = F.stall(Math.min(3.2, rd - 2.2), i % 3 !== 2);
-      st.position.set(rm.x0 + 1.1 + i * 2, rm.y, rm.z0 + 0.1);
-      c.add(st);
+      midPut(c, rm, st, (1.1 + i * 2) / rw, 0.35, 0, true);
     }
     pile(c, rm, rm.x1 - 1, rm.z1 - 1.2, 2);
     midPut(c, rm, F.hay(), 0.15, 0.85);
@@ -237,7 +231,7 @@ export function fill(c, rm, o) {
     return;
   }
   if (/surgery|treatment|doctor/.test(n)) {
-    wallPut(c, rm, F.exam(), 'B', 0.35).rotation.y += 0;
+    wallPut(c, rm, F.exam(), 'B', 0.35);
     wallPut(c, rm, F.cabinet(), 'R', 0.4);
     midPut(c, rm, F.chair(), 0.7, 0.7);
     wallPut(c, rm, F.desk(1), 'L', 0.75);
@@ -250,7 +244,7 @@ export function fill(c, rm, o) {
     return;
   }
   if (/card room/.test(n)) {
-    midPut(c, rm, F.cardTable(), 0.5, 0.5);
+    midPut(c, rm, F.cardTable(), 0.39, 0.5, PI / 4);
     wallPut(c, rm, F.lampT(), 'B', 0.15);
     wallPut(c, rm, F.picture(0.9, 0.6), 'B', 0.6, 0, 1.7);
     return;
@@ -270,18 +264,11 @@ export function fill(c, rm, o) {
       lerp(rm.z0, rm.z1, 0.65),
       Math.min(6, Math.round((rw * rd) / 3)),
     );
-    if (/lumber/.test(n))
-      for (let i = 0; i < 5; i++)
-        ad(
-          c,
-          bx(rd * 0.8, 0.08, 0.25, W3),
-          (rm.x0 + rm.x1) / 2,
-          rm.y + 0.1 + i * 0.1,
-          (rm.z0 + rm.z1) / 2,
-          0,
-          PI / 2,
-          0,
-        );
+    if (/lumber/.test(n)) {
+      const boards = new T.Group();
+      for (let i = 0; i < 5; i++) ad(boards, bx(0.25, 0.08, rd * 0.8, W3), 0, 0.1 + i * 0.1, 0);
+      midPut(c, rm, boards, 0.5, 0.5);
+    }
     return;
   }
   /* living / main / one room / common / stove room */

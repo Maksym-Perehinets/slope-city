@@ -1,13 +1,13 @@
 import * as T from 'three';
 
 /* ---------- pixel renderer ---------- */
-export const view = (canvas) => {
+export const view = (canvas: HTMLCanvasElement) => {
   const r = new T.WebGLRenderer({ canvas, antialias: false });
   r.setPixelRatio(1);
   r.shadowMap.enabled = true;
   r.shadowMap.type = T.BasicShadowMap;
   r.shadowMap.autoUpdate = false;
-  const rt = new T.WebGLRenderTarget(384, 216, {
+  const rt = new T.WebGLRenderTarget(canvas.width, canvas.height, {
     minFilter: T.NearestFilter,
     magFilter: T.NearestFilter,
   });
@@ -34,11 +34,6 @@ export const view = (canvas) => {
     r,
     rt,
     post,
-    size(w) {
-      const h = Math.round((w * 9) / 16);
-      r.setSize(w, h, false);
-      rt.setSize(w, h);
-    },
     draw(scene, cam) {
       r.setRenderTarget(rt);
       r.render(scene, cam);
