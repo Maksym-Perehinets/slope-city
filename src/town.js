@@ -1,0 +1,104 @@
+/* Hollow Pine: town layout, terrain, props, shots. Built on WWE (engine.js) and interior3d.js. */
+(function(){
+const T=THREE,E=WWE,PI=Math.PI,{rr,clamp,sm,lerp,R}=E;
+const nz=(x,z)=>Math.sin(x*.07+1.3)*Math.cos(z*.06-.7)+.5*Math.sin(x*.17-z*.13+2)+.25*Math.sin(x*.41+z*.37);
+const hc=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*clamp(t,0,1));
+const K=(c,k)=>c.map(v=>v*k);
+const faceTo=(x,z,tx,tz)=>Math.atan2(tx-x,tz-z);
+
+/* shared builder helpers bound to one town */
+function kit(ctx){
+ const k={};
+ k.spec=[];
+ k.S=(n,beds,who,x,z,ry,o,opt={})=>{const s=Object.assign({n,beds,who,x,z,ry,o},opt);k.spec.push(s);return s};
+ k.pads=(extra=0)=>k.spec.filter(s=>s.gy!==undefined&&s.pad!==false).map(s=>{const pd=s.o.porch?(s.o.porch.d||2.4):s.o.ramada||0;const[ox,oz]=E.rot2(0,pd/2,s.ry);return{x:s.x+ox,z:s.z+oz,w:s.o.w+3+extra,d:s.o.d+pd+3+extra,ry:s.ry,y:s.gy,f:s.f??4}});
+ k.lamp=(x,y,z,c,i,d,fl=1,show=true)=>{const l=new T.PointLight(c,i,d,1.3);l.position.set(x,y,z);ctx.root.add(l);ctx.lamps.push({l,b:i,fl});if(show){const m=E.bx(.24,.34,.24,'glow:#'+new T.Color(c).getHexString());m.position.set(x,y,z);ctx.root.add(m)}return l};
+ k.build=()=>{k.spec.forEach(s=>{const H=ctx.H;const fl=s.floor!==undefined?s.floor:s.gy+(s.o.gh??.45);const o=Object.assign({},s.o);if(s.floor!==undefined&&o.gh===undefined)o.gh=s.piles?0:fl-H(s.x,s.z);const g=E.house(o);E.put(ctx.root,g,s.x,s.z,s.ry,fl,H,s.piles);g.updateMatrixWorld(true);g.userData.smoke.forEach(p=>ctx.smoke.push(g.localToWorld(new T.Vector3(...p))));s.y=fl;s.top=g.userData.top;s.g=g;if(s.lamp){const[ox,oz]=E.rot2(s.lamp[0]||0,s.o.d/2+(s.o.ff?.4:0)+(s.lamp[1]??1.6),s.ry);k.lamp(s.x+ox,fl+(s.lamp[2]??2.7),s.z+oz,s.lamp[3]||0xffa040,s.lamp[4]||1.4,s.lamp[5]||22)}if(s.beds!==null)ctx.places.push(s)})};
+ k.folk=(n,o={})=>{const L=ctx.places.filter(s=>s.o&&s.beds!==null);for(let i=0;i<n;i++){const s=L[Math.floor(R()*L.length)];const side=rr(-1,1)*s.o.w*.45;let x,z,y;if(s.piles||o.porch){const[ox,oz]=E.rot2(side,s.o.d/2+(s.o.ff?.4:0)+rr(.5,1.6),s.ry);x=s.x+ox;z=s.z+oz;y=s.y}else{const[ox,oz]=E.rot2(side,s.o.d/2+(s.o.porch?(s.o.porch.d||2.4):s.o.ramada||0)+rr(2,6),s.ry);x=s.x+ox;z=s.z+oz;y=ctx.H(x,z)}E.person(ctx.root,x,y,z,s.ry+PI+rr(-1.2,1.2),Object.assign({},o.look||{},R()<.3?{dress:true,nohat:R()<.6}:{}))}};
+ k.horses=(names,n=2)=>{ctx.places.filter(s=>s.o&&names.some(q=>s.n.includes(q))).forEach(s=>{for(let i=0;i<n;i++){const[ox,oz]=E.rot2(-s.o.w*.3+i*1.6,s.o.d/2+(s.o.porch?(s.o.porch.d||2.4):s.o.ramada||1.5)+3.6,s.ry);const x=s.x+ox,z=s.z+oz;E.horse(ctx.root,x,ctx.H(x,z),z,s.ry+PI+rr(-.25,.25),{saddle:R()<.6,graze:R()<.3});}const[hx,hz]=E.rot2(-s.o.w*.3+.8,s.o.d/2+(s.o.porch?(s.o.porch.d||2.4):s.o.ramada||1.5)+2.4,s.ry);const g=E.grp(ctx.root,s.x+hx,ctx.H(s.x+hx,s.z+hz),s.z+hz,s.ry);[-1.6,1.6].forEach(v=>E.add(g,E.bx(.16,1.1,.16,'plank:#3a2a1e'),v,.55,0));E.add(g,E.bx(3.5,.12,.12,'plank:#3a2a1e'),0,1.05,0)})};
+ k.mark=(n,x,z,note,r=6)=>ctx.places.push({n,x,z,note,r,beds:null,mark:true});
+ k.front=(s,dist)=>{const[ox,oz]=E.rot2(0,s.o.d/2+dist,s.ry);return[s.x+ox,s.z+oz]};
+ return k}
+
+/* ============ 3. HOLLOW PINE: log town in a snowy river valley ============ */
+const hollow={id:'hollow',name:'Hollow Pine',tag:'Log town in a snowy valley',seed:33,acc:'#9cc2e8',
+ look:'Square logs with crossed corners, painted clapboard on the bigger houses, snow on every roof, smoke from every chimney, warm lamps behind frosted glass, dark pines and a cold green river.',
+ weird:'Up in the trees across the river stands a ring of stakes with antlers. In the middle is a tall pale figure made of bones. Nobody admits to building it. The snow around it is never marked.',
+ elev:'The river falls gently from north to south in a cut channel. The main street runs along a flat bench above the west bank, with a building row on each side and 12 m of clear street between the porches. Every building stands on its own levelled pad. Cabins higher up the slope have stone bases on the downhill side. The covered bridge is level from bank to bank.',
+ ext:{x0:-95,z0:-82,size:172},sun:120,mapWater:'#2a4e60',
+ moods:{a:{n:'Frost morning',top:'#5a86c0',hor:'#f4d6c4',low:'#8a90a0',fog:'#d4dceb',fn:40,ff:300,sun:'#ffd8b0',si:1.05,sd:[.85,.32,-.3],hs:'#a8c0e8',hg:'#7a7a88',hi:.62,pl:.4,win:'#b8b8b8',disk:'#fff4d8',stars:0,rn:'#7a8ca8',rf:'#aebdd4',cl:'#ffffff',lift:[0,.01,.03],sat:.92,lv:8,dz:.5,water:'#2a4a52',wi:.3},
+  b:{n:'Snowy evening',top:'#0e1430',hor:'#5a4468',low:'#2a2a3a',fog:'#34304a',fn:18,ff:190,sun:'#ffb890',si:.32,sd:[-.85,.16,.3],hs:'#5a5a8a',hg:'#3a3848',hi:.6,pl:1.3,win:'#ffffff',disk:'#ffc8a0',stars:1,rn:'#141a2e',rf:'#262a44',cl:'#4a3a58',lift:[.01,0,.02],sat:1,lv:8,dz:.55,water:'#101a2a',wi:1}},
+ build(ctx){const k=kit(ctx),WI=(window.WWI||{}).hollow||{};
+  const rx=z=>12*Math.sin(z*.025)+8,fl0=z=>2-z*.035,ws=z=>fl0(z)-1.3,sx=z=>rx(z)-32,tg=z=>.3*Math.cos(z*.025);
+  const H0=(x,z)=>{const d=x-rx(z),f=fl0(z);let h;const ad=Math.abs(d);if(ad<5)h=ws(z)-1.2+(ad/5)**2*.6;else if(ad<9)h=lerp(ws(z)-.6,f,sm((ad-5)/4));else if(d<0){const e=-d-9;h=f+e*.07+Math.max(0,e-52)*.75+nz(x,z)*.5*sm(clamp(e/20,0,1))}else{const e=d-9;h=f+e*.22+Math.max(0,e-30)*.55+nz(x,z)*.8}return h};
+  const lot=(side,z,d)=>{const t=tg(z),nl=Math.hypot(1,t),nx=1/nl,nzz=-t/nl,off=8.5+d/2;const x=sx(z)+side*off*nx,zz=z+side*off*nzz;return{x,z:zz,ry:side<0?Math.atan2(nx,nzz):Math.atan2(-nx,-nzz),fx:sx(z)+side*8.5*nx,fz:z+side*8.5*nzz}};
+  const SNOW={snow:true,base:'rubble:#7a7268',gh:.5,trim:'plank:#3a2a1e',roofM:'shingle:#4a3a30',curt:'flat:#8a3a30',back:true};
+  const B=(n,beds,who,side,z,o,extra={})=>{const L=lot(side,z,o.d);const gy=Math.round(H0(L.fx,L.fz)*2)/2;return k.S(n,beds,who,L.x,L.z,L.ry,Object.assign({},SNOW,o,{inside:WI[n]}),Object.assign({gy,f:side>0?2:4},extra))};
+  const LOG={wall:'log:#6b4a2e',logs:true,inner:'log:#8a6a48'};
+  /* west row: uphill side, faces east */
+  B('Hollow Pine lodge',6,'Keeper Ma Lindqvist and five beds for miners and travellers.',-1,-50,{w:12,d:13,h:3.2,fl:2,wall:'clap:#7a5a42',inner:'clap:#c8b490',pitch:.8,porch:{d:2.6,two:true},chim:'L',sign:'HOLLOW PINE LODGE',lit:.8,shut:'plank:#5a3a2a'},{lamp:[0,1.6,2.7,0xffb050,1.5,22]});
+  B('Store and post office',3,'The Haugens and the grandmother live upstairs.',-1,-34.5,{w:9,d:11,h:3.2,fl:2,wall:'bat:#6a5040',inner:'clap:#c8b898',ff:1.6,sign:'STORE & MAIL',porch:{d:2.4,rail:true},chim:'R',lit:.7,shut:'plank:#3a5a48'},{lamp:[2.5,1.2,2.6,0xffb050,1.1,18]});
+  B('Sheriff and jail',2,'Sheriff Bergman and his deputy. Two cells at the back.',-1,-21,{w:8,d:10,h:3.2,wall:'rubble:#8a8478',inner:'plank:#9a8a6a',pitch:.6,sign:'SHERIFF',porch:{d:2.2,rail:true},chim:'B',lit:.7,shut:'plank:#4a3a2a'},{lamp:[-2.4,1.1,2.6,0xffa848,1.1,16]});
+  B('Doctor and barber',2,'Doc Ames and his wife. The barber chair is in the front room.',-1,-9.5,{w:7,d:9,h:3,wall:'clap:#7a8a98',inner:'clap:#d8ccb0',trim:'plank:#e0d8c8',sign:'DOCTOR & BARBER',porch:{d:2,rail:true},chim:'B',lit:.6});
+  const sch=B('Schoolhouse',1,'Miss Holm, the teacher, lives in the back room.',-1,3,{w:8,d:12,h:3.6,wall:'clap:#9a3a2a',inner:'clap:#d8ccb0',trim:'plank:#e8e0d0',pitch:.9,porch:{d:1.8},chim:'B',lit:.7,sw:3,ww:.9,wh:1.8});
+  B('Livery stable',1,'Old Lars, the hostler, sleeps in the back.',-1,18,{w:12,d:14,h:4.2,wall:'bat:#6a4a34',inner:'plank:#8a6a48',pitch:.75,door:0,dw:3.6,dh:3.4,doorM:'black',wf:2,lit:.3,sign:'LIVERY',chim:'B'});
+  /* east row: river side, faces west */
+  B('Pine Knot saloon',3,'Big Nils the owner, his barman and the cook live upstairs.',1,-50.5,{w:11,d:12,h:3.4,fl:2,wall:'clap:#5a3a2e',inner:'bat:#6a2a24',ff:2.2,sign:'PINE KNOT SALOON',porch:{d:2.6,two:true},chim:'R',lit:.9,shut:null},{lamp:[0,1.6,2.8,0xffa040,1.8,26]});
+  B('Assay and mine office',1,'Mr. Dahl, the assayer, sleeps behind the office.',1,-36.5,Object.assign({w:7,d:8,h:3,sign:'ASSAY OFFICE',porch:{d:1.8,rail:true},chim:'B',lit:.6},LOG));
+  B('Smithy',2,'The smith and his son sleep in the loft above the forge.',1,-24,Object.assign({w:8,d:10,h:3,fl:2,door:0,dw:2.6,dh:2.6,doorM:'black',chim:'R',lit:.4,wf:1,sign:'SMITH'},LOG),{lamp:[0,-.8,1.4,0xff6a20,2,16]});
+  B('Bunkhouse',5,'Five sawmill hands in bunks.',1,-11.5,Object.assign({w:7,d:12,h:2.9,porch:{d:2,rail:true},chim:'B',lit:.7,sign:'BUNKS'},LOG));
+  B('Sawmill',0,'Water-powered saw. The wheel turns in the river.',1,1,{w:8,d:12,h:4,wall:'bat:#7a6048',inner:'plank:#8a6a48',pitch:.55,door:0,dw:3.4,dh:3.4,doorM:'black',lit:0,wf:0,sign:'SAWMILL',back:false},{f:1.5});
+  B('Widow Carr\u2019s cabin',3,'Widow Carr, her grown son and his new wife.',1,22,Object.assign({w:6,d:7,h:2.9,porch:{d:1.8,rail:true},chim:'B',lit:.7,shut:'plank:#5a3a2a',pitch:.8},LOG,{wall:'log:#7a5838'}));
+  /* slope cabins and the chapel */
+  const cab=(n,b,w,x,z,ry,o)=>k.S(n,b,w,x,z,ry,Object.assign({},SNOW,LOG,{w:7,d:8,h:2.9,pitch:.8,chim:'B',porch:{d:1.8,rail:true},lit:.7,bh:.6,gh:.6,shut:'plank:#5a3a2a',inside:WI[n]},o),{gy:Math.round(H0(x,z)*2)/2});
+  cab('Cabin of the Olsens',4,'Olsen, his wife and two daughters.',sx(-22)-34,-22,PI/2+.08,{});
+  cab('Cabin of Swede Pete',2,'Pete and his brother, both miners.',sx(-48)-44,-48,PI/2+.15,{w:5.5,d:6.5});
+  const ch={x:rx(13)+30,z:21};k.S('Chapel',2,'Pastor Nygaard and the old sexton live in the back rooms.',ch.x,ch.z,-PI/2-.25,Object.assign({},SNOW,{w:7,d:12,h:3.8,wall:'clap:#c8c0b0',inner:'clap:#e0d8c8',roofM:'shingle:#4a4a50',pitch:1.1,lit:.8,wf:1,ww:.8,wh:2,gh:.6,inside:WI['Chapel']}),{gy:Math.round(H0(ch.x,ch.z)*2)/2,lamp:[0,1,2.5,0xffc070,.9,14]});
+  ctx.pads=k.pads(1);
+  const SP=E.path([[sx(-68),-68],[sx(-50),-50],[sx(-30),-30],[sx(-10),-10],[sx(10),10],[sx(30),30]]);
+  E.line(ctx.root,SP.pts,7,'#b8aca0');E.line(ctx.root,[[sx(13),13],[rx(13)-11,13]],4,'#b8aca0');E.line(ctx.root,[[rx(13)-11,13],[rx(13)+11,13]],4.6,'#9a3a2a');E.line(ctx.root,[[rx(13)+11,13],[ch.x-6,ch.z-1]],3,'#b8aca0');E.line(ctx.root,[[sx(-48)-6,-48],[sx(-48)-40,-48]],2.5,'#b8aca0');
+  ctx.H=(x,z)=>{let h=H0(x,z);const s=E.near(SP,x,z);if(s.d<8){const t=sm(clamp((s.d-5)/3,0,1));h=lerp(H0(s.x,s.z),h,t)}return E.pads(x,z,h,ctx.pads)};ctx.W=(x,z)=>ws(z);const H=ctx.H;
+  E.terrain(ctx.root,{size:440,seg:220,H,cast:true,C:(x,y,z,ny)=>{let c=ny<.7?mix(hc('#6a6a70'),hc('#8a8a92'),.5+nz(x*2,z*2)*.4):ny<.86?mix(hc('#b8c2d0'),hc('#7a7a80'),(.86-ny)/.16):mix(hc('#eef2fa'),hc('#d8e2f0'),.5+nz(x*3,z*3)*.5);const s=E.near(SP,x,z);if(s.d<4.5&&ny>.9)c=mix(hc('#a89c90'),c,sm(s.d/4.5));const d=Math.abs(x-rx(z));if(d<6)c=mix(hc('#5a5a60'),c,sm(clamp((d-4)/2,0,1)));return K(c,1.05)}});
+  {const pos=[],uv=[];for(let z=-220;z<220;z+=4){const a=[[rx(z)-5.5,ws(z),z],[rx(z)+5.5,ws(z),z],[rx(z+4)+5.5,ws(z+4),z+4],[rx(z+4)-5.5,ws(z+4),z+4]];[0,2,1,0,3,2].forEach(i=>{pos.push(...a[i]);uv.push((a[i][0]-rx(z))/4,a[i][2]/4)})}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();const wt=E.tex('water','#ffffff').clone();wt.needsUpdate=true;const wm=new T.MeshPhongMaterial({map:wt,color:'#2a4a52',transparent:true,opacity:.88,specular:0x8aa0b0,shininess:40,side:T.DoubleSide});const m=new T.Mesh(g,wm);m.userData.keep=1;ctx.root.add(m);ctx.water=wm;ctx.anim.push(t=>wt.offset.set(0,-t*.12))}
+  k.build();
+  /* school bell cupola (roof layer, hides in cutaway) */
+  {const s=sch,G=s.g.userData.L.roof,top=s.o.h+s.o.w/2*s.o.pitch;const c=E.grp(G,0,top-.2,s.o.d/2-1.4);E.add(c,E.bx(1.4,1.2,1.4,'clap:#e8e0d0'),0,.6,0);E.add(c,E.pl(.8,.7,'black'),0,.7,.71);E.add(c,E.cyl(.2,.35,.4,8,'col:#8a6a2a'),0,.75,0);const r=E.mesh(new T.ConeGeometry(1.25,1.1,4),'snowroof:#5a4a40');r.rotation.y=PI/4;E.add(c,r,0,1.75,0,0,PI/4,0)}
+  /* water wheel, shaft and flume */
+  {const z=1,wx=rx(z)-5;E.wheel(ctx.root,wx,ws(z)+2.4,z,PI/2,3,ctx.anim);E.add(ctx.root,E.bx(7,.4,.4,'plank:#4a3828'),wx-3.6,ws(z)+2.4,z);E.add(ctx.root,E.bx(1,.7,10,'plank:#4a3828'),wx,ws(z)+5.8,z-6.5,-.08,0,0);[-10,-6].forEach(zz=>E.add(ctx.root,E.bx(.3,6,.3,'plank:#4a3828'),wx-.6,ws(zz)+2.8,zz))}
+  /* covered bridge */
+  {const bz=13,y=fl0(bz)+.55,x0=rx(bz)-11,x1=rx(bz)+11,L=x1-x0,g=E.grp(ctx.root,(x0+x1)/2,y,bz,PI/2);E.add(g,E.bx(4.6,.3,L,'plank:#5a4430'),0,0,0);[-1,1].forEach(v=>{E.add(g,E.bx(.25,3.2,L-1,'bat:#7a2a22'),v*2.2,1.75,0);for(let z=-L/2+1;z<L/2-1;z+=3)E.add(g,E.pl(1,.6,'black'),v*2.34,2.2,z+1.5,0,v*PI/2,0)});const rs=Math.atan(1.6/2.4);[-1,1].forEach(v=>{E.add(g,E.bx(3.2,.2,L+.6,'snowroof:#5a4a40',true),v*1.2,3.95,0,0,0,-v*rs)});E.add(g,E.prism([[-2.35,0],[2.35,0],[0,1.6]],.3,'bat:#7a2a22'),0,3.35,L/2-.6);E.add(g,E.prism([[-2.35,0],[2.35,0],[0,1.6]],.3,'bat:#7a2a22'),0,3.35,-L/2+.6);E.add(g,E.pl(3,2.6,'black'),0,1.5,L/2-.44);E.add(g,E.pl(3,2.6,'black'),0,1.5,-L/2+.44,0,PI,0);E.lantern(g,0,2.7,L/2-.2);const bxm=(x0+x1)/2,c=Math.cos(PI/2),sn=Math.sin(PI/2);(ctx.wsurf||(ctx.wsurf=[])).push({x:bxm,z:bz,c,s:sn,w:4.6,d:L+1,y:y+.15});[-2.05,2.05].forEach(v=>{const[ax,az]=E.rot2(v,-L/2+.6,PI/2),[ex,ez]=E.rot2(v,L/2-.6,PI/2);(ctx.wcol||(ctx.wcol=[])).push([bxm+ax,bz+az,bxm+ex,bz+ez,y-1,y+4])});[x0,x1].forEach(x=>{const gy=H(x,bz);E.add(ctx.root,E.bx(3,y-gy+1.2,6,'rubble:#7a7268'),x,(y+gy-1.2)/2-.2,bz)})}
+  /* mine adit on the west slope */
+  {const mx=sx(-56)-52,mz=-58,my=H(mx,mz);const g=E.grp(ctx.root,mx,my,mz,PI/2+.3);E.add(g,E.bx(14,10,8,'rubble:#6a6a70'),0,3,-5);[-1.6,1.6].forEach(v=>E.add(g,E.bx(.5,3.6,.5,'plank:#4a3828'),v,1.8,-.8));E.add(g,E.bx(4.4,.6,.6,'plank:#4a3828'),0,3.7,-.8);E.add(g,E.pl(2.8,3.2,'hole:#3a2010'),0,1.6,-.98);[-.5,.5].forEach(v=>E.add(g,E.bx(.1,.1,12,'col:#3a3a3e'),v,.1,5));E.add(g,E.bx(1,.7,1.4,'plank:#6a4a30'),0,.6,3);E.lantern(g,1.9,2.6,-.4);k.mark('Mine',mx,mz,'The silver diggings above town.',6)}
+  /* antler circle */
+  {const cx=rx(-48)+40,cz=-48,cy=H(cx,cz);for(let i=0;i<9;i++){const a=i/9*PI*2,x=cx+Math.cos(a)*6,z=cz+Math.sin(a)*6,y=H(x,z),g=E.grp(ctx.root,x,y,z,-a);E.add(g,E.cyl(.1,.14,2.6,5,'bark:#5a5048'),0,1.3,0);[-1,1].forEach(v=>{E.add(g,E.cyl(.04,.06,1.1,4,'flat:#e8e0d0'),v*.35,2.9,0,0,0,-v*.6);E.add(g,E.cyl(.03,.05,.6,4,'flat:#e8e0d0'),v*.55,3.2,0,0,0,v*.4)})}k.lamp(cx,cy+3,cz+1,0xbfd8ff,1.1,16,'p',false);const f=E.grp(ctx.root,cx,cy,cz,.6);E.add(f,E.bx(.5,4.2,.3,'flat:#d8d4c8'),0,2.1,0);E.add(f,E.bx(1.8,.3,.25,'flat:#d8d4c8'),0,3.6,0);[-1,1].forEach(v=>{E.add(f,E.bx(.18,2.4,.18,'flat:#d8d4c8'),v*.9,2.5,0,0,0,v*.1)});E.add(f,E.bx(.7,.8,.6,'flat:#e8e4d8'),0,4.6,0);[-1,1].forEach(v=>{E.add(f,E.cyl(.05,.08,2,4,'flat:#e8e0d0'),v*.6,5.6,0,0,0,-v*.7);E.add(f,E.cyl(.04,.06,1,4,'flat:#e8e0d0'),v*1.2,6,0,0,0,v*.3)});E.add(f,E.bx(.08,1.4,.02,'col:#a01a10'),.15,3.2,.17);k.mark('Antler circle',cx,cz,'The weird part. A bone figure in a ring of antlers.',8)}
+  /* graveyard at the chapel */
+  {const c=k.spec.find(s=>s.n==='Chapel');for(let i=0;i<10;i++){const[ox,oz]=E.rot2(-6+(i%5)*2.6,-c.o.d/2-3-Math.floor(i/5)*3,c.ry);E.grave(ctx.root,H,c.x+ox,c.z+oz,{ry:c.ry,stone:i%3===0})}const[a1,a2]=E.rot2(-8,-c.o.d/2-1,c.ry),[b1,b2]=E.rot2(6,-c.o.d/2-1,c.ry),[c1,c2]=E.rot2(6,-c.o.d/2-10,c.ry),[d1,d2]=E.rot2(-8,-c.o.d/2-10,c.ry);E.fence(ctx.root,H,[[c.x+a1,c.z+a2],[c.x+d1,c.z+d2],[c.x+c1,c.z+c2],[c.x+b1,c.z+b2]],{h:1,picket:true,m:'plank:#d8d0c0'})}
+  /* street dressing: lamp posts, snowbanks, troughs, outhouses, woodpiles */
+  for(let z=-60;z<=26;z+=13)[-1,1].forEach(v=>{const L=lot(v,z,0),x=sx(z)+v*6.2,y=H(x,z);if(Math.abs(z-13)<3)return;E.add(ctx.root,E.bx(.18,3.4,.18,'plank:#3a2a1e'),x,y+1.7,z);E.add(ctx.root,E.bx(.7,.1,.1,'plank:#3a2a1e'),x-v*.3,y+3.3,z);E.lantern(ctx.root,x-v*.6,y+3,z)});
+  const SB=[];for(let z=-64;z<=28;z+=2.2)[-1,1].forEach(v=>{if(R()<.55)SB.push({x:sx(z)+v*rr(5.4,6.4),z:z+rr(-.6,.6),s:rr(.5,.9),sy:.35,y:H(sx(z)+v*5.8,z)-.1})});E.trees(ctx.root,'shrub',SB,H,{c:{leaf:'#eef2fa'},sink:0});
+  k.spec.filter(s=>s.beds&&s.o.d<13).forEach((s,i)=>{const[ox,oz]=E.rot2(-s.o.w/2-1.3,-s.o.d/4,s.ry);const x=s.x+ox,z=s.z+oz,g=E.grp(ctx.root,x,H(x,z),z,s.ry);for(let r=0;r<3;r++)for(let j=0;j<5-r;j++)E.add(g,E.cyl(.16,.16,1.3,6,'log:#6b4a2e'),0,.17+r*.29,(j-(4-r)/2)*.34,0,0,PI/2);E.add(g,E.bx(.5,.14,1.9,'col:#eef2fa'),0,1.05,0);if(i%2===0){const[px,pz]=E.rot2(s.o.w/2-1,-s.o.d/2-3,s.ry),o2=E.grp(ctx.root,s.x+px,H(s.x+px,s.z+pz),s.z+pz,s.ry+PI);E.add(o2,E.bx(1.2,2.2,1.2,'bat:#6a5040'),0,1.1,0);E.add(o2,E.bx(1.5,.12,1.5,'col:#eef2fa'),0,2.3,0);E.add(o2,E.pl(.8,1.8,'door:#4a3020'),0,.95,.61);E.add(o2,E.bx(.2,.1,.04,'black'),0,1.6,.63)}});
+  {const lv=k.spec.find(s=>s.n==='Livery stable');const[ox,oz]=E.rot2(0,-lv.o.d/2-1,lv.ry),[ax,az]=E.rot2(-6,0,lv.ry),[bx2,bz]=E.rot2(6,0,lv.ry),[cx2,cz2]=E.rot2(0,-14,lv.ry);const p0=[lv.x+ox+ax,lv.z+oz+az],p1=[lv.x+ox+bx2,lv.z+oz+bz];E.fence(ctx.root,H,[p0,[p0[0]+cx2,p0[1]+cz2],[p1[0]+cx2,p1[1]+cz2],p1],{h:1.4,m:'bark:#5a4a3a'});const[tx,tz]=E.rot2(4,lv.o.d/2+3,lv.ry);const tg2=E.grp(ctx.root,lv.x+tx,H(lv.x+tx,lv.z+tz),lv.z+tz,lv.ry);E.add(tg2,E.bx(2.4,.6,.7,'plank:#5a4430'),0,.3,0);E.add(tg2,E.bx(2.2,.04,.5,'col:#d8e4ee'),0,.58,0);const[sx2,sz2]=E.rot2(-4,lv.o.d/2+3.5,lv.ry),sl=E.grp(ctx.root,lv.x+sx2,H(lv.x+sx2,lv.z+sz2),lv.z+sz2,lv.ry+.3);E.add(sl,E.bx(1.4,.5,2.6,'plank:#7a2a22'),0,.7,0);E.add(sl,E.bx(1.4,.6,.1,'plank:#7a2a22'),0,1.1,-1.25);[-.65,.65].forEach(v=>{E.add(sl,E.bx(.08,.08,3.2,'col:#3a3a3e'),v,.1,.1);E.add(sl,E.bx(.08,.5,.08,'col:#3a3a3e'),v,.35,1.4,.6,0,0)})}
+  k.folk(12,{look:{coat:null}});k.horses(['saloon','Livery'],2);
+  /* trees */
+  const busy=(x,z,r)=>ctx.places.some(s=>Math.hypot(s.x-x,s.z-z)<r+(s.o?Math.max(s.o.w,s.o.d)*.8:6))||E.near(SP,x,z).d<8||Math.abs(x-rx(z))<10;
+  E.trees(ctx.root,'pine',E.scatter(380,-210,210,-210,210,(x,z)=>!busy(x,z,3)&&!(Math.abs(z-13)<6&&Math.abs(x-rx(13))<40)&&Math.hypot(x-(rx(-48)+40),z+48)>9&&!(x<sx(z)+2&&x>sx(z)-50&&z>-64&&z<30&&Math.abs(x-(sx(z)-34))>12&&x>sx(z)-30),.8,1.6,12),H,{snow:true,c:{leaf:'#2a3e32'}});
+  E.trees(ctx.root,'stump',E.scatter(30,-90,0,-70,40,(x,z)=>!busy(x,z,2),.8,1.2),H,{sink:.1});
+  E.trees(ctx.root,'rock',E.scatter(50,-120,120,-120,120,(x,z)=>!busy(x,z,2),.5,2),H,{c:{leaf:'#7a7a80'},sink:.6});
+  ctx.rn=E.range(ctx.root,{c:'#7a8ca8',n:18,r:250,rv:40,h0:60,h1:110,kind:'peak'});ctx.rf=E.range(ctx.root,{c:'#aebdd4',n:16,r:340,rv:50,h0:90,h1:150,kind:'peak',a0:.2});
+  ctx.cl=E.clouds(ctx.root,8,{y0:150,y1:210});
+  ctx.spawn={x:sx(-64),z:-64,yaw:PI};
+  ctx.shots=[
+   {n:'Main street, first light',t:'Two rows of houses, 12 m of clear street between the porches, snow banks, lamp posts and smoke from every chimney.',p:[sx(27),1.8,27],g:[sx(-40),4,-40],m:'a'},
+   {n:'Saloon and sheriff at dusk',t:'The Pine Knot faces the sheriff across the street. The lodge glows at the head of the street.',p:[sx(-14)+1,1.7,-14],g:[sx(-44),3.5,-46],m:'b'},
+   {n:'Inside the Pine Knot',t:'Cutaway of the saloon: bar and bottles, round tables, the piano and the card table by the stove.',ins:{n:'Pine Knot saloon',mode:'cut',fl:0},m:'b'},
+   {n:'The lodge dining hall',t:'Eye level in the lodge: long table, antlers, the big stove and the stairs to the guest rooms.',ins:{n:'Hollow Pine lodge',mode:'eye',fl:0},m:'b'},
+   {n:'Sheriff\u2019s office and cells',t:'Cutaway of the jail: the desk and rifle rack in front, two barred cells and the quarters behind.',ins:{n:'Sheriff and jail',mode:'cut',fl:0},m:'a'},
+   {n:'The covered bridge',t:'A red covered bridge, level from bank to bank on stone abutments. The chapel waits on the far side.',p:[rx(27)-6,2,27],g:[rx(13),3,13],m:'a'},
+   {n:'Sawmill and wheel',t:'The wheel turns in the river and drives the saw through a shaft. Ice on the flume.',p:[rx(10)-2,2.2,10],g:[rx(1)-8,3,1],m:'a'},
+   {n:'The antler circle',t:'A ring of antler stakes in the pines above the river. The bone figure stands in the middle.',p:[rx(-48)+33,1.7,-40],g:[rx(-48)+40,3.5,-48],m:'b'},
+   {n:'Over the valley',t:'River, bench, both rows of the street, the bridge and the cabins on their own pads up the slope.',p:[60,48,62],g:[-14,4,-12],m:'a'}];
+ }};
+
+window.WWV=[hollow];
+})();

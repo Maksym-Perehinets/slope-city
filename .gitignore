@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Archives (source drops, exports)
+*.zip
+*.tar.gz
+*.7z
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Logs and local env
+*.log
+npm-debug.log*
+.env
+.env.*
+
+# Claude Code local settings
+.claude/settings.local.json

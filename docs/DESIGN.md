@@ -1,0 +1,49 @@
+# Hollow Pine: design notes and history
+
+Read this before a big change. It records what the owner asked for, what was decided and why.
+
+## The vision
+- A Weird West town with an old-school RPG look, like the early Elder Scrolls games: low-poly 3D, pixel textures, low render resolution, dithering.
+- Hollow Pine is the chosen town. The owner likes it because it is cozy: snow, warm lit windows, smoke from every chimney, a dark pine valley.
+- The long-term goal is a small game built from this town. A move to Godot is possible later. A .glb export of the town is a planned step.
+- The weird element must stay small and specific. Hollow Pine has one: the antler circle with the bone figure in the woods east of the river. The rest of the town is a normal, living town.
+
+## Owner's requests so far (in order)
+1. A city plan plus pixel 3D concept shots.
+2. Every building different, with its own style and more detail, but one shared style.
+3. Elevation that makes sense: no floating or buried buildings, flat pads, stone bases on slopes, level bridges and boardwalks.
+4. Outsides that are not flat: depth from trim, eaves, rafter tails, porches, frames, sills, shutters.
+5. About 30 people at first. Hollow Pine now has 37 beds after the saloon and the sheriff were added.
+6. For each building: what goes where inside and why the building stands where it does.
+7. Full screen preview.
+8. Better spacing between buildings, and more buildings: saloon, sheriff, doctor, school, livery, assay office.
+9. Furnished 3D interiors for every building, with lots of detail.
+10. First-person walk mode: WASD, mouse look, Space to jump, walk inside.
+
+## Decisions and the reasons
+- **Two rows along one street**, 12 m of clear street between the porches, about 5 m between buildings. The rows follow the curve of the river.
+- **West row (uphill side):** lodge, store and post office, sheriff and jail, doctor and barber, schoolhouse, livery stable.
+- **East row (river side):** Pine Knot saloon, assay and mine office, smithy, bunkhouse, sawmill (with water wheel), Widow Carr's cabin.
+- **The saloon faces the sheriff** across the street, on purpose: the sheriff watches the saloon door.
+- **The lodge is the first big house from the north road**, so travellers see its windows first. The livery is at the south end by the bridge road.
+- **The chapel is across the river** with the graveyard. The founders wanted the dead on the far side of the water.
+- **Cabins (Olsens, Swede Pete) are up the west slope** on their own pads, near the mine path.
+- **The mine** is up the west slope. **The antler circle** is in the pines on the east slope.
+- **Visitors** keep the saloon, store and lodge busy: miners on Saturdays, the mail sled weekly, loggers in winter, a fur buyer and a circuit judge. They have no beds in town.
+- **Interiors are data-driven:** the room text in `src/interiors.js` decides the furniture. One source feeds the 2D floor plans and the 3D rooms.
+- **Cutaway** hides the roof (and the upper floor for a ground-floor view). This needs per-building baking layers (`roof`, `up`).
+- **Two moods:** Frost morning (A) and Snowy evening (B). The owner likes the cozy evening look.
+
+## Residents (37 beds)
+Lodge 6, store 3, sheriff 2, doctor 2, school 1, livery 1, saloon 3, assay 1, smithy 2, bunkhouse 5, sawmill 0, Widow Carr 3, Olsens 4, Swede Pete 2, chapel 2.
+
+## Known limits and open tasks
+- Tables, chairs and small items have no collision.
+- Stairs are steep. At the top the player must turn to step onto the upper floor.
+- The player can wade into the river.
+- Door leaves are fixed open. There are no door interactions yet.
+- Some furniture against a wall can stand close to an inner doorway. Check doorways after changing room sizes.
+- Ideas not started: .glb export, NPCs with schedules, interaction (talk, open, pick up), sound, day and night cycle, the mine interior, the inside of the antler circle story, snow particles.
+
+## Reference
+The original online page (all four towns: Black Bayou, Red Gate, Hollow Pine, Sulfur Springs) stays on claude.ai as an artifact. This repo is now the main copy of Hollow Pine only.
