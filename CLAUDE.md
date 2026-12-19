@@ -5,6 +5,17 @@ The goal is a small game: walk the town, enter every building, meet about 37 res
 Read `docs/DESIGN.md` before a big change: it holds the owner's requests, the decisions and the open tasks.
 After a big change, add one line to the decisions or open tasks in `docs/DESIGN.md`.
 
+## Replies and code comments
+
+- The owner prefers short, clear replies. Lead with the result, say each point once and add detail only when useful.
+- Simplify the code first. Comment only when a hidden constraint or tricky decision needs explaining. Keep it brief and skip obvious steps.
+
+**Example reply** — “Fixed the doctor’s doorway. All 15 entrances passed.”
+
+**Useful comment** — `// Keep the roof separate so cutaway mode can hide it.`
+
+**Skip** — `// Hide the roof` above `roof.visible = false`.
+
 ## AI reasoning effort
 
 When choosing an effort level for a task or thread, use the lowest level that covers the decisions still open. Follow the owner's explicit choice. These defaults guide selection and do not change a running session's settings.
