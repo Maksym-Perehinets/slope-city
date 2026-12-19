@@ -3,9 +3,13 @@ import * as T from 'three';
 import * as E from '../../engine';
 import { R, clamp, lerp, rr, sm } from '../../engine';
 import type { Place, TownCtx, TownDef } from '../types';
-import porchLamp from './assets/pine-knot-lamp.glb?url';
-import woodpile from './assets/pine-knot-woodpile.glb?url';
 import { interiors } from './interiors';
+
+export const assets = import.meta.glob<string>('./assets/*.glb', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
 
 const PI = Math.PI;
 const nz = (x, z) =>
@@ -102,13 +106,8 @@ function kit(ctx: TownCtx) {
           );
           if (s.lampId) light.name = s.lampId;
           if (s.lampModel) {
-            E.loadModel(s.lampModel)
-              .then((model) => {
-                // Face the street while keeping the original world-aligned footprint.
-                model.rotation.y = -PI / 2;
-                light.add(model);
-              })
-              .catch((error) => console.error('Could not load', light.name, error));
+            // Keep the original world-aligned footprint with the door facing the street.
+            E.add(light, E.model(s.lampModel), 0, 0, 0, 0, -PI / 2);
           }
         }
         if (s.beds !== null) ctx.places.push(s);
@@ -440,6 +439,7 @@ const hollow: TownDef = {
       1,
       -50.5,
       {
+        assetId: 'pine-knot',
         w: 11,
         d: 12,
         h: 3.4,
@@ -456,7 +456,7 @@ const hollow: TownDef = {
       {
         lamp: [0, 1.6, 2.8, 0xffa040, 1.8, 26],
         lampId: 'pine-knot-porch-lamp',
-        lampModel: porchLamp,
+        lampModel: 'pine-knot-lamp',
       },
     );
     B(
@@ -955,15 +955,8 @@ const hollow: TownDef = {
         const x = s.x + ox,
           z = s.z + oz,
           g = E.grp(ctx.root, x, H(x, z), z, s.ry);
-        if (s.n === 'Pine Knot saloon') {
-          E.loadModel(woodpile)
-            .then((model) => {
-              model.traverse((part) => {
-                part.castShadow = part.receiveShadow = true;
-              });
-              g.add(model);
-            })
-            .catch((error) => console.error('Could not load Pine Knot woodpile', error));
+        if (s.o.assetId === 'pine-knot') {
+          g.add(E.model('pine-knot-woodpile'));
         } else {
           for (let r = 0; r < 3; r++)
             for (let j = 0; j < 5 - r; j++)
