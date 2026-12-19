@@ -33,7 +33,7 @@ export const trees = (
   H: (x: number, z: number) => number,
   o: TreeOpts = {},
 ) => {
-  if (!list.length) return;
+  if (!list.length) return [];
   if (!root.userData.trees) root.userData.trees = [];
   if (kind === 'pine') list.forEach((t) => root.userData.trees.push([kind, t.x, t.z, t.s || 1]));
   const P: { geo: T.BufferGeometry; mat: T.Material; mtx: T.Matrix4 }[] = [];
@@ -73,7 +73,7 @@ export const trees = (
       M4(0, 0.35, 0),
     );
   }
-  P.forEach((pt) => {
+  return P.map((pt) => {
     const im = new T.InstancedMesh(pt.geo, pt.mat, list.length),
       m = new T.Matrix4();
     list.forEach((t, i) => {
@@ -91,6 +91,7 @@ export const trees = (
     im.receiveShadow = true;
     im.userData.keep = 1;
     root.add(im);
+    return im;
   });
 };
 /* scatter n points in a region where ok(x,z) is true */

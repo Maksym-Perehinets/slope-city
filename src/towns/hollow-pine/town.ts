@@ -3,6 +3,7 @@ import * as T from 'three';
 import * as E from '../../engine';
 import { R, clamp, lerp, rr, sm } from '../../engine';
 import type { Place, TownCtx, TownDef } from '../types';
+import snowPine from './assets/snow-pine.glb?url';
 import porchLamp from './assets/pine-knot-lamp.glb?url';
 import { interiors } from './interiors';
 
@@ -1010,34 +1011,56 @@ const hollow: TownDef = {
       ) ||
       E.near(SP, x, z).d < 8 ||
       Math.abs(x - rx(z)) < 10;
-    E.trees(
-      ctx.root,
-      'pine',
-      E.scatter(
-        380,
-        -210,
-        210,
-        -210,
-        210,
-        (x, z) =>
-          !busy(x, z, 3) &&
-          !(Math.abs(z - 13) < 6 && Math.abs(x - rx(13)) < 40) &&
-          Math.hypot(x - (rx(-48) + 40), z + 48) > 9 &&
-          !(
-            x < sx(z) + 2 &&
-            x > sx(z) - 50 &&
-            z > -64 &&
-            z < 30 &&
-            Math.abs(x - (sx(z) - 34)) > 12 &&
-            x > sx(z) - 30
-          ),
-        0.8,
-        1.6,
-        12,
-      ),
-      H,
-      { snow: true, c: { leaf: '#2a3e32' } },
+    const pines = E.scatter(
+      380,
+      -210,
+      210,
+      -210,
+      210,
+      (x, z) =>
+        !busy(x, z, 3) &&
+        !(Math.abs(z - 13) < 6 && Math.abs(x - rx(13)) < 40) &&
+        Math.hypot(x - (rx(-48) + 40), z + 48) > 9 &&
+        !(
+          x < sx(z) + 2 &&
+          x > sx(z) - 50 &&
+          z > -64 &&
+          z < 30 &&
+          Math.abs(x - (sx(z) - 34)) > 12 &&
+          x > sx(z) - 30
+        ),
+      0.8,
+      1.6,
+      12,
     );
+    const forest = E.trees(ctx.root, 'pine', pines, H, { snow: true, c: { leaf: '#2a3e32' } });
+    // Match the riverbank pine by location so a new seed won't replace an unrelated tree.
+    const pine = pines.findIndex(({ x, z }) => Math.hypot(x - 10.15, z + 52.07) < 0.01);
+    if (pine >= 0)
+      E.loadModel(snowPine)
+        .then((model) => {
+          const matrix = new T.Matrix4();
+          forest[0].getMatrixAt(pine, matrix);
+          matrix.decompose(model.position, model.quaternion, model.scale);
+          model.position.y -= 2 * model.scale.y; // Trunk centre to ground.
+          model.traverse((part) => {
+            part.castShadow = part.receiveShadow = true;
+          });
+          // Swap the last instance into this slot only after all seeded rotations are drawn.
+          for (const batch of forest) {
+            batch.getMatrixAt(--batch.count, matrix);
+            batch.setMatrixAt(pine, matrix);
+            batch.instanceMatrix.needsUpdate = true;
+          }
+          ctx.root.add(model);
+          const previous = ctx.root.onBeforeRender;
+          ctx.root.onBeforeRender = function (renderer, ...args) {
+            renderer.shadowMap.needsUpdate = true;
+            this.onBeforeRender = previous;
+            previous.call(this, renderer, ...args);
+          };
+        })
+        .catch((error) => console.error('Could not load snow pine', error));
     E.trees(
       ctx.root,
       'stump',
