@@ -8,26 +8,20 @@ the Pine Knot saloon, to prove the website, art workflow and simulation work
 together. The existing porch lamp gives us a small first experiment.
 Phases 4–8 are a backlog for later.
 
-## P0 · Owner decision for Sunday, 20 December 2026
+## P0 · Efficient AI collaboration
 
-- [ ] **Decide how Codex and Claude should find their way around the repo.**
-  Aim to cut the cost of long prompts and repeated file searches while keeping
-  the owner focused on outcomes, demos and decisions.
+- [x] P0.1 Share [project instructions](../AGENTS.md) between Codex and Claude.
+- [x] P0.2 Load technical guides and [testing instructions](workflows/testing.md) by task.
+- [x] P0.3 Map common requests to source files and checks in the [task index](INDEX.md).
+- [x] P0.4 Provide [task and handoff templates](workflows/tasks.md).
 
-Questions for the owner
+Deferred
 
-1. What must every agent know at startup? Consider a short shared guide with
-   the essential rules and links to the rest. Keep each rule in one place.
-2. What can agents read on demand? Try a small task index that points from
-   common requests to the right files, tests and relevant design decisions.
-3. What should survive a handoff? Try a brief note with the goal, current
-   branch, verified results and next decision so a new agent can start fresh.
-
-**Finish the decision** by choosing one layout and a cheap way to test it.
-For example, ask a fresh agent where to change a chair and how to verify it.
-Compare input tokens (or text read), searches and files opened before and
-after. Check that it still finds the floor plan, collision and walking tests.
-Keep the change only if it saves work without missing relevant checks.
+- [ ] P0.5 Package repeated testing and PR workflows as reusable skills.
+- [ ] P0.6 Compare input tokens, searches and files opened for the same chair
+      change before and after the reorganization. Check that both runs find
+      the floor plan, collision and walking tests.
+- [ ] P0.7 Evaluate advanced code indexing only if file discovery remains costly.
 
 ## What we have decided
 
@@ -182,7 +176,7 @@ in each phase. Keep the first request small enough to review in a few minutes.
 The owner chooses the outcome and reviews the demo. The agent handles code,
 tests, fixes and the PR. Ask for the smallest change that would resolve a
 failed demonstration. Turn a repeated failure into a regression check.
-Record unrelated ideas separately. Use the [effort guide](../CLAUDE.md#ai-reasoning-effort)
+Record unrelated ideas separately. Use the [effort guide](workflows/tasks.md#ai-reasoning-effort)
 when assigning work.
 
 Keep the [walking checks](../tests/walk.ts) passing throughout. They cover

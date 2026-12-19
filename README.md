@@ -16,4 +16,4 @@ You need Node 20.19 or newer.
 - **Full screen**: the corner button or F.
 - Click a number on the plan, or a building in "Inside the buildings", for Cutaway, Stand inside or Walk inside.
 
-See `CLAUDE.md` for the code map and the project rules.
+See the [task index](docs/INDEX.md) for code and checks, and the [shared project rules](AGENTS.md) for agent guidance.
