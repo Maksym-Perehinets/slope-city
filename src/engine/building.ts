@@ -4,6 +4,7 @@ import type { HouseOpts, Style } from './types';
 import { fitout } from '../interior/fitout';
 import { add as ad, bx, cyl as cy, grp, mesh as ms, pl, prism, rot2 } from './geometry';
 import { R, rr } from './random';
+import { model } from './model';
 
 const PI = Math.PI;
 
@@ -402,7 +403,9 @@ export const house = (spec: Partial<HouseOpts>): T.Group => {
     if (o.sign) {
       const sw = Math.min(w * 0.78, 12),
         shh = sw / 6;
-      ad(gr, pl(sw, shh, 'sign:' + o.sign), 0, top - 0.6 - shh / 2, fz + 0.19);
+      const sign =
+        o.assetId === 'pine-knot' ? model('pine-knot-sign') : pl(sw, shh, 'sign:' + o.sign);
+      ad(gr, sign, 0, top - 0.6 - shh / 2, fz + 0.19);
       ad(gr, bx(sw + 0.3, 0.12, 0.12, o.trim), 0, top - 0.6 + 0.06, fz + 0.22);
       ad(gr, bx(sw + 0.3, 0.12, 0.12, o.trim), 0, top - 0.6 - shh - 0.06, fz + 0.22);
     }

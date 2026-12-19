@@ -22,6 +22,7 @@ Read this before a big change. It records what the owner asked for, what was dec
 10. First-person walk mode: WASD, mouse look, Space to jump, walk inside.
 
 ## Decisions and the reasons
+- The Pine Knot sign joins the false front before baking so it shares the roof cutaway and casts shadows from the first frame.
 - The [Pine Knot lamp](../art/README.md) keeps its identity and flicker on the point light while its GLB joins the normal static bake for shadows.
 - The Pine Knot bar passes its stove GLB to wallPut so the visible hearth and flue determine placement and collision before baking.
 - Town GLBs load together before building so missing props can be retried. The first shot waits for the slowest model.
