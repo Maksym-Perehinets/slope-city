@@ -5,7 +5,7 @@ Use the [browser checklist](workflows/testing.md) for all game changes.
 
 | Task | Start here | Also check |
 |---|---|---|
-| Startup or loading | [Entry](../src/main.ts) → [openTown](../src/app/town-view.ts) → [build](../src/app/scene.ts) | [Viewer state](../src/app/state.ts), first shot and console |
+| Startup or loading | [Entry](../src/main.ts) → [loadModels](../src/engine/model.ts) → [openTown](../src/app/town-view.ts) → [build](../src/app/scene.ts) | [Viewer state](../src/app/state.ts), first shot and console |
 | UI, fullscreen or input | [Markup](../index.html), [CSS](../src/styles/main.css), [controls](../src/app/controls.ts) | [Walk input](../src/app/walk-input.ts), keyboard and touch |
 | Camera or cutaway | [Shots](../src/app/town-view.ts), [framing](../src/app/framing.ts), [setInside](../src/app/buildings.ts) | [Baked layers](architecture/rendering.md), both floors |
 | Light, mood or pixels | [setMood](../src/app/scene.ts), [renderer](../src/engine/renderer.ts) | [Rendering](architecture/rendering.md), both moods |

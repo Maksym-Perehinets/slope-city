@@ -3,9 +3,13 @@ import * as T from 'three';
 import * as E from '../../engine';
 import { R, clamp, lerp, rr, sm } from '../../engine';
 import type { Place, TownCtx, TownDef } from '../types';
-import snowPine from './assets/snow-pine.glb?url';
-import porchLamp from './assets/pine-knot-lamp.glb?url';
 import { interiors } from './interiors';
+
+export const assets = import.meta.glob<string>('./assets/*.glb', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
 
 const PI = Math.PI;
 const nz = (x, z) =>
@@ -102,13 +106,8 @@ function kit(ctx: TownCtx) {
           );
           if (s.lampId) light.name = s.lampId;
           if (s.lampModel) {
-            E.loadModel(s.lampModel)
-              .then((model) => {
-                // Face the street while keeping the original world-aligned footprint.
-                model.rotation.y = -PI / 2;
-                light.add(model);
-              })
-              .catch((error) => console.error('Could not load', light.name, error));
+            // Keep the original world-aligned footprint with the door facing the street.
+            E.add(light, E.model(s.lampModel), 0, 0, 0, 0, -PI / 2);
           }
         }
         if (s.beds !== null) ctx.places.push(s);
@@ -440,6 +439,7 @@ const hollow: TownDef = {
       1,
       -50.5,
       {
+        assetId: 'pine-knot',
         w: 11,
         d: 12,
         h: 3.4,
@@ -456,7 +456,7 @@ const hollow: TownDef = {
       {
         lamp: [0, 1.6, 2.8, 0xffa040, 1.8, 26],
         lampId: 'pine-knot-porch-lamp',
-        lampModel: porchLamp,
+        lampModel: 'pine-knot-lamp',
       },
     );
     B(
@@ -1033,34 +1033,11 @@ const hollow: TownDef = {
       1.6,
       12,
     );
-    const forest = E.trees(ctx.root, 'pine', pines, H, { snow: true, c: { leaf: '#2a3e32' } });
-    // Match the riverbank pine by location so a new seed won't replace an unrelated tree.
-    const pine = pines.findIndex(({ x, z }) => Math.hypot(x - 10.15, z + 52.07) < 0.01);
-    if (pine >= 0)
-      E.loadModel(snowPine)
-        .then((model) => {
-          const matrix = new T.Matrix4();
-          forest[0].getMatrixAt(pine, matrix);
-          matrix.decompose(model.position, model.quaternion, model.scale);
-          model.position.y -= 2 * model.scale.y; // Trunk centre to ground.
-          model.traverse((part) => {
-            part.castShadow = part.receiveShadow = true;
-          });
-          // Swap the last instance into this slot only after all seeded rotations are drawn.
-          for (const batch of forest) {
-            batch.getMatrixAt(--batch.count, matrix);
-            batch.setMatrixAt(pine, matrix);
-            batch.instanceMatrix.needsUpdate = true;
-          }
-          ctx.root.add(model);
-          const previous = ctx.root.onBeforeRender;
-          ctx.root.onBeforeRender = function (renderer, ...args) {
-            renderer.shadowMap.needsUpdate = true;
-            this.onBeforeRender = previous;
-            previous.call(this, renderer, ...args);
-          };
-        })
-        .catch((error) => console.error('Could not load snow pine', error));
+    const saloon = ctx.places.find((p) => p.o?.assetId === 'pine-knot')!;
+    const distance = (t: E.TreeSpot) => Math.hypot(t.x - saloon.x, t.z - saloon.z);
+    const nearest = pines.reduce((a, b) => (distance(a) <= distance(b) ? a : b));
+    nearest.modelId = 'snow-pine';
+    E.trees(ctx.root, 'pine', pines, H, { snow: true, c: { leaf: '#2a3e32' } });
     E.trees(
       ctx.root,
       'stump',
