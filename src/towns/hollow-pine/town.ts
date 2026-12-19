@@ -1015,34 +1015,33 @@ const hollow: TownDef = {
       ) ||
       E.near(SP, x, z).d < 8 ||
       Math.abs(x - rx(z)) < 10;
-    E.trees(
-      ctx.root,
-      'pine',
-      E.scatter(
-        380,
-        -210,
-        210,
-        -210,
-        210,
-        (x, z) =>
-          !busy(x, z, 3) &&
-          !(Math.abs(z - 13) < 6 && Math.abs(x - rx(13)) < 40) &&
-          Math.hypot(x - (rx(-48) + 40), z + 48) > 9 &&
-          !(
-            x < sx(z) + 2 &&
-            x > sx(z) - 50 &&
-            z > -64 &&
-            z < 30 &&
-            Math.abs(x - (sx(z) - 34)) > 12 &&
-            x > sx(z) - 30
-          ),
-        0.8,
-        1.6,
-        12,
-      ),
-      H,
-      { snow: true, c: { leaf: '#2a3e32' } },
+    const pines = E.scatter(
+      380,
+      -210,
+      210,
+      -210,
+      210,
+      (x, z) =>
+        !busy(x, z, 3) &&
+        !(Math.abs(z - 13) < 6 && Math.abs(x - rx(13)) < 40) &&
+        Math.hypot(x - (rx(-48) + 40), z + 48) > 9 &&
+        !(
+          x < sx(z) + 2 &&
+          x > sx(z) - 50 &&
+          z > -64 &&
+          z < 30 &&
+          Math.abs(x - (sx(z) - 34)) > 12 &&
+          x > sx(z) - 30
+        ),
+      0.8,
+      1.6,
+      12,
     );
+    const saloon = ctx.places.find((p) => p.o?.assetId === 'pine-knot')!;
+    const distance = (t: E.TreeSpot) => Math.hypot(t.x - saloon.x, t.z - saloon.z);
+    const nearest = pines.reduce((a, b) => (distance(a) <= distance(b) ? a : b));
+    nearest.modelId = 'snow-pine';
+    E.trees(ctx.root, 'pine', pines, H, { snow: true, c: { leaf: '#2a3e32' } });
     E.trees(
       ctx.root,
       'stump',

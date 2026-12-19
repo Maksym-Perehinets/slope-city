@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { ph } from './materials';
+import { model } from './model';
 import { R, rr } from './random';
 import { tex } from './textures';
 
@@ -15,6 +16,7 @@ export interface TreeSpot {
   rx?: number;
   ry?: number;
   rz?: number;
+  modelId?: string;
 }
 
 export interface TreeOpts {
@@ -73,10 +75,12 @@ export const trees = (
       M4(0, 0.35, 0),
     );
   }
-  P.forEach((pt) => {
-    const im = new T.InstancedMesh(pt.geo, pt.mat, list.length),
+  const count = list.filter((t) => !t.modelId).length;
+  P.forEach((pt, part) => {
+    const im = new T.InstancedMesh(pt.geo, pt.mat, count),
       m = new T.Matrix4();
-    list.forEach((t, i) => {
+    let index = 0;
+    list.forEach((t) => {
       const y = (t.y !== undefined ? t.y : H(t.x, t.z)) - (o.sink ?? 0.15),
         s = t.s || 1;
       m.compose(
@@ -84,8 +88,17 @@ export const trees = (
         new T.Quaternion().setFromEuler(new T.Euler(t.rx || 0, t.ry ?? R() * 6.28, t.rz || 0)),
         new T.Vector3(s * (t.sx || 1), s * (t.sy || 1), s * (t.sz || 1)),
       );
-      m.multiply(pt.mtx);
-      im.setMatrixAt(i, m);
+      // Keep every part's seeded yaw, using the first draw for the whole authored tree.
+      if (t.modelId) {
+        if (part === 0) {
+          const tree = model(t.modelId);
+          tree.name = t.modelId;
+          m.decompose(tree.position, tree.quaternion, tree.scale);
+          root.add(tree);
+        }
+        return;
+      }
+      im.setMatrixAt(index++, m.multiply(pt.mtx));
     });
     im.castShadow = !o.noShadow && !pt.mat.alphaTest;
     im.receiveShadow = true;
