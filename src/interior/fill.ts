@@ -82,7 +82,7 @@ export function fill(c: T.Group, rm: Room, o: HouseOpts) {
     for (const u of [0.21, 0.79]) midPut(c, rm, F.table(0.9, 0.9, 4, true), u, 0.72, R());
     midPut(c, rm, F.cardTable(), 0.5, 0.68, PI / 4);
     wallPut(c, rm, F.piano(), 'R', 0.35);
-    wallPut(c, rm, F.stove(ch), 'L', 0.5);
+    wallPut(c, rm, o.barStove?.clone() ?? F.stove(ch), 'L', 0.5);
     wallPut(c, rm, F.antlers(), 'L', 0.2, 0, 2.2);
     wallPut(c, rm, F.picture(1.2, 0.7), 'R', 0.75, 0, 1.8);
     [0.3, 0.7].forEach((u) => midPut(c, rm, F.bucket(), u, 0.92));

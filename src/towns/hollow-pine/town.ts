@@ -4,7 +4,14 @@ import * as E from '../../engine';
 import { R, clamp, lerp, rr, sm } from '../../engine';
 import type { Place, TownCtx, TownDef } from '../types';
 import porchLamp from './assets/pine-knot-lamp.glb?url';
+import stoveUrl from './assets/pine-knot-stove.glb?url';
 import { interiors } from './interiors';
+
+// Furniture must be ready when wallPut measures it, before static batching.
+const barStove = await E.loadModel(stoveUrl).catch((error) => {
+  console.error('Could not load Pine Knot stove', error);
+  return undefined;
+});
 
 const PI = Math.PI;
 const nz = (x, z) =>
@@ -447,6 +454,7 @@ const hollow: TownDef = {
         inner: 'bat:#6a2a24',
         ff: 2.2,
         sign: 'PINE KNOT SALOON',
+        barStove,
         porch: { d: 2.6, two: true },
         chim: 'R',
         lit: 0.9,

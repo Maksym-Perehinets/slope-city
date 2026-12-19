@@ -1,4 +1,5 @@
 /* Shared data shapes of the building kit and the interiors. Units are metres. */
+import type { Group } from 'three';
 import type { MatKey } from './materials';
 
 /** A room: [name, width share of the row, contents text, beds]. Keywords in name and text pick the furniture. */
@@ -96,6 +97,7 @@ export interface HouseOpts {
   back?: boolean;
   lean?: Lean;
   inside?: Interior;
+  barStove?: Group;
   [extra: string]: unknown;
 }
 
