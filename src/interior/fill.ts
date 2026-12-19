@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { add as ad, bx } from '../engine/geometry';
-import type { HouseOpts, Room } from '../engine/types';
 import { model } from '../engine/model';
+import type { HouseOpts, Room } from '../engine/types';
 import { R, lerp } from '../engine/random';
 import { F, W3 } from './furniture';
 import { D_, W_, midPut, wallPut } from './rooms';
