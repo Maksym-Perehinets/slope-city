@@ -434,7 +434,7 @@ export const interiors: TownInteriors = {
           n: 'Ground floor',
           rows: [
             {
-              h: 0.55,
+              h: 0.5,
               r: [
                 [
                   'Kitchen and living',
@@ -445,7 +445,7 @@ export const interiors: TownInteriors = {
               ],
             },
             {
-              h: 0.45,
+              h: 0.5,
               r: [
                 ['Widow Carr', 0.45, 'One bed.', 1],
                 ['Son and wife', 0.55, 'One wide bed and a cradle for the baby on the way.', 2],

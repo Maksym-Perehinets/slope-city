@@ -77,19 +77,9 @@ export const range = (root, o) => {
     const a = (i / o.n) * PI * 2 + R() * 0.25 + (o.a0 || 0),
       r = o.r + R() * o.rv,
       h = rr(o.h0, o.h1);
-    let geo;
-    if (o.kind === 'mesa') {
-      geo = new T.CylinderGeometry(rr(20, 45), rr(35, 70), h, 7);
-    } else if (o.kind === 'hill') {
-      geo = new T.SphereGeometry(rr(40, 80), 8, 5, 0, PI * 2, 0, PI / 2);
-      geo.scale(1, h / 60, 1);
-    } else geo = new T.ConeGeometry(rr(30, 70), h, 6);
+    const geo = new T.ConeGeometry(rr(30, 70), h, 6);
     const msh = new T.Mesh(geo, m);
-    msh.position.set(
-      (o.cx || 0) + Math.cos(a) * r,
-      o.kind === 'mesa' ? h / 2 - 6 : o.kind === 'hill' ? -4 : h / 2 - 6,
-      (o.cz || 0) + Math.sin(a) * r,
-    );
+    msh.position.set((o.cx || 0) + Math.cos(a) * r, h / 2 - 6, (o.cz || 0) + Math.sin(a) * r);
     msh.rotation.y = R() * 6;
     msh.userData.keep = 1;
     root.add(msh);
@@ -119,7 +109,7 @@ export const clouds = (root, n, o) => {
   }
   return out;
 };
-/* rising puffs (smoke, steam, mist) */
+/* rising puffs (smoke) */
 export const puffs = (root, pos, o, list) => {
   const ms2: T.Sprite[] = [];
   for (let i = 0; i < (o.n || 6); i++) {
@@ -136,20 +126,4 @@ export const puffs = (root, pos, o, list) => {
     ms2.push(s);
   }
   list.push({ pos, ms: ms2, o, ph: R() * 10 });
-};
-export const wisps = (root, pts, c, list) => {
-  pts.forEach((p) => {
-    const m = new T.SpriteMaterial({
-      map: tex('puff'),
-      color: c,
-      transparent: true,
-      opacity: 0.9,
-      depthWrite: false,
-      fog: false,
-    });
-    const s = new T.Sprite(m);
-    s.scale.set(0.5, 0.5, 1);
-    root.add(s);
-    list.push({ p, s, ph: R() * 10 });
-  });
 };

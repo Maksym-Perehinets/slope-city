@@ -4,14 +4,14 @@ import { debug } from './debug';
 import { $, esc } from './dom';
 import { RC, floorSVG } from './floorplan';
 import { fly } from './scene';
-import { cam, oc, S, state, view } from './state';
+import { oc, town, view } from './state';
 import { WK, walkStop } from './walk';
 import type { Place } from '../towns';
 import type { TownState } from './types';
 
 /* The building panel, cutaway and stand-inside views. */
 export function showB(n: number): void {
-  const st = S[state.cur],
+  const st = town,
     p = st.list?.find((q) => q.no === n);
   if (!p) return;
   st.selB = n;
@@ -68,14 +68,8 @@ export function clearInside(st: TownState | undefined): void {
   const ib = $('insbar');
   if (ib) ib.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', 'false'));
 }
-export function setInside(
-  st: TownState,
-  p: Place,
-  mode: string,
-  fl?: number,
-  instant = false,
-): boolean {
-  if (WK.on && !instant) walkStop();
+export function setInside(st: TownState, p: Place, mode: string, fl?: number): boolean {
+  if (WK.on) walkStop();
   clearInside(st);
   const L = p.g && p.g.userData.L;
   if (!L) return false;
@@ -125,11 +119,7 @@ export function setInside(
     oc.minDistance = 0.05;
   }
   if (debug.DBG) console.log('INS', p.n, mode, fl, JSON.stringify(P), JSON.stringify(G));
-  if (instant) {
-    cam.position.copy(P);
-    oc.target.copy(G);
-    oc.update();
-  } else fly(P, G);
+  fly(P, G);
   const ib = $('insbar');
   if (ib)
     ib.querySelectorAll('button').forEach((b) =>

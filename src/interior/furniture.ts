@@ -38,13 +38,13 @@ export const GOODS = [
 export const BOT = ['flat:#2a5a3a', 'flat:#6a3a1a', 'flat:#3a2a1a', 'flat:#8a7a3a', 'flat:#c8c0a8'];
 export const pick = (a) => a[Math.floor(R() * a.length)];
 export const G = () => new T.Group();
-export const legs = (g, w, d, h, m, t = 0.07) =>
+export const legs = (g, w, d, h, m, t = 0.07, z = 0) =>
   [
     [-1, -1],
     [1, -1],
     [-1, 1],
     [1, 1],
-  ].forEach(([a, b]) => ad(g, bx(t, h, t, m), a * (w / 2 - t / 2), h / 2, b * (d / 2 - t / 2)));
+  ].forEach(([a, b]) => ad(g, bx(t, h, t, m), a * (w / 2 - t / 2), h / 2, z + b * (d / 2 - t / 2)));
 export const F = {
   bed: (dbl) => {
     const g = G(),
@@ -52,7 +52,7 @@ export const F = {
       L = 2;
     ad(g, bx(w + 0.1, 1, 0.08, W2), 0, 0.5, 0.04);
     ad(g, bx(w + 0.1, 0.12, 0.06, W1), 0, 1.02, 0.05);
-    legs(g, w, L, 0.32, W2, 0.09);
+    legs(g, w, L, 0.32, W2, 0.09, L / 2);
     ad(g, bx(w, 0.12, L - 0.1, W2), 0, 0.36, L / 2);
     ad(g, bx(w - 0.06, 0.16, L - 0.18, 'col:#e6ddc8'), 0, 0.5, L / 2);
     ad(g, bx(w + 0.02, 0.1, L * 0.64, pick(Q)), 0, 0.6, L - 0.32 * L - 0.08);
@@ -60,8 +60,6 @@ export const F = {
     ad(g, bx(dbl ? 0.55 : 0.6, 0.12, 0.36, 'col:#f2ecdc'), dbl ? -0.36 : 0, 0.64, 0.3);
     if (dbl) ad(g, bx(0.55, 0.12, 0.36, 'col:#f2ecdc'), 0.36, 0.64, 0.3);
     ad(g, bx(w + 0.1, 0.62, 0.06, W2), 0, 0.31, L);
-    g.userData.w = w + 0.1;
-    g.userData.dep = L;
     g.userData.sleeps = dbl ? 2 : 1;
     return g;
   },
@@ -84,8 +82,6 @@ export const F = {
       ad(g, bx(0.55, 0.1, 0.32, 'col:#f2ecdc'), 0, y + 0.24, 0.3);
     });
     for (let y = 0.55; y < 1.5; y += 0.3) ad(g, bx(0.06, 0.05, 0.4, W1), w / 2 + 0.02, y, L - 0.3);
-    g.userData.w = w + 0.1;
-    g.userData.dep = L;
     g.userData.sleeps = 2;
     return g;
   },
@@ -95,34 +91,28 @@ export const F = {
     ad(g, bx(0.92, 0.06, 0.52, W1), 0, 0.52, 0.25);
     ad(g, bx(0.12, 0.12, 0.03, BR), 0, 0.38, 0.51);
     [-0.3, 0.3].forEach((x) => ad(g, bx(0.05, 0.5, 0.52, IR), x, 0.25, 0.25));
-    g.userData.w = 0.9;
-    g.userData.dep = 0.5;
     return g;
   },
   wash: () => {
     const g = G();
-    legs(g, 0.7, 0.45, 0.8, W1);
+    legs(g, 0.7, 0.45, 0.8, W1, 0.07, 0.23);
     ad(g, bx(0.72, 0.05, 0.47, W1), 0, 0.8, 0.23);
     ad(g, cy(0.2, 0.14, 0.12, 10, 'col:#e8e4dc'), 0, 0.88, 0.25);
     ad(g, cy(0.07, 0.09, 0.3, 8, 'col:#c8d0d8'), 0.22, 0.98, 0.15);
     ad(g, pl(0.5, 0.6, 'col:#8a9aa6'), 0, 1.45, 0.01);
     ad(g, bx(0.56, 0.66, 0.02, W2), 0, 1.45, 0);
     ad(g, bx(0.06, 0.06, 0.3, W1), 0.32, 1.1, 0.02);
-    g.userData.w = 0.72;
-    g.userData.dep = 0.47;
     return g;
   },
   stove: (ch = 2.6) => {
     const g = G();
-    legs(g, 0.7, 0.6, 0.25, IR, 0.06);
+    legs(g, 0.7, 0.6, 0.25, IR, 0.06, 0.4);
     ad(g, bx(0.7, 0.55, 0.6, IR), 0, 0.52, 0.4);
     ad(g, bx(0.76, 0.05, 0.66, 'col:#1a1a1c'), 0, 0.82, 0.4);
     ad(g, pl(0.26, 0.18, FIRE), 0, 0.5, 0.71);
     ad(g, cy(0.08, 0.08, ch - 0.85, 8, IR), 0, 0.85 + (ch - 0.85) / 2, 0.25);
     ad(g, cy(0.12, 0.14, 0.18, 8, 'col:#5a5a60'), 0.18, 0.93, 0.48);
     ad(g, bx(0.9, 0.02, 0.8, 'col:#3a3a3e'), 0, 0.01, 0.5);
-    g.userData.w = 0.8;
-    g.userData.dep = 0.8;
     return g;
   },
   hearth: (ch = 2.6) => {
@@ -143,8 +133,6 @@ export const F = {
       ] as [number, string][]
     ).forEach(([x, c]) => ad(g, cy(0.06, 0.06, 0.18, 6, c), x, 1.49, 0.45));
     ad(g, bx(0.2, 0.5, 0.2, 'flat:#5a4a3a'), -0.95, 0.25, 0.6);
-    g.userData.w = 1.9;
-    g.userData.dep = 0.9;
     return g;
   },
   shelf: (len = 1.6, h = 1.9, goods = 1) => {
@@ -163,8 +151,6 @@ export const F = {
           else ad(g, cy(0.07, 0.07, 0.12, 8, 'col:#d8d0b8'), x, y + 0.08, 0.18);
         }
     }
-    g.userData.w = len;
-    g.userData.dep = 0.35;
     return g;
   },
   bottles: (len = 2.4) => {
@@ -178,8 +164,6 @@ export const F = {
         ad(g, cy(0.04, 0.045, 0.26, 6, pick(BOT)), x, y + 0.15, 0.16);
     });
     ad(g, bx(len, 0.9, 0.45, W2), 0, 0.45, 0.23);
-    g.userData.w = len;
-    g.userData.dep = 0.45;
     return g;
   },
   counter: (len = 2.6, bar?: boolean | number) => {
@@ -195,8 +179,6 @@ export const F = {
       }
       ad(g, cy(0.14, 0.1, 0.2, 8, BR), len / 2 - 0.3, 0.1, 0.85);
     }
-    g.userData.w = len;
-    g.userData.dep = 0.72;
     return g;
   },
   desk: (lamp = 1) => {
@@ -215,8 +197,6 @@ export const F = {
     c.position.set(0, 0, 1.25);
     c.rotation.y = PI;
     g.add(c);
-    g.userData.w = 1.4;
-    g.userData.dep = 1.4;
     return g;
   },
   chair: () => {
@@ -335,8 +315,6 @@ export const F = {
     }
     ad(g, bx(0.3, 0.2, 0.4, 'col:#2a1e14'), -n * 0.2 + 0.4, 0.1, 0.25);
     ad(g, bx(0.3, 0.2, 0.4, 'col:#2a1e14'), -n * 0.2 + 0.75, 0.1, 0.25);
-    g.userData.w = rail;
-    g.userData.dep = 0.2;
     return g;
   },
   snowshoes: () => {
@@ -375,7 +353,7 @@ export const F = {
     return g;
   },
   cardTable: () => {
-    const g = F.table(1.1, 0, 5, true);
+    const g = F.table(1.1, 0, 4, true);
     ad(g, cy(0.5, 0.5, 0.01, 12, 'flat:#2a5a3a'), 0, 0.79, 0);
     for (let i = 0; i < 6; i++)
       ad(
@@ -417,8 +395,8 @@ export const F = {
     for (let i = 0; i < n; i++) {
       const t = R(),
         p = t < 0.4 ? F.crate(rr(0.5, 0.8)) : t < 0.7 ? F.barrel() : F.sack();
-      p.position.set(x + rr(-0.5, 0.5), 0, z + rr(-0.5, 0.5));
-      p.rotation.y = R() * 6;
+      p.position.set(x + (i % 2) * 0.95, 0, z + Math.floor(i / 2) * 0.95);
+      p.rotation.y = rr(-0.12, 0.12);
       g.add(p);
     }
   },
@@ -500,7 +478,7 @@ export const F = {
     ad(g, cy(0.35, 0.35, 3.6, 8, 'bark:#6a5440'), 0, 0.7, -1, PI / 2, 0, 0);
     ad(g, cy(0.6, 0.6, 0.03, 16, 'col:#9a9aa0'), 0.75, 0.85, 1.2, 0, 0, PI / 2);
     ad(g, bx(0.4, 0.8, 0.8, IR), 0.95, 0.4, 1.2);
-    ad(g, bx(0.06, 0.06, 4, 'flat:#3a2a1a'), 1.1, 1.6, 2.8, 0.35, 0, 0);
+    ad(g, bx(0.06, 0.06, 1.8, 'flat:#3a2a1a'), 1.1, 1.6, 1.8, 0.35, 0, 0);
     [-1.3, 1.3].forEach((z) => ad(g, bx(0.2, 0.9, 0.2, W2), -0.9, 0.45, z));
     return g;
   },
@@ -513,12 +491,10 @@ export const F = {
   },
   cot: () => {
     const g = G();
-    legs(g, 0.8, 1.9, 0.4, IR, 0.04);
+    legs(g, 0.8, 1.9, 0.4, IR, 0.04, 0.95);
     ad(g, bx(0.8, 0.05, 1.9, IR), 0, 0.42, 0.95);
     ad(g, bx(0.74, 0.08, 1.8, 'col:#8a8270'), 0, 0.48, 0.95);
     ad(g, bx(0.76, 0.06, 0.9, 'flat:#5a5a4a'), 0, 0.54, 1.3);
-    g.userData.w = 0.8;
-    g.userData.dep = 1.9;
     return g;
   },
   bucket: () => {

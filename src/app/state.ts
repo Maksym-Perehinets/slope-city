@@ -15,20 +15,17 @@ export interface Tween {
   s: number;
 }
 
-/** Built towns, by index in `towns`. */
-export const S: TownState[] = [];
+export let town: TownState;
+export function setTown(st: TownState): void {
+  town = st;
+}
 
 export const state = {
-  /** Index of the open town, -1 before the first one opens. */
-  cur: -1,
   /** Current camera flight. */
   tw: null as Tween | null,
   /** Index of the last chosen shot. */
   curShot: 0,
 };
-
-/** The open town. Valid after the first `open`. */
-export const current = (): TownState => S[state.cur];
 
 export let view: View;
 export let cam: T.PerspectiveCamera;
@@ -48,6 +45,5 @@ export function initViewer(canvas: HTMLCanvasElement): boolean {
   oc.minDistance = 2;
   oc.maxDistance = 320;
   oc.screenSpacePanning = false;
-  view.size(384);
   return true;
 }

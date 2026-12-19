@@ -37,11 +37,13 @@ Read this before a big change. It records what the owner asked for, what was dec
 - **Stairs and ladders:** stairs stand against a side wall without a door, with a clear foot and a landing at the top. A ladder leans into its hatch, not through the wall.
 - **TypeScript and Vite:** the five global scripts became ES modules in `src/engine`, `src/interior`, `src/towns`, `src/app`. three.js comes from npm, not the CDN. Behaviour did not change.
 
+- Hollow Pine opens directly at 560 × 315 with mood dithering always on. The doctor’s door opens into the barber shop, landing rails stop the walker and furniture placement uses the same bounds as collision.
+
 ## Residents (37 beds)
 Lodge 6, store 3, sheriff 2, doctor 2, school 1, livery 1, saloon 3, assay 1, smithy 2, bunkhouse 5, sawmill 0, Widow Carr 3, Olsens 4, Swede Pete 2, chapel 2.
 
 ## Known limits and open tasks
-- Tables, chairs and small items have no collision.
+- Furniture groups use rectangular collision footprints. Rugs and small decorations stay passable.
 - Stairs are steep (about 45 degrees).
 - The player can wade into the river.
 - Door leaves are fixed open. There are no door interactions yet.

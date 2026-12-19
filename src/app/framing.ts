@@ -2,7 +2,7 @@ import * as T from 'three';
 import { clearInside, showB } from './buildings';
 import { $, cap, reduce } from './dom';
 import { fly } from './scene';
-import { S, oc, state } from './state';
+import { town, oc } from './state';
 import { WK, walkStop } from './walk';
 import type { Place } from '../towns';
 import type { TownState } from './types';
@@ -24,7 +24,7 @@ export function blocked(st: TownState, me: Place, a: T.Vector3, b: T.Vector3): n
         dz = z - q.z,
         lx = dx * c - dz * s,
         lz = dx * s + dz * c,
-        pd = q.o.porch ? (q.o.porch.d || 2.4) + 0.5 : q.o.ramada || 0;
+        pd = q.o.porch ? (q.o.porch.d || 2.4) + 0.5 : 0;
       if (
         Math.abs(lx) < q.o.w / 2 + 0.8 &&
         lz > -q.o.d / 2 - 0.8 &&
@@ -41,12 +41,9 @@ export function blocked(st: TownState, me: Place, a: T.Vector3, b: T.Vector3): n
         break;
       }
     if (t < 0.7)
-      for (const [kd, tx, tz, ts] of trees) {
+      for (const [, tx, tz, ts] of trees) {
         if (Math.abs(tx - x) > 4 || Math.abs(tz - z) > 4) continue;
-        if (
-          Math.hypot(tx - x, tz - z) < (kd === 'pine' ? 3 : 2.4) * ts &&
-          y < st.ctx.H(tx, tz) + 11 * ts
-        ) {
+        if (Math.hypot(tx - x, tz - z) < 3 * ts && y < st.ctx.H(tx, tz) + 11 * ts) {
           n++;
           break;
         }
@@ -58,7 +55,7 @@ export function blocked(st: TownState, me: Place, a: T.Vector3, b: T.Vector3): n
 }
 export function onPlace(n: number): void {
   if (WK.on) walkStop();
-  const st = S[state.cur],
+  const st = town,
     p = st.list?.find((q) => q.no === n);
   if (!p) return;
   clearInside(st);

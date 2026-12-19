@@ -1,17 +1,14 @@
 import * as E from '../engine';
 import * as T from 'three';
-import { towns } from '../towns';
-import { clearInside, setInside } from './buildings';
+import v from '../towns/hollow-pine/town';
 import { debug } from './debug';
-import { $, reduce } from './dom';
-import { cam, oc, S, state, view } from './state';
-import type { Shot, TownCtx, ViewShot } from '../towns';
+import { reduce } from './dom';
+import { cam, oc, state, view } from './state';
+import type { TownCtx, ViewShot } from '../towns';
 import type { TownState } from './types';
 
 /* Build a town scene, set its mood, animate and draw it, move the camera. */
-export function build(i: number): TownState {
-  if (S[i]) return S[i];
-  const v = towns[i];
+export function build(): TownState {
   E.seed(v.seed);
   const scene = new T.Scene();
   const ctx: TownCtx = {
@@ -21,13 +18,11 @@ export function build(i: number): TownState {
     lamps: [],
     anim: [],
     puffs: [],
-    wisps: [],
     places: [],
     smoke: [],
   };
   const sky = E.sky(scene);
   v.build(ctx);
-  v.shots = ctx.shots;
   if (debug.DEBUGNAN)
     scene.traverse((obj) => {
       const o = obj as T.Mesh;
@@ -93,7 +88,7 @@ export function build(i: number): TownState {
     return l;
   });
   const st: TownState = { v, scene, ctx, sky, hemi, sun, cx, cz, pool };
-  S[i] = st;
+  st.C = scene.userData.C;
   return st;
 }
 
@@ -124,19 +119,11 @@ export function setMood(st: TownState, k: string): void {
   if (st.ctx.rn) st.ctx.rn.color.set(m.rn);
   if (st.ctx.rf) st.ctx.rf.color.set(m.rf);
   (st.ctx.cl || []).forEach((c) => c.material.color.set(m.cl));
-  if (st.ctx.water) {
-    st.ctx.water.color.set(m.water);
-    if (st.ctx.water.emissive && st.v.id === 'sulfur')
-      st.ctx.water.emissive.set(m.water).multiplyScalar(m.wi * 0.5);
-  }
+  st.ctx.water?.color.set(m.water);
   st.pl = m.pl;
-}
-export function applyPost(st: TownState): void {
-  const m = st.v.moods[st.mood!];
   (E.material('winL') as T.MeshBasicMaterial).color.set(m.win);
-  const on = $<HTMLInputElement>('post').checked;
-  view.post.uniforms.lv.value = on ? m.lv : 255;
-  view.post.uniforms.dz.value = on ? m.dz : 0;
+  view.post.uniforms.lv.value = m.lv;
+  view.post.uniforms.dz.value = m.dz;
   view.post.uniforms.lift.value.set(...m.lift);
   view.post.uniforms.sat.value = m.sat;
   view.r.shadowMap.needsUpdate = true;
@@ -148,30 +135,11 @@ export function tick(st: TownState, t: number): void {
     const n = e.ms.length;
     e.ms.forEach((s, i) => {
       const age = (((t * e.o.sp + i / n + e.ph) % 1) + 1) % 1;
-      if (e.o.mist) {
-        s.position.set(
-          e.pos[0] + Math.sin(t * 0.05 + i) * 3,
-          e.pos[1] + age * 1.5,
-          e.pos[2] + Math.cos(t * 0.04 + i) * 3,
-        );
-        const k = e.o.size * (0.8 + age * 0.5);
-        s.scale.set(k, k * 0.3, 1);
-        s.material.opacity = Math.sin(age * Math.PI) * e.o.a;
-      } else {
-        s.position.set(e.pos[0] + age * 2.2, e.pos[1] + age * e.o.h, e.pos[2] + age * 0.8);
-        const k = e.o.size * (0.5 + age * 1.6);
-        s.scale.set(k, k, 1);
-        s.material.opacity = e.o.a * (1 - age) * Math.min(1, age * 6);
-      }
+      s.position.set(e.pos[0] + age * 2.2, e.pos[1] + age * e.o.h, e.pos[2] + age * 0.8);
+      const k = e.o.size * (0.5 + age * 1.6);
+      s.scale.set(k, k, 1);
+      s.material.opacity = e.o.a * (1 - age) * Math.min(1, age * 6);
     });
-  });
-  c.wisps.forEach((w) => {
-    w.s.position.set(
-      w.p[0] + Math.sin(t * 0.4 + w.ph) * 1.5,
-      w.p[1] + Math.sin(t * 0.9 + w.ph) * 0.5,
-      w.p[2] + Math.cos(t * 0.3 + w.ph) * 1.5,
-    );
-    w.s.material.opacity = 0.55 + 0.4 * Math.sin(t * 3 + w.ph * 7);
   });
   const pl = st.pl ?? 1;
   c.lamps.forEach((o) => {
@@ -202,20 +170,4 @@ export function fly(P: T.Vector3, G: T.Vector3): void {
     return;
   }
   state.tw = { p0: cam.position.clone(), t0: oc.target.clone(), P, G, s: performance.now() };
-}
-/* thumbnails of a town */
-export function snap(st: TownState, sh: Shot, canvas: HTMLCanvasElement): void {
-  setMood(st, sh.m || 'a');
-  applyPost(st);
-  if (sh.ins) {
-    st.list ??= st.ctx.places.filter((p) => !p.mark);
-    const p = st.list.find((q) => q.n === sh.ins.n);
-    if (p) setInside(st, p, sh.ins.mode, sh.ins.fl, true);
-  } else place(st, sh);
-  tick(st, 3);
-  draw(st);
-  if (sh.ins) clearInside(st);
-  const c = canvas.getContext('2d')!;
-  c.imageSmoothingEnabled = false;
-  c.drawImage(view.r.domElement, 0, 0, canvas.width, canvas.height);
 }

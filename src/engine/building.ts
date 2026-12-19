@@ -33,16 +33,6 @@ export const addWindow = (fg, x, y, o, lit, st) => {
         ad(fg, bx(0.28, h + 0.2, 0.04, st.curt), x + v * (w / 2 + 0.02), y, -st.inT - 0.08),
       );
   }
-  if (st.adobe) {
-    const A = st.wall;
-    ad(fg, bx(0.22, h + 0.1, 0.3, A), x - w / 2 - 0.11, y, 0.13);
-    ad(fg, bx(0.22, h + 0.1, 0.3, A), x + w / 2 + 0.11, y, 0.13);
-    ad(fg, bx(w + 0.44, 0.16, 0.3, A), x, y - h / 2 - 0.08, 0.13);
-    ad(fg, bx(w + 0.9, 0.24, 0.4, T2), x, y + h / 2 + 0.14, 0.16);
-    ad(fg, bx(0.08, h, 0.06, T2), x, y, 0.04);
-    ad(fg, bx(w, 0.08, 0.06, T2), x, y, 0.04);
-    return;
-  }
   ad(fg, bx(0.14, h + 0.14, 0.12, T2), x - w / 2 - 0.07, y, 0.06);
   ad(fg, bx(0.14, h + 0.14, 0.12, T2), x + w / 2 + 0.07, y, 0.06);
   ad(fg, bx(w + 0.5, 0.1, 0.28, T2), x, y - h / 2 - 0.1, 0.13);
@@ -90,12 +80,6 @@ export const addDoor = (fg, x, o, st) => {
     );
     ad(fg, bx(w + 0.36, 0.12, 0.06, st.trim), x, h + 0.06, -st.inT - 0.03);
   }
-  if (st.adobe) {
-    ad(fg, bx(w + 1, 0.28, 0.45, T2), x, h + 0.14, 0.2);
-    ad(fg, bx(0.25, h, 0.32, st.wall), x - w / 2 - 0.12, h / 2, 0.14);
-    ad(fg, bx(0.25, h, 0.32, st.wall), x + w / 2 + 0.12, h / 2, 0.14);
-    return;
-  }
   ad(fg, bx(0.16, h + 0.16, 0.12, T2), x - w / 2 - 0.08, h / 2, 0.06);
   ad(fg, bx(0.16, h + 0.16, 0.12, T2), x + w / 2 + 0.08, h / 2, 0.06);
   ad(fg, bx(w + 0.5, 0.24, 0.18, T2), x, h + 0.14, 0.09);
@@ -127,8 +111,6 @@ export const HOUSE_DEFAULTS = {
   sign: null,
   snow: false,
   logs: false,
-  adobe: false,
-  vigas: true,
   gh: 0.45,
 } satisfies Partial<HouseOpts>;
 
@@ -143,7 +125,6 @@ export const house = (spec: Partial<HouseOpts>): T.Group => {
       trim: o.trim,
       shut: o.shut,
       box: o.box,
-      adobe: o.adobe,
       wall: o.wall,
       doorM: o.doorM,
       transom: o.transom,
@@ -236,7 +217,7 @@ export const house = (spec: Partial<HouseOpts>): T.Group => {
     ad(c, bx(0.1, hh, d + e, o.trim), w / 2 + e / 2 - 0.05, y, 0);
     ad(c, bx(0.1, hh, d + e, o.trim), -w / 2 - e / 2 + 0.05, y, 0);
   };
-  if (!o.adobe && !o.logs) {
+  if (!o.logs) {
     for (let f = 0; f < fl; f++)
       [
         [-1, -1],
@@ -340,20 +321,19 @@ export const house = (spec: Partial<HouseOpts>): T.Group => {
         ),
       );
     });
-    if (!o.adobe)
-      for (let z = -d / 2 + 0.4; z <= d / 2 - 0.3; z += 0.8)
-        [-1, 1].forEach((v) =>
-          ad(
-            gr,
-            bx(ov + 0.1, 0.14, 0.12, o.trim),
-            v * (w / 2 + ov / 2),
-            H - 0.08 - (ov * rise) / (w / 2) / 2,
-            z,
-            0,
-            0,
-            -v * th,
-          ),
-        );
+    for (let z = -d / 2 + 0.4; z <= d / 2 - 0.3; z += 0.8)
+      [-1, 1].forEach((v) =>
+        ad(
+          gr,
+          bx(ov + 0.1, 0.14, 0.12, o.trim),
+          v * (w / 2 + ov / 2),
+          H - 0.08 - (ov * rise) / (w / 2) / 2,
+          z,
+          0,
+          0,
+          -v * th,
+        ),
+      );
   } else if (o.roof === 'shed') {
     rise = (o.pitch * d) / 2;
     const th = Math.atan(rise / d),
@@ -392,17 +372,7 @@ export const house = (spec: Partial<HouseOpts>): T.Group => {
     ad(gr, bx(w + 0.1, 0.6, 0.35, P), 0, H + 0.3, -d / 2 + 0.17);
     ad(gr, bx(0.35, 0.6, d, P), -w / 2 + 0.17, H + 0.3, 0);
     ad(gr, bx(0.35, 0.6, d, P), w / 2 - 0.17, H + 0.3, 0);
-    ad(gr, bx(w - 0.6, 0.12, d - 0.6, o.snow ? 'col:#eef2fa' : 'adobe:#7a6048'), 0, H + 0.06, 0);
-    if (o.adobe && o.vigas)
-      for (let x = -w / 2 + 0.6; x < w / 2 - 0.3; x += 1.1)
-        [-1, 1].forEach((z) => {
-          const v = cy(0.12, 0.12, 0.7, 6, 'bark:#6a4a30');
-          ad(gr, v, x, H - 0.35, z * (d / 2 + 0.3), PI / 2, 0, 0);
-        });
-    if (o.adobe)
-      [-1, 1].forEach((v) =>
-        ad(gr, bx(0.26, 0.2, 1, 'plank:#6a4a30'), v * (w / 3), H + 0.1, -d / 2 - 0.45),
-      );
+    ad(gr, bx(w - 0.6, 0.12, d - 0.6, o.snow ? 'col:#eef2fa' : 'plank:#7a6048'), 0, H + 0.06, 0);
     rise = 0.6;
   }
   /* false front */
@@ -487,7 +457,7 @@ export const house = (spec: Partial<HouseOpts>): T.Group => {
     const sw = Math.min(w * 0.7, 9);
     ad(F, pl(sw, sw / 6, 'sign:' + o.sign), 0, H - 0.45 - sw / 12, 0.06);
   }
-  /* porch or ramada */
+  /* porch */
   if (o.porch) {
     const P = o.porch,
       pd = P.d || 2.4,
@@ -498,11 +468,14 @@ export const house = (spec: Partial<HouseOpts>): T.Group => {
       two = P.two;
     ad(g, bx(pw, deckH, pd, 'plank:#5a4028'), 0, -deckH / 2, z0 + pd / 2);
     ad(g, bx(pw, 0.32, 0.08, o.trim), 0, -0.18, z0 + pd + 0.02);
-    SURF.push([-pw / 2, pw / 2, z0, z0 + pd, 0, 0]);
+    SURF.push([-pw / 2, pw / 2, d / 2, z0 + pd, 0, 0]);
     const top = two ? h * 2 - 0.1 : ph2,
       n = Math.max(2, Math.ceil(pw / 3) + 1);
     for (let i = 0; i < n; i++) {
-      const x = -pw / 2 + 0.15 + (i * (pw - 0.3)) / (n - 1);
+      const post = -pw / 2 + 0.15 + (i * (pw - 0.3)) / (n - 1);
+      // Keep posts beside the front steps, including off-centre doors.
+      const x = Math.abs(post - dx) < 1 ? dx + (post < dx ? -1 : 1) : post;
+      cs(x - 0.11, z0 + pd - 0.15, x + 0.11, z0 + pd - 0.15, 0, top);
       ad(g, bx(0.22, top, 0.22, o.trim), x, top / 2, z0 + pd - 0.15);
       [-1, 1].forEach((v) => {
         if ((i === 0 && v < 0) || (i === n - 1 && v > 0)) return;
@@ -530,8 +503,9 @@ export const house = (spec: Partial<HouseOpts>): T.Group => {
         ad(g, bx(0.06, 0.7, 0.06, o.trim), x, 0.38, z0 + pd - 0.1);
       }
       [-1, 1].forEach((v) => {
-        const L = pw / 2 - Math.abs(dx) - 0.9;
-        ad(g, bx(L, 0.1, 0.12, o.trim), v * (pw / 2 - L / 2) + dx * 0, 0.78, z0 + pd - 0.1);
+        const L = pw / 2 - v * dx - 0.9;
+        cs((v * pw) / 2, z0 + pd - 0.1, dx + v * 0.9, z0 + pd - 0.1, 0, 0.83);
+        ad(g, bx(L, 0.1, 0.12, o.trim), v * (pw / 2 - L / 2), 0.78, z0 + pd - 0.1);
       });
     }
     const rm = P.m || o.roofM;
@@ -557,34 +531,23 @@ export const house = (spec: Partial<HouseOpts>): T.Group => {
         0,
       );
     ad(gr, bx(pw + 0.4, 0.26, 0.08, o.trim), 0, top + 0.02, z0 + pd + 0.28);
-    const steps = Math.round(o.gh / 0.2);
-    for (let i = 0; i < steps; i++)
-      ad(
-        g,
-        bx(1.7, 0.2, 0.32, 'plank:#4a3422'),
-        dx,
-        -(i + 1) * 0.2 + 0.1,
-        z0 + pd + 0.16 + i * 0.32,
-      );
-  } else if (o.gh > 0.15) {
-    const steps = Math.round(o.gh / 0.2);
-    for (let i = 0; i < steps; i++)
-      ad(
-        g,
-        bx(1.8, 0.2, 0.34, o.adobe ? o.wall : 'rubble:#6e6458'),
-        dx,
-        -(i + 1) * 0.2 + 0.1,
-        d / 2 + fo + 0.17 + i * 0.34,
-      );
   }
-  if (o.ramada) {
-    const rd = o.ramada,
-      z0 = d / 2;
-    for (let x = -w / 2 + 0.2; x <= w / 2; x += w / 3 - 0.1)
-      ad(g, cy(0.12, 0.14, 2.7, 6, 'bark:#6a4a30'), x, 1.35, z0 + rd - 0.2);
-    ad(g, cy(0.13, 0.13, w + 0.4, 6, 'bark:#6a4a30'), 0, 2.7, z0 + rd - 0.2, 0, 0, PI / 2);
-    for (let x = -w / 2; x <= w / 2; x += 0.35)
-      ad(g, cy(0.05, 0.05, rd + 0.4, 4, 'bark:#8a6a48'), x, 2.82, z0 + rd / 2 - 0.1, PI / 2, 0, 0);
+  if (o.gh > 0.15) {
+    const edge = d / 2 + fo + (o.porch ? o.porch.d || 2.4 : 0),
+      width = o.porch ? 1.7 : 1.8,
+      depth = o.porch ? 0.32 : 0.34;
+    for (let i = 0; i < Math.round(o.gh / 0.2); i++) {
+      const z = edge + i * depth,
+        y = -i * 0.2;
+      ad(
+        g,
+        bx(width, 0.2, depth, o.porch ? 'plank:#4a3422' : 'rubble:#6e6458'),
+        dx,
+        y - 0.1,
+        z + depth / 2,
+      );
+      SURF.push([dx - width / 2, dx + width / 2, z, z + depth, y, 0]);
+    }
   }
   /* chimney */
   if (o.chim) {

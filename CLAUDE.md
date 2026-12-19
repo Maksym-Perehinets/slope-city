@@ -16,15 +16,15 @@ three.js r128 comes from npm (`three@0.128`), so the page works offline.
 | Path | What it holds |
 |---|---|
 | `index.html` | Page markup only. Loads `src/main.ts`. |
-| `src/main.ts` | Entry: town picker, viewer start, start sequence. |
+| `src/main.ts` | Start the viewer directly on Hollow Pine’s first shot. |
 | `src/styles/main.css` | All page CSS. |
 | `src/engine/` | Was `window.WWE`. Seeded random, pixel textures, materials, geometry helpers, terrain, pads, building kit `house()`, props, figures, trees, sky, renderer with the pixel post pass, baking, relief map. `index.ts` is the public barrel: import it as `import * as E from '../engine'`. |
 | `src/engine/types.ts` | Building and interior data types: `HouseOpts`, `Interior`, `FloorSpec`, `RoomSpec`, `Room`. |
 | `src/interior/` | Furniture factories `F` (`furniture.ts`), room layout `rooms()`, room fill by keywords `fill()`, `fitout()` (partitions, stairs, upper floor, collision data). |
-| `src/towns/` | Town data. `index.ts` exports `towns`. `types.ts` has `TownDef`, `TownCtx`, `Place`, `Shot`, `Mood`. |
+| `src/towns/` | Hollow Pine data. `index.ts` re-exports types. `types.ts` has `TownDef`, `TownCtx`, `Place`, `Shot`, `Mood`. |
 | `src/towns/hollow-pine/town.ts` | Terrain function, street, every building spec, props, shots, moods. |
 | `src/towns/hollow-pine/interiors.ts` | Rooms, contents text, beds, "why it stands here" (under `buildings`), and visitors. |
-| `src/app/` | Page logic. `state.ts` (renderer, camera, open town), `scene.ts` (build, mood, animate, draw), `plan.ts`, `framing.ts`, `buildings.ts` (panel, cutaway, stand inside), `floorplan.ts` (2D SVG plans), `residents.ts`, `town-view.ts` (open a town, shots), `controls.ts`, `walk.ts` + `walk-input.ts` (walk mode), `loop.ts`. |
+| `src/app/` | Page logic. `state.ts` (renderer, camera, open town), `scene.ts` (build, mood, animate, draw), `plan.ts`, `framing.ts`, `buildings.ts` (panel, cutaway, stand inside), `floorplan.ts` (2D SVG plans), `residents.ts`, `town-view.ts` (initial view, shots), `controls.ts`, `walk.ts` + `walk-input.ts` (walk mode), `loop.ts`. |
 
 Use grep for the function you need: `export const house`, `export function fitout`, `export function fill`, `export function walkTick`, `build: (ctx`.
 
@@ -34,7 +34,7 @@ Use grep for the function you need: `export const house`, `export function fitou
 - Local to world: `x' = lx*cos + lz*sin`, `z' = -lx*sin + lz*cos`. Helper: `E.rot2`.
 - Textures: 32 px tile = 2 m (16 px per metre), nearest filter, no mipmaps. Keep this on every new texture.
 - Materials are keyed strings: `'plank:#7a5636'`, `'log:#6b4a2e'`, `'clap:#..'`, `'col:#..'` (plain), `'flat:#..'` (flat shaded), `'glow:#..'` (unlit). See `material()` in `src/engine/materials.ts`.
-- The render is low resolution (384 x 216 default) plus a posterize and dither shader. Do not add smoothing or mipmaps.
+- The render is low resolution (fixed at 560 × 315) with the mood’s posterize and dither shader always on. Do not add smoothing or mipmaps.
 
 ## Terrain and elevation rules
 - `H0(x,z)` in `town.ts` is the base height. `ctx.H` adds the street levelling and the building pads.
@@ -56,6 +56,7 @@ Use grep for the function you need: `export const house`, `export function fitou
 
 ## Testing
 - `npm run build` must pass (type check included).
+- Run `(await import('/tests/walk.ts')).checkWalk()` in the Vite page console. Expect an empty issues list. Reload afterwards to reset the camera.
 - Check the page in the browser after each change. Watch the console for errors.
 - When you change geometry, look at: the main street shot, one cutaway, one "Stand inside", and walk through one door and up one stair.
 

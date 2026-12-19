@@ -76,25 +76,6 @@ const G = {
         if (TR() < 0.6) px(g, (TR() * 30) | 0, r * 4 + 1, sh(b, 0.5), 2, 1);
       }
     }),
-  adobe: (b: string) =>
-    mk(32, 32, (g) => {
-      for (let y = 0; y < 32; y++)
-        for (let x = 0; x < 32; x++) px(g, x, y, sh(b, (0.9 + TR() * 0.14) * (y > 27 ? 0.86 : 1)));
-      for (let i = 0; i < 5; i++) {
-        const x = (TR() * 28) | 0,
-          y = (TR() * 26) | 0;
-        px(g, x, y, sh(b, 1.08), 4, 3);
-      }
-      for (let i = 0; i < 3; i++) {
-        let x = (TR() * 32) | 0,
-          y = (TR() * 24) | 0;
-        for (let j = 0; j < 6; j++) {
-          px(g, x, y, sh(b, 0.62));
-          x += TR() < 0.5 ? 1 : 0;
-          y++;
-        }
-      }
-    }),
   rubble: (b: string) =>
     mk(32, 32, (g) => {
       px(g, 0, 0, sh(b, 0.38), 32, 32);
@@ -220,22 +201,6 @@ const G = {
       for (let i = 0; i < 40; i++)
         px(g, (TR() * 31) | 0, (TR() * 31) | 0, sh(b, TR() < 0.6 ? 0.55 : 1.35), 2, 2);
     }),
-  moss: (b: string) =>
-    mk(16, 32, (g) => {
-      for (let x = 0; x < 16; x++) {
-        if (TR() < 0.45) continue;
-        const L = (8 + TR() * 24) | 0;
-        for (let y = 0; y < L; y++) px(g, x, y, sh(b, 0.75 + TR() * 0.4));
-      }
-    }),
-  reed: (b: string) =>
-    mk(16, 32, (g) => {
-      for (let x = 0; x < 16; x += 2) {
-        const L = (10 + TR() * 22) | 0;
-        for (let y = 32 - L; y < 32; y++)
-          px(g, x + (y < 12 && TR() < 0.3 ? 1 : 0), y, sh(b, 0.7 + TR() * 0.5));
-      }
-    }),
   cloud: (b: string) =>
     mk(64, 24, (g) => {
       for (let i = 0; i < 9; i++) {
@@ -308,18 +273,6 @@ const G = {
           const d = Math.hypot(x - 7.5, (y - 10) * 0.8) / 9;
           px(g, x, y, d < 0.35 ? sh(b, 1) : d < 0.6 ? sh(b, 0.55) : d < 0.85 ? sh(b, 0.2) : '#000');
         }
-    }),
-  glyph: (b: string) =>
-    mk(32, 32, (g) => {
-      px(g, 0, 0, 'rgba(0,0,0,0)', 32, 32);
-      g.strokeStyle = b;
-      g.lineWidth = 2;
-      g.beginPath();
-      for (let a = 0; a < 12; a += 0.3) {
-        const r = a * 1.1;
-        g.lineTo(16 + Math.cos(a) * r, 16 + Math.sin(a) * r);
-      }
-      g.stroke();
     }),
 } satisfies Record<string, (arg: never) => T.CanvasTexture>;
 /** Cached pixel texture of a kind (plank, log, win, sign, ...) for a colour or text argument. */

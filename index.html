@@ -11,26 +11,17 @@
 </head>
 <body>
 
-<header class="band"><div class="wrap">
-    <h1>Hollow Pine</h1>
-  <p>A Weird West log town in a snowy river valley. Drag the view to look around, click a number on the plan to fly there, or press Walk to explore on foot.</p>
-  <div id="pick"></div>
-</div></header>
-
 <section class="band top"><div class="wrap">
   <div>
-    <div id="vh"><h2 id="vname">Loading…</h2><span id="vtag"></span></div>
-    <div id="stage"><canvas id="cv" width="384" height="216" aria-label="Pixel 3D view of the selected town"></canvas><p id="msg">Building the towns…</p><div id="cap" hidden></div><div id="hud" hidden><div class="xh"></div><p class="hint2">WASD or arrows: move · Mouse: look (click the view) · Space: jump · Shift: run · Esc: stop</p><button id="walkx">Stop walking</button><div id="joy"><span></span></div><button id="jumpb">Jump</button></div><button class="fsb" id="fsb" aria-label="Full screen" title="Full screen (F)"></button><div id="fst" role="toolbar" aria-label="Full screen controls"><button id="fsPrev">‹ Shot</button><button id="fsNext">Shot ›</button><button id="fsMood">Mood</button><button id="fsPx">Pixels</button><button id="fsWalk">Walk</button><button id="fsCap">Hide text</button></div></div>
+    <div id="stage"><canvas id="cv" width="560" height="315" aria-label="Pixel 3D view of Hollow Pine"></canvas><p id="msg">Building Hollow Pine…</p><div id="cap" hidden></div><div id="hud" hidden><div class="xh"></div><p class="hint2">WASD or arrows: move · Mouse: look (click the view) · Space: jump · Shift: run · Esc: stop</p><button id="walkx">Stop walking</button><div id="joy"><span></span></div><button id="jumpb">Jump</button></div><button class="fsb" id="fsb" aria-label="Full screen" title="Full screen (F)"></button><div id="fst" role="toolbar" aria-label="Full screen controls"><button id="fsPrev">‹ Shot</button><button id="fsNext">Shot ›</button><button id="fsMood">Mood</button><button id="fsWalk">Walk</button><button id="fsCap">Hide text</button></div></div>
     <div class="ctl">
       <div class="seg" id="mood" role="group" aria-label="Mood"><span>Mood</span><button data-v="a" aria-pressed="true">A</button><button data-v="b" aria-pressed="false">B</button></div>
-      <div class="seg" id="res" role="group" aria-label="Pixel size"><span>Pixels</span><button data-v="256" aria-pressed="false">Big</button><button data-v="384" aria-pressed="true">Medium</button><button data-v="560" aria-pressed="false">Small</button></div>
-      <label class="chk"><input type="checkbox" id="post" checked> Few colours and dither</label>
       <button id="walkb" class="walkb" aria-pressed="false">Walk around (WASD)</button>
     </div>
     <p class="hint">Drag to turn. Scroll or pinch to zoom. Right-drag or two fingers to move.</p>
   </div>
   <div>
-    <div class="mapbox"><svg id="map" role="img" aria-label="Shaded relief plan of the selected town"></svg></div>
+    <div class="mapbox"><svg id="map" role="img" aria-label="Shaded relief plan of Hollow Pine"></svg></div>
     <p class="mapnote">Shaded relief, north is up, contour lines every 2 m. The light edge of each building is its front. Red marks the weird part. The dot is the camera.</p>
   </div>
 </div></section>
@@ -59,7 +50,7 @@
   <p class="lead">People who come and go but do not live here. They fill the saloon and the store, so a small town with few beds still makes sense. They do not need named stories, only a reason to come.</p>
   <div id="vis"></div>
 </div></section>
-<footer class="band"><div class="wrap">All four towns are invented. Names and residents are sample content for a game. The 3D views use three.js with hand-made pixel textures at 16 px per metre.</div></footer>
+<footer class="band"><div class="wrap">Hollow Pine is fictional. Names and residents are sample content for a game. The 3D views use three.js with hand-made pixel textures at 16 px per metre.</div></footer>
 
 <script type="module" src="/src/main.ts"></script>
 </body>

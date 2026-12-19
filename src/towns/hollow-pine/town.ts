@@ -36,7 +36,7 @@ function kit(ctx: TownCtx) {
       k.spec
         .filter((s) => s.gy !== undefined && s.pad !== false)
         .map((s) => {
-          const pd = s.o.porch ? s.o.porch.d || 2.4 : s.o.ramada || 0;
+          const pd = s.o.porch ? s.o.porch.d || 2.4 : 0;
           const [ox, oz] = E.rot2(0, pd / 2, s.ry);
           return {
             x: s.x + ox,
@@ -114,7 +114,7 @@ function kit(ctx: TownCtx) {
         } else {
           const [ox, oz] = E.rot2(
             side,
-            s.o.d / 2 + (s.o.porch ? s.o.porch.d || 2.4 : s.o.ramada || 0) + rr(2, 6),
+            s.o.d / 2 + (s.o.porch ? s.o.porch.d || 2.4 : 0) + rr(2, 6),
             s.ry,
           );
           x = s.x + ox;
@@ -138,7 +138,7 @@ function kit(ctx: TownCtx) {
           for (let i = 0; i < n; i++) {
             const [ox, oz] = E.rot2(
               -s.o.w * 0.3 + i * 1.6,
-              s.o.d / 2 + (s.o.porch ? s.o.porch.d || 2.4 : s.o.ramada || 1.5) + 3.6,
+              s.o.d / 2 + (s.o.porch ? s.o.porch.d || 2.4 : 1.5) + 3.6,
               s.ry,
             );
             const x = s.x + ox,
@@ -150,7 +150,7 @@ function kit(ctx: TownCtx) {
           }
           const [hx, hz] = E.rot2(
             -s.o.w * 0.3 + 0.8,
-            s.o.d / 2 + (s.o.porch ? s.o.porch.d || 2.4 : s.o.ramada || 1.5) + 2.4,
+            s.o.d / 2 + (s.o.porch ? s.o.porch.d || 2.4 : 1.5) + 2.4,
             s.ry,
           );
           const g = E.grp(ctx.root, s.x + hx, ctx.H(s.x + hx, s.z + hz), s.z + hz, s.ry);
@@ -169,13 +169,10 @@ function kit(ctx: TownCtx) {
   return k;
 }
 
-/* ============ 3. HOLLOW PINE: log town in a snowy river valley ============ */
+/* Hollow Pine */
 const hollow: TownDef = {
-  id: 'hollow',
   name: 'Hollow Pine',
-  tag: 'Log town in a snowy valley',
   seed: 33,
-  acc: '#9cc2e8',
   look: 'Square logs with crossed corners, painted clapboard on the bigger houses, snow on every roof, smoke from every chimney, warm lamps behind frosted glass, dark pines and a cold green river.',
   weird:
     'Up in the trees across the river stands a ring of stakes with antlers. In the middle is a tall pale figure made of bones. Nobody admits to building it. The snow around it is never marked.',
@@ -211,7 +208,6 @@ const hollow: TownDef = {
       lv: 8,
       dz: 0.5,
       water: '#2a4a52',
-      wi: 0.3,
     },
     b: {
       n: 'Snowy evening',
@@ -239,7 +235,6 @@ const hollow: TownDef = {
       lv: 8,
       dz: 0.55,
       water: '#101a2a',
-      wi: 1,
     },
   },
   build(ctx) {
@@ -386,6 +381,7 @@ const hollow: TownDef = {
         inner: 'clap:#d8ccb0',
         trim: 'plank:#e0d8c8',
         sign: 'DOCTOR & BARBER',
+        door: -1.4,
         porch: { d: 2, rail: true },
         chim: 'B',
         lit: 0.6,
@@ -763,7 +759,7 @@ const hollow: TownDef = {
         x1 = rx(bz) + 11,
         L = x1 - x0,
         g = E.grp(ctx.root, (x0 + x1) / 2, y, bz, PI / 2);
-      E.add(g, E.bx(4.6, 0.3, L, 'plank:#5a4430'), 0, 0, 0);
+      E.add(g, E.bx(4.6, 0.3, L + 1, 'plank:#5a4430'), 0, 0, 0);
       [-1, 1].forEach((v) => {
         E.add(g, E.bx(0.25, 3.2, L - 1, 'bat:#7a2a22'), v * 2.2, 1.75, 0);
         for (let z = -L / 2 + 1; z < L / 2 - 1; z += 3)
@@ -812,8 +808,6 @@ const hollow: TownDef = {
         3.35,
         -L / 2 + 0.6,
       );
-      E.add(g, E.pl(3, 2.6, 'black'), 0, 1.5, L / 2 - 0.44);
-      E.add(g, E.pl(3, 2.6, 'black'), 0, 1.5, -L / 2 + 0.44, 0, PI, 0);
       E.lantern(g, 0, 2.7, L / 2 - 0.2);
       const bxm = (x0 + x1) / 2,
         c = Math.cos(PI / 2),
@@ -1048,7 +1042,6 @@ const hollow: TownDef = {
       rv: 40,
       h0: 60,
       h1: 110,
-      kind: 'peak',
     });
     ctx.rf = E.range(ctx.root, {
       c: '#aebdd4',
@@ -1057,7 +1050,6 @@ const hollow: TownDef = {
       rv: 50,
       h0: 90,
       h1: 150,
-      kind: 'peak',
       a0: 0.2,
     });
     ctx.cl = E.clouds(ctx.root, 8, { y0: 150, y1: 210 });

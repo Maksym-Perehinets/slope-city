@@ -76,8 +76,6 @@ export interface HouseOpts {
   sign: string | null;
   snow: boolean;
   logs: boolean;
-  adobe: boolean;
-  vigas: boolean;
   /** Pad lift above the ground. */
   gh: number;
   dw?: number;
@@ -95,7 +93,6 @@ export interface HouseOpts {
   floorM?: MatKey;
   ceilM?: MatKey;
   inner?: MatKey;
-  ramada?: number;
   back?: boolean;
   lean?: Lean;
   inside?: Interior;
@@ -107,7 +104,6 @@ export interface Style {
   trim: MatKey;
   shut: MatKey | null;
   box?: MatKey;
-  adobe: boolean;
   wall: MatKey;
   doorM?: MatKey;
   transom?: boolean;

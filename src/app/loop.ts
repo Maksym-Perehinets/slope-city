@@ -1,7 +1,7 @@
 import { $, reduce } from './dom';
 import { markCam } from './plan';
 import { draw, tick } from './scene';
-import { S, cam, oc, state } from './state';
+import { town, cam, oc, state } from './state';
 import { WK, walkTick } from './walk';
 
 /* The render loop and the export hook. */
@@ -17,8 +17,8 @@ export function startLoop(): void {
     requestAnimationFrame(loop);
     const dt = Math.min(0.05, (now - (lastT || now)) / 1000);
     lastT = now;
-    if (state.cur < 0 || !vis) return;
-    const st = S[state.cur];
+    if (!vis) return;
+    const st = town;
     if (WK.on) walkTick(dt);
     else if (state.tw) {
       const k = Math.min(1, (now - state.tw.s) / 1200),
@@ -34,11 +34,10 @@ export function startLoop(): void {
   }
   requestAnimationFrame(loop);
   addEventListener('claude:export', (ev) => {
-    if (state.cur < 0) return;
     const e = ev as CustomEvent<{ setRows(sel: string, rows: object[]): void }>;
     e.detail.setRows(
       '#ppl',
-      (S[state.cur].list ?? []).map((p) => ({
+      (town.list ?? []).map((p) => ({
         No: p.no,
         Building: p.n,
         People: p.who,
