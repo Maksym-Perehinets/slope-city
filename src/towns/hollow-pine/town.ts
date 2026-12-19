@@ -4,6 +4,7 @@ import * as E from '../../engine';
 import { R, clamp, lerp, rr, sm } from '../../engine';
 import type { Place, TownCtx, TownDef } from '../types';
 import porchLamp from './assets/pine-knot-lamp.glb?url';
+import woodpile from './assets/pine-knot-woodpile.glb?url';
 import { interiors } from './interiors';
 
 const PI = Math.PI;
@@ -954,19 +955,30 @@ const hollow: TownDef = {
         const x = s.x + ox,
           z = s.z + oz,
           g = E.grp(ctx.root, x, H(x, z), z, s.ry);
-        for (let r = 0; r < 3; r++)
-          for (let j = 0; j < 5 - r; j++)
-            E.add(
-              g,
-              E.cyl(0.16, 0.16, 1.3, 6, 'log:#6b4a2e'),
-              0,
-              0.17 + r * 0.29,
-              (j - (4 - r) / 2) * 0.34,
-              0,
-              0,
-              PI / 2,
-            );
-        E.add(g, E.bx(0.5, 0.14, 1.9, 'col:#eef2fa'), 0, 1.05, 0);
+        if (s.n === 'Pine Knot saloon') {
+          E.loadModel(woodpile)
+            .then((model) => {
+              model.traverse((part) => {
+                part.castShadow = part.receiveShadow = true;
+              });
+              g.add(model);
+            })
+            .catch((error) => console.error('Could not load Pine Knot woodpile', error));
+        } else {
+          for (let r = 0; r < 3; r++)
+            for (let j = 0; j < 5 - r; j++)
+              E.add(
+                g,
+                E.cyl(0.16, 0.16, 1.3, 6, 'log:#6b4a2e'),
+                0,
+                0.17 + r * 0.29,
+                (j - (4 - r) / 2) * 0.34,
+                0,
+                0,
+                PI / 2,
+              );
+          E.add(g, E.bx(0.5, 0.14, 1.9, 'col:#eef2fa'), 0, 1.05, 0);
+        }
         if (i % 2 === 0) {
           const [px, pz] = E.rot2(s.o.w / 2 - 1, -s.o.d / 2 - 3, s.ry),
             o2 = E.grp(ctx.root, s.x + px, H(s.x + px, s.z + pz), s.z + pz, s.ry + PI);
