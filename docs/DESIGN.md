@@ -22,9 +22,10 @@ Read this before a big change. It records what the owner asked for, what was dec
 10. First-person walk mode: WASD, mouse look, Space to jump, walk inside.
 
 ## Decisions and the reasons
-- The [Pine Knot lamp](../art/README.md) loads an editable Blender model as a GLB on the existing light so its identity and flicker survive art changes. Loading separately lets the town open while the mesh arrives.
-- The two Pine Knot bar tables share one GLB. Their chairs set the full collision bounds before the model arrives, so placement stays deterministic.
-- Blender material names select town shaders to keep the pixel palette and unlit glass. Studio shading stays in Blender.
+- The [Pine Knot lamp](../art/README.md) keeps its identity and flicker on the point light while its GLB joins the normal static bake for shadows.
+- Town GLBs load together before building so missing props can be retried. The first shot waits for the slowest model.
+- Pine Knot reserves each table and chairs together for doorway clearance, then measures each piece separately so the walker lands on the tabletop at its actual height.
+- Resolve Blender material names to town shaders at placement so network order cannot change seeded textures.
 - **Agent guidance** lives in one shared [guide](../AGENTS.md) to avoid duplicate instructions. The [task index](INDEX.md) needs updates when code or checks move.
 - **Two rows along one street**, 12 m of clear street between the porches, about 5 m between buildings. The rows follow the curve of the river.
 - **West row (uphill side):** lodge, store and post office, sheriff and jail, doctor and barber, schoolhouse, livery stable.

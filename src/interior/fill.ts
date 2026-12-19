@@ -1,8 +1,7 @@
 import * as T from 'three';
 import { add as ad, bx } from '../engine/geometry';
 import type { HouseOpts, Room } from '../engine/types';
-import { loadModel } from '../engine/model';
-import tableUrl from '../towns/hollow-pine/assets/pine-knot-table.glb?url';
+import { model } from '../engine/model';
 import { R, lerp } from '../engine/random';
 import { F, W3 } from './furniture';
 import { D_, W_, midPut, wallPut } from './rooms';
@@ -81,20 +80,10 @@ export function fill(c: T.Group, rm: Room, o: HouseOpts) {
     wallPut(c, rm, F.bottles(Math.min(L, 3.6)), 'B', 0.5);
     const ct = F.counter(L, 1);
     midPut(c, rm, ct, 0.38, 0.25, PI);
-    // The four chairs already define the full footprint and walking height.
-    const tables = [0.21, 0.79].map((u) => {
-      const group = F.table(0.9, 0.9, 4, 'chairsOnly');
-      midPut(c, rm, group, u, 0.72, R());
-      return group;
-    });
-    loadModel(tableUrl)
-      .then((model) => {
-        model.traverse((part) => {
-          if (part instanceof T.Mesh) part.castShadow = part.receiveShadow = true;
-        });
-        for (const group of tables) group.add(model.clone());
-      })
-      .catch((error) => console.error('Could not load Pine Knot table', error));
+    for (const u of [0.21, 0.79]) {
+      const table = o.assetId === 'pine-knot' ? model('pine-knot-table') : undefined;
+      midPut(c, rm, F.table(0.9, 0.9, 4, true, table), u, 0.72, R());
+    }
     midPut(c, rm, F.cardTable(), 0.5, 0.68, PI / 4);
     wallPut(c, rm, F.piano(), 'R', 0.35);
     wallPut(c, rm, F.stove(ch), 'L', 0.5);
