@@ -23,6 +23,7 @@ Read this before a big change. It records what the owner asked for, what was dec
 
 ## Decisions and the reasons
 - The [Pine Knot lamp](../art/README.md) keeps its identity and flicker on the point light while its GLB joins the normal static bake for shadows.
+- The Pine Knot bar passes its stove GLB to wallPut so the visible hearth and flue determine placement and collision before baking.
 - Town GLBs load together before building so missing props can be retried. The first shot waits for the slowest model.
 - Pine Knot reserves each table and chairs together for doorway clearance, then measures each piece separately so the walker lands on the tabletop at its actual height.
 - Resolve Blender material names to town shaders at placement so network order cannot change seeded textures.
