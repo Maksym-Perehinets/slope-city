@@ -3,9 +3,12 @@
 Pixel 3D preview of a Weird West log town. Walk the street, open every building, read who lives where.
 
 ## Start
+You need Node 20.19 or newer.
 1. Open this folder in a terminal.
-2. Run `python3 -m http.server 8000` (or `npx serve .`).
-3. Open http://localhost:8000 in your browser.
+2. Run `npm install`.
+3. Run `npm run dev` and open the URL it prints.
+
+`npm run build` makes a static site in `dist/`.
 
 ## Controls
 - Drag to turn, scroll to zoom, right-drag to move.
