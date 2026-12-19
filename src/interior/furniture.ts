@@ -207,9 +207,12 @@ export const F = {
     ad(g, bx(0.38, 0.06, 0.03, W2), 0, 0.9, -0.2);
     return g;
   },
-  table: (w = 1.2, d = 0.8, chairs = 4, round?: boolean) => {
+  table: (w = 1.2, d = 0.8, chairs = 4, round?: boolean, table?: T.Group) => {
     const g = G();
-    if (round) {
+    if (table) {
+      g.add(table);
+      g.userData.separateCollision = true;
+    } else if (round) {
       ad(g, cy(w / 2, w / 2, 0.05, 12, W1), 0, 0.76, 0);
       ad(g, cy(0.08, 0.12, 0.74, 8, W2), 0, 0.37, 0);
       ad(g, cy(0.3, 0.3, 0.04, 8, W2), 0, 0.02, 0);

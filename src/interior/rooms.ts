@@ -1,4 +1,4 @@
-import { Box3, type Group } from 'three';
+import { Box3, type Group, Mesh, Vector3 } from 'three';
 import { lerp } from '../engine/random';
 import type { Box, HouseOpts, Interior, Room } from '../engine/types';
 import { CUR } from './collision';
@@ -88,19 +88,39 @@ function place(
   c.add(it);
   if (floor) {
     (rm.used ??= []).push(box);
-    const { x0, x1, z0, z1 } = box,
-      y = rm.y,
-      top = y + max.y;
-    // A jump can clear the sides of low furniture. Give the walker a top to land on.
-    CUR?.surf.push([x0, x1, z0, z1, top, rm.fi]);
-    CUR?.col.push(
-      [x0, z0, x1, z0, y, top],
-      [x1, z0, x1, z1, y, top],
-      [x1, z1, x0, z1, y, top],
-      [x0, z1, x0, z0, y, top],
-    );
+    if (it.userData.separateCollision) {
+      // Reserve the whole set, but a chair back must not raise the tabletop.
+      it.updateMatrixWorld(true);
+      for (const part of it.children) {
+        // Rotating a bounding square would inflate a round top by up to 41%.
+        const bounds = new Box3();
+        const point = new Vector3();
+        part.traverse((mesh) => {
+          if (!(mesh instanceof Mesh)) return;
+          const vertices = mesh.geometry.attributes.position;
+          for (let i = 0; i < vertices.count; i++)
+            bounds.expandByPoint(
+              point.fromBufferAttribute(vertices, i).applyMatrix4(mesh.matrixWorld),
+            );
+        });
+        const { min, max } = bounds;
+        solid(rm, { x0: min.x, x1: max.x, z0: min.z, z1: max.z }, max.y);
+      }
+    } else solid(rm, box, rm.y + max.y);
   }
   return true;
+}
+
+function solid(rm: Room, { x0, x1, z0, z1 }: Box, top: number) {
+  const y = rm.y;
+  // A jump can clear the sides of low furniture. Give the walker a top to land on.
+  CUR?.surf.push([x0, x1, z0, z1, top, rm.fi]);
+  CUR?.col.push(
+    [x0, z0, x1, z0, y, top],
+    [x1, z0, x1, z1, y, top],
+    [x1, z1, x0, z1, y, top],
+    [x0, z1, x0, z0, y, top],
+  );
 }
 
 /** Slide along the wall. Beds may also turn onto another wall. */

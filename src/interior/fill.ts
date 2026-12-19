@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { add as ad, bx } from '../engine/geometry';
+import { model } from '../engine/model';
 import type { HouseOpts, Room } from '../engine/types';
 import { R, lerp } from '../engine/random';
 import { F, W3 } from './furniture';
@@ -79,7 +80,10 @@ export function fill(c: T.Group, rm: Room, o: HouseOpts) {
     wallPut(c, rm, F.bottles(Math.min(L, 3.6)), 'B', 0.5);
     const ct = F.counter(L, 1);
     midPut(c, rm, ct, 0.38, 0.25, PI);
-    for (const u of [0.21, 0.79]) midPut(c, rm, F.table(0.9, 0.9, 4, true), u, 0.72, R());
+    for (const u of [0.21, 0.79]) {
+      const table = o.assetId === 'pine-knot' ? model('pine-knot-table') : undefined;
+      midPut(c, rm, F.table(0.9, 0.9, 4, true, table), u, 0.72, R());
+    }
     midPut(c, rm, F.cardTable(), 0.5, 0.68, PI / 4);
     wallPut(c, rm, F.piano(), 'R', 0.35);
     wallPut(c, rm, F.stove(ch), 'L', 0.5);
