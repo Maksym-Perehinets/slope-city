@@ -121,6 +121,14 @@ export interface Style {
 }
 
 /** A room laid out in building-local coordinates by `rooms`. */
+/** An axis-aligned box on the floor plan, in building-local metres. */
+export interface Box {
+  x0: number;
+  x1: number;
+  z0: number;
+  z1: number;
+}
+
 export interface Room {
   fi: number;
   ri: number;
@@ -137,4 +145,8 @@ export interface Room {
   lastRow: boolean;
   nr: number;
   nrows: number;
+  /** Floor that must stay clear: doorways, the front door, the stair foot and landing. */
+  keep?: Box[];
+  /** Floor taken by furniture that stands on it. */
+  used?: Box[];
 }

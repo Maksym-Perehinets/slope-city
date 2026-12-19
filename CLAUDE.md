@@ -47,6 +47,7 @@ Use grep for the function you need: `export const house`, `export function fitou
 - `src/interior/fill.ts` picks furniture from keywords in the room name and text. Important keywords:
   `bar room`, `dining`, `shop`, `post office`, `front desk`, `cell`, `office`, `assay`, `kitchen`, `forge`, `saw floor`, `class`, `nave`, `stall`, `tack`, `barber`, `surgery`, `drying`, `card room`, `cloak`, storage words (`store`, `lumber`, `coal`, `linen`, `box room`, `filing`), and in the text: `wide` (double bed), `bunk`, `hearth`, `stove`, `loom`, `rifle`, `cradle`, `stairs` / `ladder` (puts the stairs in that room).
 - Beds in the data must add up to the bed count in the spec.
+- Furniture placement: `wallPut` / `midPut` in `src/interior/rooms.ts` keep `room.keep` boxes (doorways, front door, stair foot and landing) clear and avoid `room.used`. Bunks hold two; an odd bed left over becomes a single bed.
 
 ## Walk mode
 - Collision segments come from `g.userData.col` (local, per building) plus `ctx.wcol` (world). Walkable surfaces come from `g.userData.surf`, `g.userData.stair` and `ctx.wsurf`.

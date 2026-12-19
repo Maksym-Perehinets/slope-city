@@ -33,6 +33,8 @@ Read this before a big change. It records what the owner asked for, what was dec
 - **Interiors are data-driven:** the room text in `src/towns/hollow-pine/interiors.ts` decides the furniture. One source feeds the 2D floor plans and the 3D rooms.
 - **Cutaway** hides the roof (and the upper floor for a ground-floor view). This needs per-building baking layers (`roof`, `up`).
 - **Two moods:** Frost morning (A) and Snowy evening (B). The owner likes the cozy evening look.
+- **Doorways stay clear:** a door never opens onto a wall end or the stairs. Doorways, the front door and the stair foot and landing are kept free; furniture slides along the wall or is left out (beds are always placed). Interior doors have open leaves. Jail cells have solid side walls.
+- **Stairs and ladders:** stairs stand against a side wall without a door, with a clear foot and a landing at the top. A ladder leans into its hatch, not through the wall.
 - **TypeScript and Vite:** the five global scripts became ES modules in `src/engine`, `src/interior`, `src/towns`, `src/app`. three.js comes from npm, not the CDN. Behaviour did not change.
 
 ## Residents (37 beds)
@@ -40,10 +42,9 @@ Lodge 6, store 3, sheriff 2, doctor 2, school 1, livery 1, saloon 3, assay 1, sm
 
 ## Known limits and open tasks
 - Tables, chairs and small items have no collision.
-- Stairs are steep. At the top the player must turn to step onto the upper floor.
+- Stairs are steep (about 45 degrees).
 - The player can wade into the river.
 - Door leaves are fixed open. There are no door interactions yet.
-- Some furniture against a wall can stand close to an inner doorway. Check doorways after changing room sizes.
 - Turn on `noImplicitAny` and type the remaining parameters (about 270 places, spread over every folder; `town.ts`, `props.ts` and `building.ts` have the most).
 - The "Inside the Pine Knot" cutaway shot frames the street, and the lodge "eye level" shot looks down from above. Both were like this before the TypeScript move.
 - Ideas not started: .glb export, NPCs with schedules, interaction (talk, open, pick up), sound, day and night cycle, the mine interior, the inside of the antler circle story, snow particles.

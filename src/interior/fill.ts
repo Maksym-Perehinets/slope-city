@@ -1,10 +1,18 @@
-import type * as T from 'three';
+import * as T from 'three';
 import { add as ad, bx } from '../engine/geometry';
 import { R, lerp } from '../engine/random';
 import { F, W3 } from './furniture';
 import { D_, W_, midPut, wallPut } from './rooms';
 
 const PI = Math.PI;
+
+/** A loose pile of crates, barrels and sacks near (x, z), kept out of doorways. */
+function pile(c, rm, x: number, z: number, n: number) {
+  const g = new T.Group();
+  F.pile(g, 0, 0, n);
+  g.userData.w = g.userData.dep = 1.4;
+  midPut(c, rm, g, (x - rm.x0) / W_(rm), (z - rm.z0) / D_(rm));
+}
 
 /* ---------- fill one room ---------- */
 export function fill(c, rm, o) {
@@ -22,10 +30,11 @@ export function fill(c, rm, o) {
     let left = rm.beds;
     const items: T.Group[] = [];
     if (bunk) {
-      while (left > 0) {
+      while (left > 1) {
         items.push(F.bunk());
         left -= 2;
       }
+      if (left) items.push(F.bed(false));
     } else {
       if (dbl && left >= 2) {
         items.push(F.bed(true));
@@ -33,7 +42,7 @@ export function fill(c, rm, o) {
       }
       while (left-- > 0) items.push(F.bed(false));
     }
-    const walls = ['B', 'L', 'R'],
+    const walls = ['B', 'L', 'R'] as const,
       per = {
         B: Math.max(1, Math.floor((rw - 0.3) / 1.25)),
         L: Math.max(0, Math.floor((rd - 2.2) / 1.25)),
@@ -102,7 +111,7 @@ export function fill(c, rm, o) {
     const sc = F.scale();
     sc.position.set(lerp(rm.x0, rm.x1, 0.55), rm.y + 1.06, rm.z0 + 1.75);
     c.add(sc);
-    F.pile(c, lerp(rm.x0, rm.x1, 0.2), lerp(rm.z0, rm.z1, 0.8), 4);
+    pile(c, rm, lerp(rm.x0, rm.x1, 0.2), lerp(rm.z0, rm.z1, 0.8), 4);
     wallPut(c, rm, F.stove(ch), 'R', 0.75);
     midPut(c, rm, F.barrel(), 0.45, 0.75);
     midPut(c, rm, F.chair(), 0.4, 0.86, 0.5);
@@ -159,7 +168,7 @@ export function fill(c, rm, o) {
     wallPut(c, rm, F.pots(), 'B', 0.25, 0, 0);
     midPut(c, rm, F.table(1.2, 0.7, 2), 0.55, 0.62);
     wallPut(c, rm, F.barrel(), rm.frontRow ? 'R' : 'F', 0.9);
-    F.pile(c, rm.x0 + 0.6, (rm.z0 + rm.z1) / 2, 2);
+    pile(c, rm, rm.x0 + 0.6, (rm.z0 + rm.z1) / 2, 2);
     if (/stair/.test(t)) return;
     return;
   }
@@ -170,7 +179,7 @@ export function fill(c, rm, o) {
   }
   if (/saw floor/.test(n)) {
     midPut(c, rm, F.saw(Math.min(rd - 0.5, 9)), 0.5, 0.5, 0);
-    F.pile(c, rm.x0 + 0.8, rm.z1 - 1, 3);
+    pile(c, rm, rm.x0 + 0.8, rm.z1 - 1, 3);
     return;
   }
   if (/class/.test(n)) {
@@ -209,7 +218,7 @@ export function fill(c, rm, o) {
       st.position.set(rm.x0 + 1.1 + i * 2, rm.y, rm.z0 + 0.1);
       c.add(st);
     }
-    F.pile(c, rm.x1 - 1, rm.z1 - 1.2, 2);
+    pile(c, rm, rm.x1 - 1, rm.z1 - 1.2, 2);
     midPut(c, rm, F.hay(), 0.15, 0.85);
     return;
   }
@@ -248,14 +257,15 @@ export function fill(c, rm, o) {
   }
   if (/cloak/.test(n)) {
     wallPut(c, rm, F.hooks(Math.max(2, Math.floor(rw / 0.45))), 'B', 0.5);
-    F.pile(c, (rm.x0 + rm.x1) / 2, rm.z1 - 0.7, 2);
+    pile(c, rm, (rm.x0 + rm.x1) / 2, rm.z1 - 0.7, 2);
     wallPut(c, rm, F.wood(), 'L', 0.7);
     return;
   }
   if (/store|storage|lumber|coal|tool|linen|box room|filing|stores|iron/.test(n)) {
     if (rw > 1.8) wallPut(c, rm, F.shelf(Math.min(rw - 0.6, 2.4), 1.9), 'B', 0.5);
-    F.pile(
+    pile(
       c,
+      rm,
       lerp(rm.x0, rm.x1, 0.35),
       lerp(rm.z0, rm.z1, 0.65),
       Math.min(6, Math.round((rw * rd) / 3)),

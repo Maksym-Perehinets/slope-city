@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { horse as horse_ } from '../engine/figures';
+import { COATS, horse as horse_ } from '../engine/figures';
 import { add as ad, bx, cyl as cy, mesh, pl, prism } from '../engine/geometry';
 import type { MatKey } from '../engine/materials';
 import { R, rr } from '../engine/random';
@@ -62,6 +62,7 @@ export const F = {
     ad(g, bx(w + 0.1, 0.62, 0.06, W2), 0, 0.31, L);
     g.userData.w = w + 0.1;
     g.userData.dep = L;
+    g.userData.sleeps = dbl ? 2 : 1;
     return g;
   },
   bunk: () => {
@@ -85,6 +86,7 @@ export const F = {
     for (let y = 0.55; y < 1.5; y += 0.3) ad(g, bx(0.06, 0.05, 0.4, W1), w / 2 + 0.02, y, L - 0.3);
     g.userData.w = w + 0.1;
     g.userData.dep = L;
+    g.userData.sleeps = 2;
     return g;
   },
   chest: () => {
@@ -317,17 +319,24 @@ export const F = {
     return g;
   },
   hooks: (n = 4) => {
-    const g = G();
-    ad(g, bx(n * 0.4 + 0.2, 0.1, 0.04, W2), 0, 1.75, 0.02);
+    const g = G(),
+      rail = n * 0.4 + 0.2;
+    ad(g, bx(rail, 0.1, 0.04, W2), 0, 1.75, 0.02);
     for (let i = 0; i < n; i++) {
-      const x = -n * 0.2 + 0.3 + i * 0.4;
+      const x = -n * 0.2 + 0.2 + i * 0.4;
+      ad(g, bx(0.04, 0.04, 0.1, IR), x, 1.75, 0.07);
       if (R() < 0.75) {
-        ad(g, bx(0.34, 0.9, 0.12, pick(Q)), x, 1.25, 0.1);
-        ad(g, bx(0.36, 0.12, 0.14, pick(Q)), x, 1.7, 0.1);
+        /* a coat: narrow shoulders, wider skirt, dark collar */
+        const m = 'flat:' + pick(COATS);
+        ad(g, bx(0.3, 0.32, 0.12, m), x, 1.5, 0.1);
+        ad(g, bx(0.36, 0.6, 0.11, m), x, 1.04, 0.1);
+        ad(g, bx(0.16, 0.08, 0.13, 'col:#2a1e14'), x, 1.67, 0.1);
       } else ad(g, cy(0.17, 0.17, 0.05, 10, 'col:#2a2420'), x, 1.68, 0.12, PI / 2, 0, 0);
     }
     ad(g, bx(0.3, 0.2, 0.4, 'col:#2a1e14'), -n * 0.2 + 0.4, 0.1, 0.25);
     ad(g, bx(0.3, 0.2, 0.4, 'col:#2a1e14'), -n * 0.2 + 0.75, 0.1, 0.25);
+    g.userData.w = rail;
+    g.userData.dep = 0.2;
     return g;
   },
   snowshoes: () => {
@@ -750,7 +759,6 @@ export const F = {
     const g = G();
     [-0.25, 0.25].forEach((x) => ad(g, bx(0.06, h + 0.6, 0.06, W1), x, (h + 0.6) / 2, 0));
     for (let y = 0.3; y < h + 0.4; y += 0.3) ad(g, bx(0.5, 0.04, 0.05, W1), 0, y, 0);
-    g.rotation.x = -0.2;
     return g;
   },
 };
