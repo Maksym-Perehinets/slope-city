@@ -69,6 +69,8 @@ export interface Place {
   pad?: boolean;
   /** Lamp at the door: [x, z offset, y, colour, intensity, distance]. */
   lamp?: number[];
+  lampId?: string;
+  lampModel?: string;
   y?: number;
   top?: number;
   g?: T.Group;

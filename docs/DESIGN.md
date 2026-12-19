@@ -22,6 +22,9 @@ Read this before a big change. It records what the owner asked for, what was dec
 10. First-person walk mode: WASD, mouse look, Space to jump, walk inside.
 
 ## Decisions and the reasons
+- The [Pine Knot lamp](../art/README.md) keeps its identity and flicker on the point light while its GLB joins the normal static bake for shadows.
+- Town GLBs load together before building so missing props can be retried. The first shot waits for the slowest model.
+- Resolve Blender material names to town shaders at placement so network order cannot change seeded textures.
 - **Agent guidance** lives in one shared [guide](../AGENTS.md) to avoid duplicate instructions. The [task index](INDEX.md) needs updates when code or checks move.
 - **Two rows along one street**, 12 m of clear street between the porches, about 5 m between buildings. The rows follow the curve of the river.
 - **West row (uphill side):** lodge, store and post office, sheriff and jail, doctor and barber, schoolhouse, livery stable.
@@ -51,7 +54,7 @@ Lodge 6, store 3, sheriff 2, doctor 2, school 1, livery 1, saloon 3, assay 1, sm
 - Door leaves are fixed open. There are no door interactions yet.
 - Turn on `noImplicitAny` and type the remaining parameters (about 270 places, spread over every folder; `town.ts`, `props.ts` and `building.ts` have the most).
 - The "Inside the Pine Knot" cutaway shot frames the street, and the lodge "eye level" shot looks down from above. Both were like this before the TypeScript move.
-- Ideas not started: .glb export, NPCs with schedules, interaction (talk, open, pick up), sound, day and night cycle, the mine interior, the inside of the antler circle story, snow particles.
+- Ideas not started: whole-town .glb export, NPCs with schedules, interaction (talk, open, pick up), sound, day and night cycle, the mine interior, the inside of the antler circle story, snow particles.
 
 ## Reference
 The original online page (all four towns: Black Bayou, Red Gate, Hollow Pine, Sulfur Springs) stays on claude.ai as an artifact. This repo is now the main copy of Hollow Pine only.
