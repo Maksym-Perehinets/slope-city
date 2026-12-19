@@ -89,7 +89,10 @@ export function fill(c: T.Group, rm: Room, o: HouseOpts) {
     wallPut(c, rm, F.stove(ch), 'L', 0.5);
     wallPut(c, rm, F.antlers(), 'L', 0.2, 0, 2.2);
     wallPut(c, rm, F.picture(1.2, 0.7), 'R', 0.75, 0, 1.8);
-    [0.3, 0.7].forEach((u) => midPut(c, rm, F.bucket(), u, 0.92));
+    for (const u of [0.3, 0.7]) {
+      const bucket = o.assetId === 'pine-knot' ? model('pine-knot-bucket') : F.bucket();
+      midPut(c, rm, bucket, u, 0.92, PI);
+    }
     return;
   }
   if (/dining/.test(n)) {
