@@ -35,7 +35,7 @@ Read this before a big change. It records what the owner asked for, what was dec
 - **Cabins (Olsens, Swede Pete) are up the west slope** on their own pads, near the mine path.
 - **The mine** is up the west slope. **The antler circle** is in the pines on the east slope.
 - **Visitors** keep the saloon, store and lodge busy: miners on Saturdays, the mail sled weekly, loggers in winter, a fur buyer and a circuit judge. They have no beds in town.
-- **Interiors are data-driven:** the room text in `src/towns/hollow-pine/interiors.ts` decides the furniture. One source feeds the 2D floor plans and the 3D rooms.
+- **Building GLBs** supply the shell and furniture transforms so visible objects, collision and plans agree after a Blender edit. Structural collision stays in the matching JSON. The old builders cover unconverted buildings only.
 - **Cutaway** hides the roof (and the upper floor for a ground-floor view). This needs per-building baking layers (`roof`, `up`).
 - **Two moods:** Frost morning (A) and Snowy evening (B). The owner likes the cozy evening look.
 - **Doorways stay clear:** a door never opens onto a wall end or the stairs. Doorways, the front door and the stair foot and landing are kept free; furniture slides along the wall or is left out (beds are always placed). Interior doors have open leaves. Jail cells have solid side walls.

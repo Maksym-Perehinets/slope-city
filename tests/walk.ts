@@ -2,6 +2,8 @@
 import { NearestFilter } from 'three';
 import { town, view } from '../src/app/state';
 import { WK, spawnAt, walkData, walkStart, walkStop, walkTick } from '../src/app/walk';
+import { floorSVG } from '../src/app/floorplan';
+import type { Fixture } from '../src/towns/hollow-pine/buildings';
 import type { Box } from '../src/engine/types';
 import type { ColSeg } from '../src/interior/collision';
 
@@ -87,6 +89,30 @@ export function checkWalk() {
   for (const b of data.blds) {
     const { p, g, w, d, stair: s } = b;
     const test = (ok: boolean, label: string) => check(ok, p.n + ' ' + label);
+    const fixtures: Fixture[] | undefined = g.userData.fixtures;
+    if (fixtures) {
+      const interior = town.v.interiors.buildings[p.n];
+      for (const [fi, floor] of interior.fl.entries()) {
+        const { svg } = floorSVG(p, floor, fi, 0);
+        const plan = new DOMParser().parseFromString(svg, 'image/svg+xml');
+        const items = fixtures.filter((item) => item.fi === fi);
+        const symbols = Array.from(plan.querySelectorAll('[data-fixture]'));
+        test(symbols.length === items.length, 'plan item count');
+        for (const item of items) {
+          const shape = symbols.find(
+            (element) => element.getAttribute('data-fixture') === item.id,
+          )?.firstElementChild;
+          const circle = shape?.localName === 'circle';
+          const x = circle ? (item.x0 + item.x1) / 2 : item.x0;
+          const z = circle ? (item.z0 + item.z1) / 2 : item.z0;
+          test(
+            shape?.getAttribute(circle ? 'cx' : 'x') === x.toFixed(2) &&
+              shape.getAttribute(circle ? 'cy' : 'y') === z.toFixed(2),
+            'plan position ' + item.id,
+          );
+        }
+      }
+    }
     let sleeps = 0;
     g.traverse((o) => (sleeps += o.userData.sleeps || 0));
     test(sleeps === p.beds && sleeps === b.rooms.reduce((n, r) => n + r.beds, 0), 'beds ' + sleeps);

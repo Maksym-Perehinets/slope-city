@@ -18,6 +18,7 @@ export interface FloorSpec {
 
 /** Interior of one building, from `interiors.ts`. */
 export interface Interior {
+  building: string;
   role: string;
   why: string;
   fl: FloorSpec[];

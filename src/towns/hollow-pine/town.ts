@@ -3,6 +3,7 @@ import * as T from 'three';
 import * as E from '../../engine';
 import { R, clamp, lerp, rr, sm } from '../../engine';
 import type { Place, TownCtx, TownDef } from '../types';
+import { authoredBuilding } from './buildings';
 import { interiors } from './interiors';
 
 export const assets = import.meta.glob<string>('./assets/*.glb', {
@@ -81,7 +82,7 @@ function kit(ctx: TownCtx) {
         const fl = s.floor !== undefined ? s.floor : (s.gy ?? 0) + (s.o.gh ?? E.HOUSE_DEFAULTS.gh);
         const o = Object.assign({}, s.o);
         if (s.floor !== undefined && o.gh === undefined) o.gh = s.piles ? 0 : fl - H(s.x, s.z);
-        const g = E.house(o);
+        const g = (o.inside && authoredBuilding(o.inside)) ?? E.house(o);
         E.put(ctx.root, g, s.x, s.z, s.ry, fl, H, s.piles);
         g.updateMatrixWorld(true);
         g.userData.smoke.forEach((p) => ctx.smoke.push(g.localToWorld(new T.Vector3(...p))));
@@ -745,8 +746,8 @@ const hollow: TownDef = {
       ctx.anim.push((t) => wt.offset.set(0, -t * 0.12));
     }
     k.build();
-    /* school bell cupola (roof layer, hides in cutaway) */
-    {
+    /* The imported school already includes its cupola. */
+    if (!sch.g!.userData.fixtures) {
       const s = sch,
         G = s.g!.userData.L.roof,
         top = (s.o.h ?? E.HOUSE_DEFAULTS.h) + (s.o.w / 2) * (s.o.pitch ?? E.HOUSE_DEFAULTS.pitch);
