@@ -2,8 +2,20 @@
 
 A Weird West log town in a snowy river valley, built as a pixel 3D preview in the browser.
 The goal is a small game: walk the town, enter every building, meet about 37 residents.
-Read `docs/DESIGN.md` before a big change: it holds the owner's requests, the decisions and the open tasks.
-After a big change, add one line to the decisions or open tasks in `docs/DESIGN.md`.
+Read `docs/DESIGN.md` before substantial changes. Record each major decision
+there in one line with the reason and any key trade-off. List unresolved
+questions under open tasks. Skip routine edits.
+
+## Replies and code comments
+
+- The owner prefers short, clear replies. Lead with the result, say each point once and add detail only when useful.
+- Simplify the code first. Comment only when a hidden constraint or tricky decision needs explaining. Keep it brief and skip obvious steps.
+
+**Example reply** — “Fixed the doctor’s doorway. All 15 entrances passed.”
+
+**Useful comment** — `// Keep the roof separate so cutaway mode can hide it.`
+
+**Skip** — `// Hide the roof` above `roof.visible = false`.
 
 ## AI reasoning effort
 
