@@ -22,6 +22,7 @@ Read this before a big change. It records what the owner asked for, what was dec
 10. First-person walk mode: WASD, mouse look, Space to jump, walk inside.
 
 ## Decisions and the reasons
+- The Pine Knot sign keeps its original face as a loading fallback and shares one roof cutaway target with the GLB so switching views during loading stays reliable.
 - The [Pine Knot lamp](../art/README.md) loads an editable Blender model as a GLB on the existing light so its identity and flicker survive art changes. Loading separately lets the town open while the mesh arrives.
 - Blender material names select town shaders to keep the pixel palette and unlit glass. Studio shading stays in Blender.
 - **Agent guidance** lives in one shared [guide](../AGENTS.md) to avoid duplicate instructions. The [task index](INDEX.md) needs updates when code or checks move.

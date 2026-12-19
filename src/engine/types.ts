@@ -74,6 +74,7 @@ export interface HouseOpts {
   /** Door x offset on the front. */
   door: number;
   sign: string | null;
+  signModel?: string;
   snow: boolean;
   logs: boolean;
   /** Pad lift above the ground. */
