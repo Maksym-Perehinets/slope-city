@@ -1,5 +1,4 @@
 /* Shared data shapes of the building kit and the interiors. Units are metres. */
-import type { Group } from 'three';
 import type { MatKey } from './materials';
 
 /** A room: [name, width share of the row, contents text, beds]. Keywords in name and text pick the furniture. */
@@ -46,6 +45,8 @@ export type RoofKind = 'gable' | 'flat' | 'hip' | 'shed' | 'false' | (string & {
 
 /** Options of `house`. Local origin is the floor centre; the front faces +z. */
 export interface HouseOpts {
+  /** Shared identifier for the building’s authored props. */
+  assetId?: string;
   w: number;
   d: number;
   /** Storey height. */
@@ -97,7 +98,6 @@ export interface HouseOpts {
   back?: boolean;
   lean?: Lean;
   inside?: Interior;
-  barStove?: Group;
   [extra: string]: unknown;
 }
 
