@@ -14,8 +14,9 @@ warm windows, low-poly silhouettes and pixel textures consistent.
 - Read `CLAUDE.md` for shared game conventions, especially coordinates,
   terrain, textures, room keywords and walk mode. Check current file paths
   and startup commands against `index.html`, `src/` and `package.json`.
-- Before a substantial change, read `docs/DESIGN.md`. Record the decision
-  or remaining task there in one line afterwards.
+- Read `docs/DESIGN.md` before substantial changes. Record each major decision
+  there in one line with the reason and any key trade-off. List unresolved
+  questions under open tasks. Skip routine edits.
 - Check `git status --short --branch` and inspect relevant diffs first.
   Preserve unfinished edits and untracked work. If another agent is editing
   the same code, coordinate ownership before changing it. Separate worktrees
