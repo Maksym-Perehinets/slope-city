@@ -6,6 +6,14 @@ import type { TownCtx } from '../src/towns';
 // Approximate world centres in metres. Labels are only for diagnostics.
 type Site = [label: string, x: number, y: number, z: number];
 const sites: Record<string, Site[]> = {
+  outhouse: [
+    ['store', -54.05, 6.6, -33.98],
+    ['doctor', -45.43, 5.6, -6.68],
+    ['saloon', -13.47, 6.1, -47.98],
+    ['smithy', -10.98, 5.1, -25.81],
+    ['Widow Carr', -1.1, 3.6, 19.81],
+    ['Swede Pete', -83.65, 20.6, -49.1],
+  ],
   'pine-knot-lamp': [
     ['lodge porch', -42.26, 9.93, -49.35],
     ['store porch', -41.17, 8.6, -34],
@@ -55,6 +63,8 @@ function checkSites({ root }: TownCtx, id: string, expected: Site[]) {
       parts.set(part.geometry, (parts.get(part.geometry) ?? 0) + 1);
   });
   if (!parts.size) throw new Error(id + ' has no geometry');
+  // Allow for the separate sill and snow meshes on the 2.4 m shed.
+  const radius = id === 'outhouse' ? 1.5 : 1;
   const remaining = expected.map(() => new Map(parts));
   root.traverseVisible((part) => {
     if (!(part instanceof Mesh) || !parts.has(part.geometry)) return;
@@ -63,7 +73,7 @@ function checkSites({ root }: TownCtx, id: string, expected: Site[]) {
       .applyMatrix4(part.matrixWorld)
       .getCenter(new Vector3());
     const index = expected.findIndex(
-      ([, x, y, z]) => Math.hypot(center.x - x, center.y - y, center.z - z) < 1,
+      ([, x, y, z]) => Math.hypot(center.x - x, center.y - y, center.z - z) < radius,
     );
     if (index < 0) {
       issues.push(

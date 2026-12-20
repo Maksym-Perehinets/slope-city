@@ -969,12 +969,12 @@ const hollow: TownDef = {
         const tilt = Math.atan2(H(x + dx, z + dz) - H(x - dx, z - dz), 1.3);
         E.add(ctx.root, E.model('pine-knot-woodpile'), x, H(x, z) - 0.05, z, 0, s.ry, tilt);
         if (i % 2 === 0) {
-          const [px, pz] = E.rot2(s.o.w / 2 - 1, -s.o.d / 2 - 3, s.ry),
-            o2 = E.grp(ctx.root, s.x + px, H(s.x + px, s.z + pz), s.z + pz, s.ry + PI);
-          E.add(o2, E.bx(1.2, 2.2, 1.2, 'bat:#6a5040'), 0, 1.1, 0);
-          E.add(o2, E.bx(1.5, 0.12, 1.5, 'col:#eef2fa'), 0, 2.3, 0);
-          E.add(o2, E.pl(0.8, 1.8, 'door:#4a3020'), 0, 0.95, 0.61);
-          E.add(o2, E.bx(0.2, 0.1, 0.04, 'black'), 0, 1.6, 0.63);
+          // Keep the footprint on the level pad, inside the steep rear falloff.
+          const uphill = s.n === 'Cabin of Swede Pete';
+          const [px, pz] = E.rot2(s.o.w / 2 - 1, -s.o.d / 2 - (uphill ? 1 : 1.15), s.ry);
+          const cx = s.x + px,
+            cz = s.z + pz;
+          E.add(ctx.root, E.model('outhouse'), cx, H(cx, cz), cz, 0, s.ry + (uphill ? PI / 2 : PI));
         }
       });
     {
