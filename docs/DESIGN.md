@@ -57,7 +57,6 @@ Lodge 6, store 3, sheriff 2, doctor 2, school 1, livery 1, saloon 3, assay 1, sm
 - The player can wade into the river.
 - Door leaves are fixed open. There are no door interactions yet.
 - Turn on `noImplicitAny` and type the remaining parameters (about 270 places, spread over every folder; `town.ts`, `props.ts` and `building.ts` have the most).
-- The "Inside the Pine Knot" cutaway shot frames the street, and the lodge "eye level" shot looks down from above. Both were like this before the TypeScript move.
 - Ideas not started: whole-town .glb export, NPCs with schedules, interaction (talk, open, pick up), sound, day and night cycle, the mine interior, the inside of the antler circle story, snow particles.
 
 ## Reference
