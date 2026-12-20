@@ -144,9 +144,10 @@ export function tick(st: TownState, t: number): void {
     });
   });
   const pl = st.pl ?? 1;
-  c.lamps.forEach((o) => {
-    if (o.fl === 'p') o.l.intensity = o.b * pl * (0.7 + 0.3 * Math.sin(t * 1.6));
-    else if (o.fl) o.l.intensity = o.b * pl * (0.86 + Math.random() * 0.22);
+  c.lamps.forEach((o, i) => {
+    if (!o.fl) return;
+    const pulse = o.fl === 'p' ? 0.08 * Math.sin(t * 1.6) : 0.035 * Math.sin(t * 2.4 + i * 2);
+    o.l.intensity = o.b * pl * (1 + pulse);
   });
 }
 export function draw(st: TownState): void {

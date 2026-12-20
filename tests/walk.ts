@@ -2,6 +2,7 @@
 import { NearestFilter } from 'three';
 import { town, view } from '../src/app/state';
 import { WK, spawnAt, walkData, walkStart, walkStop, walkTick } from '../src/app/walk';
+import { clearInside, setInside } from '../src/app/buildings';
 import { floorSVG } from '../src/app/floorplan';
 import type { Fixture } from '../src/towns/hollow-pine/buildings';
 import type { Box } from '../src/engine/types';
@@ -263,6 +264,21 @@ export function checkWalk() {
     );
   }
   walkStop();
+  const lighting = () =>
+    JSON.stringify(
+      town.pool.filter((l) => l.intensity).map((l) => [l.position, l.distance, l.intensity]),
+    );
+  for (const b of data.blds) {
+    for (let fi = 0; fi < b.fl; fi++) {
+      if (!b.rooms.some((r) => r.fi === fi)) continue;
+      setInside(town, b.p, 'eye', fi);
+      const eye = lighting();
+      setInside(town, b.p, 'cut', fi);
+      check(eye !== '[]' && lighting() === eye, b.p.n + ' floor ' + fi + ' lighting');
+      clearInside(town);
+      check(lighting() === '[]', b.p.n + ' lights after exit');
+    }
+  }
   check(
     data.blds.length === 15 &&
       rooms === 55 &&

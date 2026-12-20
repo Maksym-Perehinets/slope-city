@@ -22,7 +22,7 @@ Read this before a big change. It records what the owner asked for, what was dec
 10. First-person walk mode: WASD, mouse look, Space to jump, walk inside.
 
 ## Decisions and the reasons
-- Snowy evening uses one repeating field of depth-tested points with its own seed. Conservative shelter bounds keep porches dry at the cost of a little clear air around roof edges.
+- Shorter lamp ranges keep snow cool between porches. Walking and both interior views share three room lights with shorter reach in small rooms to limit spill through walls.
 - QA compares visible GLB geometry before baking with independently listed sites so a duplicate cannot hide a missing prop. Intentional moves require a site update.
 - The Pine Knot sign joins the false front before baking so it shares the roof cutaway and casts shadows from the first frame.
 - The [Pine Knot lamp](../art/README.md) keeps its identity and flicker on the point light while its GLB joins the normal static bake for shadows.
@@ -43,6 +43,7 @@ Read this before a big change. It records what the owner asked for, what was dec
 - **Building GLBs** supply the shell and furniture transforms so visible objects, collision and plans agree after a Blender edit. Structural collision stays in the matching JSON. The old builders cover unconverted buildings only.
 - **Cutaway** hides the roof (and the upper floor for a ground-floor view). This needs per-building baking layers (`roof`, `up`).
 - **Two moods:** Frost morning (A) and Snowy evening (B). The owner likes the cozy evening look.
+- Snowy evening uses one repeating field of depth-tested points with its own seed. Conservative shelter bounds keep porches dry at the cost of a little clear air around roof edges.
 - **Doorways stay clear:** a door never opens onto a wall end or the stairs. Doorways, the front door and the stair foot and landing are kept free; furniture slides along the wall or is left out (beds are always placed). Interior doors have open leaves. Jail cells have solid side walls.
 - **Stairs and ladders:** stairs stand against a side wall without a door, with a clear foot and a landing at the top. A ladder leans into its hatch, not through the wall.
 - **TypeScript and Vite:** the five global scripts became ES modules in `src/engine`, `src/interior`, `src/towns`, `src/app`. three.js comes from npm, not the CDN. Behaviour did not change.
@@ -58,7 +59,6 @@ Lodge 6, store 3, sheriff 2, doctor 2, school 1, livery 1, saloon 3, assay 1, sm
 - The player can wade into the river.
 - Door leaves are fixed open. There are no door interactions yet.
 - Turn on `noImplicitAny` and type the remaining parameters (about 270 places, spread over every folder; `town.ts`, `props.ts` and `building.ts` have the most).
-- The "Inside the Pine Knot" cutaway shot frames the street, and the lodge "eye level" shot looks down from above. Both were like this before the TypeScript move.
 - Ideas not started: whole-town .glb export, NPCs with schedules, interaction (talk, open, pick up), sound, day and night cycle, the mine interior, the inside of the antler circle story.
 
 ## Reference
