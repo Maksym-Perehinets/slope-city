@@ -102,5 +102,12 @@ town.build = function (ctx) {
   build.call(this, ctx);
   ctx.root.updateMatrixWorld(true);
   issues = [];
+  const doorway = new Vector3(-21.75, 5.9, -26.24);
+  if (!ctx.lamps.some(({ l }) => l.position.distanceTo(doorway) < 0.1))
+    issues.push('Missing smithy firelight');
+  for (const part of ctx.root.children) {
+    if (part instanceof Mesh && part.position.distanceTo(doorway) < 0.1)
+      issues.push('Unexpected mesh floating in the smithy doorway');
+  }
   for (const [id, expected] of Object.entries(sites)) checkSites(ctx, id, expected);
 };
