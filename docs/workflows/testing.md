@@ -18,6 +18,12 @@ GLB, then Retry must fetch it again and open the town. Both mood controls
 run the route check below. Unexpected console errors, exceptions and failed
 requests fail the run. Keep manual checks for appearance and changed controls.
 
+### Pull request CI
+
+The [workflow template](qa.yml) runs the same command with read-only
+repository access for same-repository pull requests. To activate it, move
+the file to `.github/workflows/qa.yml` in a workflow-authorized commit.
+
 ### Adding placement coverage
 
 In [placements.ts](../../tests/placements.ts), add a `sites` entry keyed by
