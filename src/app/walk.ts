@@ -1,6 +1,6 @@
 import * as T from 'three';
 import * as E from '../engine';
-import { clearInside } from './buildings';
+import { clearInside, lightRooms } from './buildings';
 import { debug } from './debug';
 import { $, reduce } from './dom';
 import { town, cam, oc, state } from './state';
@@ -301,22 +301,7 @@ export function walkLights(st: TownState, W: WalkData): void {
   const key = hit ? hit.p.n + fl : '';
   if (key === WK.inB) return;
   WK.inB = key;
-  const rooms = hit
-    ? hit.rooms
-        .filter((r) => r.fi === fl)
-        .sort((a, b) => (b.x1 - b.x0) * (b.z1 - b.z0) - (a.x1 - a.x0) * (a.z1 - a.z0))
-    : [];
-  st.pool.forEach((l, i) => {
-    const r = rooms[i];
-    if (!r) {
-      l.intensity = 0;
-      return;
-    }
-    l.position.copy(
-      hit!.g.localToWorld(new T.Vector3((r.x0 + r.x1) / 2, r.y + hit!.h - 0.8, (r.z0 + r.z1) / 2)),
-    );
-    l.intensity = 0.95;
-  });
+  lightRooms(st, hit?.p, fl);
 }
 export function walkTick(dt: number): void {
   const st = town,

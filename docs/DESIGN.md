@@ -22,6 +22,7 @@ Read this before a big change. It records what the owner asked for, what was dec
 10. First-person walk mode: WASD, mouse look, Space to jump, walk inside.
 
 ## Decisions and the reasons
+- Shorter lamp ranges keep snow cool between porches. Walking and both interior views share three room lights with shorter reach in small rooms to limit spill through walls.
 - QA compares visible GLB geometry before baking with independently listed sites so a duplicate cannot hide a missing prop. Intentional moves require a site update.
 - The Pine Knot sign joins the false front before baking so it shares the roof cutaway and casts shadows from the first frame.
 - The [Pine Knot lamp](../art/README.md) keeps its identity and flicker on the point light while its GLB joins the normal static bake for shadows.

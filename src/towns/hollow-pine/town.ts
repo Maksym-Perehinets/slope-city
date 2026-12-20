@@ -105,7 +105,7 @@ function kit(ctx: TownCtx) {
             s.z + oz,
             s.lamp[3] || 0xffa040,
             s.lamp[4] || 1.4,
-            s.lamp[5] || 22,
+            s.lamp[5] || 10,
             1,
             !s.lampModel,
           );
@@ -235,7 +235,7 @@ const hollow: TownDef = {
       low: '#2a2a3a',
       fog: '#34304a',
       fn: 18,
-      ff: 190,
+      ff: 205,
       sun: '#ffb890',
       si: 0.32,
       sd: [-0.85, 0.16, 0.3],
@@ -341,7 +341,7 @@ const hollow: TownDef = {
         lit: 0.8,
         shut: 'plank:#5a3a2a',
       },
-      { lamp: [0, 1.6, 2.93, 0xffb050, 1.5, 22], lampModel: 'pine-knot-lamp' },
+      { lamp: [0, 1.6, 2.93, 0xffb050, 1.5, 11], lampModel: 'pine-knot-lamp' },
     );
     B(
       'Store and post office',
@@ -363,7 +363,7 @@ const hollow: TownDef = {
         lit: 0.7,
         shut: 'plank:#3a5a48',
       },
-      { lamp: [1.05, 0.1, 2.6, 0xffb050, 1.1, 18], lampModel: 'pine-knot-lamp' },
+      { lamp: [1.05, 0.1, 2.6, 0xffb050, 1.1, 9], lampModel: 'pine-knot-lamp' },
     );
     B(
       'Sheriff and jail',
@@ -384,7 +384,7 @@ const hollow: TownDef = {
         lit: 0.7,
         shut: 'plank:#4a3a2a',
       },
-      { lamp: [-1.05, 0.12, 2.6, 0xffa848, 1.1, 16], lampModel: 'pine-knot-lamp' },
+      { lamp: [-1.05, 0.12, 2.6, 0xffa848, 1.1, 8], lampModel: 'pine-knot-lamp' },
     );
     B(
       'Doctor and barber',
@@ -460,7 +460,7 @@ const hollow: TownDef = {
         shut: null,
       },
       {
-        lamp: [0, 1.6, 3.13, 0xffa040, 1.8, 26],
+        lamp: [0, 1.6, 3.13, 0xffa040, 1.8, 13],
         lampId: 'pine-knot-porch-lamp',
         lampModel: 'pine-knot-lamp',
       },
@@ -507,7 +507,7 @@ const hollow: TownDef = {
         },
         LOG,
       ),
-      { lamp: [0, -0.8, 1.4, 0xff6a20, 2, 16] },
+      { lamp: [0, -0.8, 1.4, 0xff6a20, 2, 8] },
     );
     B(
       'Bunkhouse',
@@ -638,7 +638,7 @@ const hollow: TownDef = {
       }),
       {
         gy: Math.round(H0(ch.x, ch.z) * 2) / 2,
-        lamp: [0, 0.12, 2.73, 0xffc070, 0.9, 14],
+        lamp: [0, 0.12, 2.73, 0xffc070, 0.9, 7],
         lampModel: 'pine-knot-lamp',
       },
     );
