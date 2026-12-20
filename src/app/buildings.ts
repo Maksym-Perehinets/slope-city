@@ -68,6 +68,27 @@ export function clearInside(st: TownState | undefined): void {
   const ib = $('insbar');
   if (ib) ib.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', 'false'));
 }
+export function lightRooms(st: TownState, p: Place | undefined, fl: number): E.Room[] {
+  const g = p?.g,
+    h = p?.o.h ?? E.HOUSE_DEFAULTS.h;
+  const rooms = (g?.userData.rooms || [])
+    .filter((r) => r.fi === fl)
+    .sort((a, b) => (b.x1 - b.x0) * (b.z1 - b.z0) - (a.x1 - a.x0) * (a.z1 - a.z0));
+  st.pool.forEach((l, i) => {
+    const r = rooms[i];
+    if (!g || !r) {
+      l.intensity = 0;
+      return;
+    }
+    l.position.copy(
+      g.localToWorld(new T.Vector3((r.x0 + r.x1) / 2, r.y + h - 0.8, (r.z0 + r.z1) / 2)),
+    );
+    // Limit overlap through partitions while keeping the centre of large halls lit.
+    l.distance = Math.min(9, 3.5 + Math.hypot(r.x1 - r.x0, r.z1 - r.z0) * 0.45);
+    l.intensity = 0.95;
+  });
+  return rooms;
+}
 export function setInside(st: TownState, p: Place, mode: string, fl?: number): boolean {
   if (WK.on) walkStop();
   clearInside(st);
@@ -85,20 +106,7 @@ export function setInside(st: TownState, p: Place, mode: string, fl?: number): b
   const g = p.g!,
     o = p.o,
     h = o.h ?? E.HOUSE_DEFAULTS.h;
-  const rooms = (g.userData.rooms || [])
-    .filter((r) => r.fi === fl)
-    .sort((a, b) => (b.x1 - b.x0) * (b.z1 - b.z0) - (a.x1 - a.x0) * (a.z1 - a.z0));
-  st.pool.forEach((l, i) => {
-    const r = rooms[i];
-    if (!r) {
-      l.intensity = 0;
-      return;
-    }
-    l.position.copy(
-      g.localToWorld(new T.Vector3((r.x0 + r.x1) / 2, r.y + h - 0.8, (r.z0 + r.z1) / 2)),
-    );
-    l.intensity = cut ? 1.1 : 0.95;
-  });
+  const rooms = lightRooms(st, p, fl);
   let P, G;
   if (cut) {
     const c = g.localToWorld(new T.Vector3(0, fl * h, 0)),
