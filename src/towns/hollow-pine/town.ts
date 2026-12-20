@@ -21,6 +21,10 @@ const hc = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * clamp(t, 0, 1));
 const K = (c, k) => c.map((v) => v * k);
 
+function fixedLantern(parent: T.Object3D, x: number, y: number, z: number, yaw = 0) {
+  E.add(parent, E.model('pine-knot-lamp'), x, y, z, 0, yaw);
+}
+
 /* shared builder helpers bound to one town */
 function kit(ctx: TownCtx) {
   const k = {
@@ -832,7 +836,7 @@ const hollow: TownDef = {
         3.35,
         -L / 2 + 0.6,
       );
-      E.lantern(g, 0, 2.7, L / 2 - 0.2);
+      fixedLantern(g, 0, 3.35 - 0.17, L / 2 - 0.6);
       const bxm = (x0 + x1) / 2,
         c = Math.cos(PI / 2),
         sn = Math.sin(PI / 2);
@@ -873,7 +877,7 @@ const hollow: TownDef = {
       E.add(g, E.pl(2.8, 3.2, 'hole:#3a2010'), 0, 1.6, -0.98);
       [-0.5, 0.5].forEach((v) => E.add(g, E.bx(0.1, 0.1, 12, 'col:#3a3a3e'), v, 0.1, 5));
       E.add(g, E.bx(1, 0.7, 1.4, 'plank:#6a4a30'), 0, 0.6, 3);
-      E.lantern(g, 1.9, 2.6, -0.4);
+      fixedLantern(g, 1.6, 2.6, -0.55 + 0.12);
       k.mark('Mine', mx, mz, 'The silver diggings above town.', 6);
     }
     /* antler circle */
@@ -939,7 +943,7 @@ const hollow: TownDef = {
         if (Math.abs(z - 13) < 3) return;
         E.add(ctx.root, E.bx(0.18, 3.4, 0.18, 'plank:#3a2a1e'), x, y + 1.7, z);
         E.add(ctx.root, E.bx(0.7, 0.1, 0.1, 'plank:#3a2a1e'), x - v * 0.3, y + 3.3, z);
-        E.lantern(ctx.root, x - v * 0.6, y + 3, z);
+        fixedLantern(ctx.root, x - v * 0.53, y + 3.25 - 0.17, z, (-v * PI) / 2);
       });
     const SB: E.TreeSpot[] = [];
     for (let z = -64; z <= 28; z += 2.2)
