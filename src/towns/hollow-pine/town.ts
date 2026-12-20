@@ -25,9 +25,24 @@ function fixedLantern(parent: T.Object3D, x: number, y: number, z: number, yaw =
   E.add(parent, E.model('pine-knot-lamp'), x, y, z, 0, yaw);
 }
 
+// Sample the same two triangles per cell as the snow mesh, including steep pad edges.
+const groundStep = 2;
+function snowHeight(H: E.HeightFn, x: number, z: number) {
+  const d = groundStep,
+    a = Math.floor(x / d) * d,
+    b = Math.floor(z / d) * d,
+    u = (x - a) / d,
+    v = (z - b) / d;
+  return u + v <= 1
+    ? H(a, b) * (1 - u - v) + H(a + d, b) * u + H(a, b + d) * v
+    : H(a + d, b + d) * (u + v - 1) + H(a + d, b) * (1 - v) + H(a, b + d) * (1 - u);
+}
+
 /* shared builder helpers bound to one town */
 function kit(ctx: TownCtx) {
+  const ground = (x: number, z: number) => snowHeight(ctx.H, x, z);
   const k = {
+    ground,
     spec: [] as Place[],
     S: (
       n: string,
@@ -120,6 +135,7 @@ function kit(ctx: TownCtx) {
       });
     },
     folk: (n: number, o: { porch?: boolean; look?: E.PersonOpts } = {}) => {
+      const standing: E.Vec2[] = [];
       const L = ctx.places.filter((s) => s.o && s.beds !== null);
       for (let i = 0; i < n; i++) {
         const s = L[Math.floor(R() * L.length)];
@@ -131,14 +147,21 @@ function kit(ctx: TownCtx) {
           z = s.z + oz;
           y = s.y;
         } else {
-          const [ox, oz] = E.rot2(
-            side,
-            s.o.d / 2 + (s.o.porch ? s.o.porch.d || 2.4 : 0) + rr(2, 6),
-            s.ry,
-          );
+          const setback = rr(2, 6);
+          // Keep the cabin visitor on the shelf above the drop.
+          const distance =
+            s.o.d / 2 +
+            (s.o.porch ? s.o.porch.d || 2.4 : 0) +
+            (s.n === 'Cabin of Swede Pete' ? 1.15 : setback);
+          const [ox, oz] = E.rot2(side, distance, s.ry);
           x = s.x + ox;
           z = s.z + oz;
-          y = ctx.H(x, z);
+          if (standing.some(([px, pz]) => Math.hypot(px - x, pz - z) < 0.85)) {
+            x += Math.sin(s.ry);
+            z += Math.cos(s.ry);
+          }
+          standing.push([x, z]);
+          y = ground(x, z) - 0.025;
         }
         E.person(
           ctx.root,
@@ -154,26 +177,28 @@ function kit(ctx: TownCtx) {
       ctx.places
         .filter((s) => s.o && names.some((q) => s.n.includes(q)))
         .forEach((s) => {
+          // The saloon's street edge drops sharply toward the porch.
+          const row =
+            s.o.d / 2 +
+            (s.o.porch ? s.o.porch.d || 2.4 : 1.5) +
+            (s.n === 'Pine Knot saloon' ? 1.9 : 3.6);
           for (let i = 0; i < n; i++) {
-            const [ox, oz] = E.rot2(
-              -s.o.w * 0.3 + i * 1.6,
-              s.o.d / 2 + (s.o.porch ? s.o.porch.d || 2.4 : 1.5) + 3.6,
-              s.ry,
-            );
+            const [ox, oz] = E.rot2(-s.o.w * 0.3 + i * 1.6, row, s.ry);
             const x = s.x + ox,
               z = s.z + oz;
-            E.horse(ctx.root, x, ctx.H(x, z), z, s.ry + PI + rr(-0.25, 0.25), {
+            const yaw = s.ry + PI + rr(-0.25, 0.25);
+            const [dx, dz] = E.rot2(0, 0.62, yaw);
+            const front = ground(x + dx, z + dz),
+              back = ground(x - dx, z - dz);
+            const horse = E.horse(ctx.root, x, (front + back) / 2 - 0.02, z, yaw, {
               saddle: R() < 0.6,
               graze: R() < 0.3,
             });
+            horse.rotation.set(Math.atan2(back - front, 1.24), yaw, 0, 'YXZ');
           }
-          const [hx, hz] = E.rot2(
-            -s.o.w * 0.3 + 0.8,
-            s.o.d / 2 + (s.o.porch ? s.o.porch.d || 2.4 : 1.5) + 2.4,
-            s.ry,
-          );
-          const g = E.grp(ctx.root, s.x + hx, ctx.H(s.x + hx, s.z + hz), s.z + hz, s.ry);
-          [-1.6, 1.6].forEach((v) => E.add(g, E.bx(0.16, 1.1, 0.16, 'plank:#3a2a1e'), v, 0.55, 0));
+          const [hx, hz] = E.rot2(-s.o.w * 0.3 + 0.8, row - 1.2, s.ry);
+          const g = E.grp(ctx.root, s.x + hx, ground(s.x + hx, s.z + hz), s.z + hz, s.ry);
+          [-1.6, 1.6].forEach((v) => E.add(g, E.bx(0.16, 1.3, 0.16, 'plank:#3a2a1e'), v, 0.45, 0));
           E.add(g, E.bx(3.5, 0.12, 0.12, 'plank:#3a2a1e'), 0, 1.05, 0);
         });
     },
@@ -701,7 +726,7 @@ const hollow: TownDef = {
     const H = ctx.H;
     E.terrain(ctx.root, {
       size: 440,
-      seg: 220,
+      seg: 440 / groundStep,
       H,
       cast: true,
       C: (x, y, z, ny) => {
@@ -935,13 +960,14 @@ const hollow: TownDef = {
         { h: 1, picket: true, m: 'plank:#d8d0c0' },
       );
     }
+    const ground = k.ground;
     /* street dressing: lamp posts, snowbanks, troughs, outhouses, woodpiles */
     for (let z = -60; z <= 26; z += 13)
       [-1, 1].forEach((v) => {
         const x = sx(z) + v * 6.2,
           y = H(x, z);
         if (Math.abs(z - 13) < 3) return;
-        E.add(ctx.root, E.bx(0.18, 3.4, 0.18, 'plank:#3a2a1e'), x, y + 1.7, z);
+        E.add(ctx.root, E.bx(0.18, 3.65, 0.18, 'plank:#3a2a1e'), x, y + 1.575, z);
         E.add(ctx.root, E.bx(0.7, 0.1, 0.1, 'plank:#3a2a1e'), x - v * 0.3, y + 3.3, z);
         fixedLantern(ctx.root, x - v * 0.53, y + 3.25 - 0.17, z, (-v * PI) / 2);
       });
@@ -954,10 +980,9 @@ const hollow: TownDef = {
             z: z + rr(-0.6, 0.6),
             s: rr(0.5, 0.9),
             sy: 0.35,
-            y: H(sx(z) + v * 5.8, z) - 0.1,
           });
       });
-    E.trees(ctx.root, 'shrub', SB, H, { c: { leaf: '#eef2fa' }, sink: 0 });
+    E.trees(ctx.root, 'shrub', SB, ground, { c: { leaf: '#eef2fa' }, sink: 0.1 });
     k.spec
       .filter((s) => s.beds && s.o.d < 13)
       .forEach((s, i) => {
@@ -974,7 +999,15 @@ const hollow: TownDef = {
           const [px, pz] = E.rot2(s.o.w / 2 - 1, -s.o.d / 2 - (uphill ? 1 : 1.15), s.ry);
           const cx = s.x + px,
             cz = s.z + pz;
-          E.add(ctx.root, E.model('outhouse'), cx, H(cx, cz), cz, 0, s.ry + (uphill ? PI / 2 : PI));
+          E.add(
+            ctx.root,
+            E.model('outhouse'),
+            cx,
+            ground(cx, cz) - 0.06,
+            cz,
+            0,
+            s.ry + (uphill ? PI / 2 : PI),
+          );
         }
       });
     {
@@ -985,21 +1018,28 @@ const hollow: TownDef = {
         [cx2, cz2] = E.rot2(0, -14, lv.ry);
       const p0 = [lv.x + ox + ax, lv.z + oz + az],
         p1 = [lv.x + ox + bx2, lv.z + oz + bz];
-      E.fence(ctx.root, H, [p0, [p0[0] + cx2, p0[1] + cz2], [p1[0] + cx2, p1[1] + cz2], p1], {
+      E.fence(ctx.root, ground, [p0, [p0[0] + cx2, p0[1] + cz2], [p1[0] + cx2, p1[1] + cz2], p1], {
         h: 1.4,
         m: 'bark:#5a4a3a',
       });
       const [tx, tz] = E.rot2(4, lv.o.d / 2 + 3, lv.ry);
-      const tg2 = E.grp(ctx.root, lv.x + tx, H(lv.x + tx, lv.z + tz), lv.z + tz, lv.ry);
+      const tg2 = E.grp(ctx.root, lv.x + tx, ground(lv.x + tx, lv.z + tz) - 0.08, lv.z + tz, lv.ry);
       E.add(tg2, E.bx(2.4, 0.6, 0.7, 'plank:#5a4430'), 0, 0.3, 0);
-      E.add(tg2, E.bx(2.2, 0.04, 0.5, 'col:#d8e4ee'), 0, 0.58, 0);
-      const [sx2, sz2] = E.rot2(-4, lv.o.d / 2 + 3.5, lv.ry),
-        sl = E.grp(ctx.root, lv.x + sx2, H(lv.x + sx2, lv.z + sz2), lv.z + sz2, lv.ry + 0.3);
+      E.add(tg2, E.bx(2.2, 0.04, 0.5, 'col:#d8e4ee'), 0, 0.59, 0);
+      const [sx2, sz2] = E.rot2(-6.8, lv.o.d / 2 + 1.8, lv.ry),
+        sl = E.grp(
+          ctx.root,
+          lv.x + sx2,
+          ground(lv.x + sx2, lv.z + sz2) - 0.09,
+          lv.z + sz2,
+          lv.ry + PI / 2,
+        );
       E.add(sl, E.bx(1.4, 0.5, 2.6, 'plank:#7a2a22'), 0, 0.7, 0);
       E.add(sl, E.bx(1.4, 0.6, 0.1, 'plank:#7a2a22'), 0, 1.1, -1.25);
       [-0.65, 0.65].forEach((v) => {
         E.add(sl, E.bx(0.08, 0.08, 3.2, 'col:#3a3a3e'), v, 0.1, 0.1);
-        E.add(sl, E.bx(0.08, 0.5, 0.08, 'col:#3a3a3e'), v, 0.35, 1.4, 0.6, 0, 0);
+        for (const end of [-1, 1])
+          E.add(sl, E.bx(0.08, 0.5, 0.08, 'col:#3a3a3e'), v, 0.29, end * 1.32, -end * 0.6, 0, 0);
       });
     }
     k.folk(12, { look: {} });

@@ -56,7 +56,16 @@ export const fence = (
         y1 = H(x1, z1),
         sl = Math.atan2(y1 - y0, len / n);
       (o.picket ? [0.35] : [0.85, 0.45]).forEach((k) =>
-        ad(p, bx(len / n + 0.1, 0.1, 0.08, m), mx, (y0 + y1) / 2 + h * k, mz, 0, ry, sl),
+        ad(
+          p,
+          bx(Math.hypot(len / n, y1 - y0) + 0.1, 0.1, 0.08, m),
+          mx,
+          (y0 + y1) / 2 + h * k,
+          mz,
+          0,
+          ry,
+          sl,
+        ),
       );
       if (o.picket)
         for (let t = 0; t < 1; t += 0.12) {
