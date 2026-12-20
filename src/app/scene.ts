@@ -1,3 +1,4 @@
+import { snowfall } from './snow';
 import * as E from '../engine';
 import * as T from 'three';
 import v from '../towns/hollow-pine/town';
@@ -81,13 +82,14 @@ export function build(): TownState {
       ctx.puffs,
     ),
   );
+  const snow = snowfall(ctx);
   E.bake(scene);
   const pool = [0, 1, 2].map(() => {
     const l = new T.PointLight(0xffc070, 0, 9, 1.2);
     scene.add(l);
     return l;
   });
-  const st: TownState = { v, scene, ctx, sky, hemi, sun, cx, cz, pool };
+  const st: TownState = { v, scene, ctx, sky, hemi, sun, cx, cz, pool, snow };
   st.C = scene.userData.C;
   return st;
 }

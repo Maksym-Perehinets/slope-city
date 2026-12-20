@@ -22,6 +22,7 @@ Read this before a big change. It records what the owner asked for, what was dec
 10. First-person walk mode: WASD, mouse look, Space to jump, walk inside.
 
 ## Decisions and the reasons
+- Snowy evening uses one repeating field of depth-tested points with its own seed. Conservative shelter bounds keep porches dry at the cost of a little clear air around roof edges.
 - QA compares visible GLB geometry before baking with independently listed sites so a duplicate cannot hide a missing prop. Intentional moves require a site update.
 - The Pine Knot sign joins the false front before baking so it shares the roof cutaway and casts shadows from the first frame.
 - The [Pine Knot lamp](../art/README.md) keeps its identity and flicker on the point light while its GLB joins the normal static bake for shadows.
@@ -58,7 +59,7 @@ Lodge 6, store 3, sheriff 2, doctor 2, school 1, livery 1, saloon 3, assay 1, sm
 - Door leaves are fixed open. There are no door interactions yet.
 - Turn on `noImplicitAny` and type the remaining parameters (about 270 places, spread over every folder; `town.ts`, `props.ts` and `building.ts` have the most).
 - The "Inside the Pine Knot" cutaway shot frames the street, and the lodge "eye level" shot looks down from above. Both were like this before the TypeScript move.
-- Ideas not started: whole-town .glb export, NPCs with schedules, interaction (talk, open, pick up), sound, day and night cycle, the mine interior, the inside of the antler circle story, snow particles.
+- Ideas not started: whole-town .glb export, NPCs with schedules, interaction (talk, open, pick up), sound, day and night cycle, the mine interior, the inside of the antler circle story.
 
 ## Reference
 The original online page (all four towns: Black Bayou, Red Gate, Hollow Pine, Sulfur Springs) stays on claude.ai as an artifact. This repo is now the main copy of Hollow Pine only.
