@@ -198,6 +198,12 @@ h2 {
   left: max(12px, env(safe-area-inset-left));
   bottom: max(12px, env(safe-area-inset-bottom));
 }
+@media (max-width: 600px) {
+  #stage:not(.fs) #cap {
+    position: static;
+  }
+}
+#stage.fs #walkx,
 #stage.nocap #cap {
   display: none;
 }
@@ -251,6 +257,10 @@ body.nofl {
   font-size: 13px;
   max-width: 62ch;
 }
+#stage.fs .hint2 {
+  top: auto;
+  bottom: 10px;
+}
 #walkx {
   position: absolute;
   left: 10px;
@@ -274,7 +284,12 @@ body.nofl {
   #hud .hint2 {
     display: none;
   }
+  #walkx {
+    top: 8px;
+  }
   #joy {
+    pointer-events: auto;
+    touch-action: none;
     display: block;
     position: absolute;
     left: 18px;
@@ -309,6 +324,18 @@ body.nofl {
     font:
       700 15px Archivo,
       sans-serif;
+  }
+}
+@media (pointer: coarse) and (max-width: 420px) {
+  #stage:not(.fs) #joy {
+    left: 8px;
+    bottom: 6px;
+    transform: scale(0.75);
+    transform-origin: bottom left;
+  }
+  #stage:not(.fs) #jumpb {
+    right: 8px;
+    bottom: 10px;
   }
 }
 #stage.walking #cap {
