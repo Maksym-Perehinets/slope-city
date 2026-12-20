@@ -37,6 +37,24 @@ function bounds(part: Object3D): Box3 {
   return box;
 }
 
+function stove(node: Object3D): Group {
+  const part = model('pine-knot-stove');
+  const flue = part.getObjectByName('Flue');
+  const middle = part.getObjectByName('Pipe_joint001');
+  const upper = part.getObjectByName('Pipe_joint002');
+  if (!(flue instanceof Mesh) || !middle || !upper) throw new Error('Missing stove pipe parts');
+
+  // The building mesh records the ceiling in building coordinates. Keep the socket fixed.
+  const height = (bounds(node).max.y - node.position.y) / node.scale.y;
+  const pipe = bounds(flue);
+  const delta = height - pipe.max.y;
+  flue.scale.y *= (height - pipe.min.y) / (pipe.max.y - pipe.min.y);
+  flue.position.y += delta / 2;
+  middle.position.y += delta / 2;
+  upper.position.y += delta;
+  return part;
+}
+
 function solid({ col, surf }: Collector, room: Room, box: Box3) {
   const {
     min: { x: x0, z: z0 },
@@ -95,7 +113,8 @@ export function authoredBuilding(interior: Interior): Group | undefined {
       throw new Error('Invalid building node in ' + id + ': ' + node.name);
     seen.add(hpId);
     const target = hpLayer === 'up' ? up : hpLayer === 'roof' ? roof : root;
-    const part = hpModel && hasModel(hpModel) ? model(hpModel) : node;
+    const part =
+      hpKind === 'stove' ? stove(node) : hpModel && hasModel(hpModel) ? model(hpModel) : node;
     if (part !== node) {
       part.position.copy(node.position);
       part.quaternion.copy(node.quaternion);
