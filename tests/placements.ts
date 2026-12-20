@@ -6,6 +6,29 @@ import type { TownCtx } from '../src/towns';
 // Approximate world centres in metres. Labels are only for diagnostics.
 type Site = [label: string, x: number, y: number, z: number];
 const sites: Record<string, Site[]> = {
+  'pine-knot-lamp': [
+    ['lodge porch', -42.26, 9.93, -49.35],
+    ['store porch', -41.17, 8.6, -34],
+    ['sheriff porch', -37.86, 8.1, -17.88],
+    ['saloon porch', -28.96, 8.63, -51.09],
+    ['chapel porch', 35.9, 8.33, 19.49],
+    ['covered bridge', 22.23, 5.28, 13],
+    ['mine', -88.71, 28.9, -59.4],
+    ['west street -60', -41.64, 9.28, -60],
+    ['east street -60', -30.3, 8.64, -60],
+    ['west street -47', -40.74, 9.58, -47],
+    ['east street -47', -29.4, 8.08, -47],
+    ['west street -34', -38.69, 8.58, -34],
+    ['east street -34', -27.35, 7.58, -34],
+    ['west street -21', -35.68, 8.08, -21],
+    ['east street -21', -24.34, 7.11, -21],
+    ['west street -8', -32.05, 7.58, -8],
+    ['east street -8', -20.71, 6.58, -8],
+    ['west street 5', -28.17, 7.08, 5],
+    ['east street 5', -16.83, 6.1, 5],
+    ['west street 18', -24.45, 6.56, 18],
+    ['east street 18', -13.11, 5.58, 18],
+  ],
   'pine-knot-woodpile': [
     ['store', -48.4, 6, -25.5],
     ['sheriff', -44.2, 5.2, -11.7],
