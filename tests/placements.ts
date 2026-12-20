@@ -1,4 +1,4 @@
-import { Box3, Mesh, Vector3, type BufferGeometry } from 'three';
+import { Box3, InstancedMesh, Matrix4, Mesh, Vector3, type BufferGeometry } from 'three';
 import { model } from '../src/engine/model';
 import town from '../src/towns/hollow-pine/town';
 import type { TownCtx } from '../src/towns';
@@ -97,10 +97,29 @@ function checkSites({ root }: TownCtx, id: string, expected: Site[]) {
   });
 }
 
+function checkBridgeApproach({ root }: TownCtx) {
+  const matrix = new Matrix4();
+  const centre = new Vector3();
+  root.traverseVisible((part) => {
+    if (!(part instanceof InstancedMesh)) return;
+    // Check rocks and stumps separately from the low snowbanks along Main Street.
+    if (!['DodecahedronGeometry', 'CylinderGeometry'].includes(part.geometry.type)) return;
+    for (let i = 0; i < part.count; i++) {
+      part.getMatrixAt(i, matrix);
+      centre.setFromMatrixPosition(matrix).applyMatrix4(part.matrixWorld);
+      if (centre.x > -19 && centre.x < 2 && Math.abs(centre.z - 13) < 2)
+        issues.push(
+          `Scenery on west bridge approach at ${centre.x.toFixed(1)}, ${centre.z.toFixed(1)}`,
+        );
+    }
+  });
+}
+
 const build = town.build;
 town.build = function (ctx) {
   build.call(this, ctx);
   ctx.root.updateMatrixWorld(true);
   issues = [];
+  checkBridgeApproach(ctx);
   for (const [id, expected] of Object.entries(sites)) checkSites(ctx, id, expected);
 };
