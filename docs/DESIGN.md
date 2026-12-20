@@ -22,7 +22,7 @@ Read this before a big change. It records what the owner asked for, what was dec
 10. First-person walk mode: WASD, mouse look, Space to jump, walk inside.
 
 ## Decisions and the reasons
-- The six outhouses share a sloped roof and fitted snow. They sit closer to the houses on level pads, with Pete’s door turned across the slope to clear the snow.
+- Shorter lamp ranges keep snow cool between porches. Walking and both interior views share three room lights with shorter reach in small rooms to limit spill through walls.
 - QA compares visible GLB geometry before baking with independently listed sites so a duplicate cannot hide a missing prop. Intentional moves require a site update.
 - The Pine Knot sign joins the false front before baking so it shares the roof cutaway and casts shadows from the first frame.
 - The [Pine Knot lamp](../art/README.md) keeps its identity and flicker on the point light while its GLB joins the normal static bake for shadows.
@@ -38,6 +38,7 @@ Read this before a big change. It records what the owner asked for, what was dec
 - **The lodge is the first big house from the north road**, so travellers see its windows first. The livery is at the south end by the bridge road.
 - **The chapel is across the river** with the graveyard. The founders wanted the dead on the far side of the water.
 - **Cabins (Olsens, Swede Pete) are up the west slope** on their own pads, near the mine path.
+- The six outhouses share a sloped roof and fitted snow. They sit closer to the houses on level pads, with Pete’s door turned across the slope to clear the snow.
 - **The mine** is up the west slope. **The antler circle** is in the pines on the east slope.
 - **Visitors** keep the saloon, store and lodge busy: miners on Saturdays, the mail sled weekly, loggers in winter, a fur buyer and a circuit judge. They have no beds in town.
 - **Building GLBs** supply the shell and furniture transforms so visible objects, collision and plans agree after a Blender edit. Structural collision stays in the matching JSON. The old builders cover unconverted buildings only.
@@ -58,7 +59,6 @@ Lodge 6, store 3, sheriff 2, doctor 2, school 1, livery 1, saloon 3, assay 1, sm
 - The player can wade into the river.
 - Door leaves are fixed open. There are no door interactions yet.
 - Turn on `noImplicitAny` and type the remaining parameters (about 270 places, spread over every folder; `town.ts`, `props.ts` and `building.ts` have the most).
-- The "Inside the Pine Knot" cutaway shot frames the street, and the lodge "eye level" shot looks down from above. Both were like this before the TypeScript move.
 - Ideas not started: whole-town .glb export, NPCs with schedules, interaction (talk, open, pick up), sound, day and night cycle, the mine interior, the inside of the antler circle story, snow particles.
 
 ## Reference
