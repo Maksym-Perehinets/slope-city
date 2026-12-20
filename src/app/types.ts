@@ -15,6 +15,7 @@ export interface InsideView {
 }
 
 export interface TownState {
+  snow: ReturnType<typeof import('./snow').snowfall>;
   v: TownDef;
   scene: T.Scene;
   ctx: TownCtx;

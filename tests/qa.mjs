@@ -72,6 +72,23 @@ try {
   await Promise.all([page.waitForResponse('**/' + asset), retry.click()]);
   await checkTown();
   console.log('Reload, failed GLB and Retry passed');
+  async function expectSnow(visible) {
+    await page.waitForFunction(async (expected) => {
+      const { town } = await import('/src/app/state.ts');
+      const snow = town.scene.getObjectByName('Snowfall');
+      return snow?.visible === expected && (!expected || snow.geometry.drawRange.count > 0);
+    }, visible);
+  }
+  await expectSnow(false);
+  await page.locator('#mood [data-v="b"]').click();
+  await expectSnow(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expectSnow(false);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expectSnow(true);
+  await page.locator('#mood [data-v="a"]').click();
+  await expectSnow(false);
+  console.log('Snowfall mood and reduced motion passed');
   for (const mood of ['b', 'a']) {
     await page.locator('#mood [data-v="' + mood + '"]').click();
     const result = await page.evaluate(async () => {

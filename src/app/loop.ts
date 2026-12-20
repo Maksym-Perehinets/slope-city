@@ -29,6 +29,7 @@ export function startLoop(): void {
       if (k === 1) state.tw = null;
     }
     if (!reduce) tick(st, now / 1000);
+    st.snow(cam.position, now / 1000, st.mood === 'b' && !st.ins);
     draw(st);
     if (fr++ % 6 === 0) markCam();
   }
