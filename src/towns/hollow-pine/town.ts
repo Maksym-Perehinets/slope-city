@@ -337,7 +337,7 @@ const hollow: TownDef = {
         lit: 0.8,
         shut: 'plank:#5a3a2a',
       },
-      { lamp: [0, 1.6, 2.7, 0xffb050, 1.5, 22], lampModel: 'pine-knot-lamp' },
+      { lamp: [0, 1.6, 2.93, 0xffb050, 1.5, 22], lampModel: 'pine-knot-lamp' },
     );
     B(
       'Store and post office',
@@ -359,7 +359,7 @@ const hollow: TownDef = {
         lit: 0.7,
         shut: 'plank:#3a5a48',
       },
-      { lamp: [2.5, 1.2, 2.6, 0xffb050, 1.1, 18], lampModel: 'pine-knot-lamp' },
+      { lamp: [1.05, 0.1, 2.6, 0xffb050, 1.1, 18], lampModel: 'pine-knot-lamp' },
     );
     B(
       'Sheriff and jail',
@@ -380,7 +380,7 @@ const hollow: TownDef = {
         lit: 0.7,
         shut: 'plank:#4a3a2a',
       },
-      { lamp: [-2.4, 1.1, 2.6, 0xffa848, 1.1, 16], lampModel: 'pine-knot-lamp' },
+      { lamp: [-1.05, 0.12, 2.6, 0xffa848, 1.1, 16], lampModel: 'pine-knot-lamp' },
     );
     B(
       'Doctor and barber',
@@ -456,7 +456,7 @@ const hollow: TownDef = {
         shut: null,
       },
       {
-        lamp: [0, 1.6, 2.8, 0xffa040, 1.8, 26],
+        lamp: [0, 1.6, 3.13, 0xffa040, 1.8, 26],
         lampId: 'pine-knot-porch-lamp',
         lampModel: 'pine-knot-lamp',
       },
@@ -634,7 +634,7 @@ const hollow: TownDef = {
       }),
       {
         gy: Math.round(H0(ch.x, ch.z) * 2) / 2,
-        lamp: [0, 1, 2.5, 0xffc070, 0.9, 14],
+        lamp: [0, 0.12, 2.73, 0xffc070, 0.9, 14],
         lampModel: 'pine-knot-lamp',
       },
     );
