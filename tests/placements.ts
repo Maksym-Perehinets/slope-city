@@ -1,0 +1,73 @@
+import { Box3, Mesh, Vector3, type BufferGeometry } from 'three';
+import { model } from '../src/engine/model';
+import town from '../src/towns/hollow-pine/town';
+import type { TownCtx } from '../src/towns';
+
+// Approximate world centres in metres. Labels are only for diagnostics.
+type Site = [label: string, x: number, y: number, z: number];
+const sites: Record<string, Site[]> = {
+  'pine-knot-woodpile': [
+    ['store', -48.4, 6, -25.5],
+    ['sheriff', -44.2, 5.2, -11.7],
+    ['doctor', -40.1, 4.8, -0.5],
+    ['school', -38.3, 4.2, 13.2],
+    ['saloon', -18.6, 5.5, -58.9],
+    ['assay', -20.1, 5, -43.8],
+    ['smithy', -16.5, 4.5, -33],
+    ['bunkhouse', -11.9, 4, -21],
+    ['Widow Carr', -5.5, 3, 14.4],
+    ['Olsens', -65.9, 11, -17.1],
+    ['Swede Pete', -80.2, 20, -43.8],
+    ['chapel', 46, 5.5, 17.1],
+  ],
+};
+
+export let issues = ['Town placement check did not run'];
+
+function checkSites({ root }: TownCtx, id: string, expected: Site[]) {
+  // Three clones share geometry with the GLB template until the static bake.
+  const parts = new Map<BufferGeometry, number>();
+  model(id).traverseVisible((part) => {
+    if (part instanceof Mesh && part.geometry.attributes.position.count > 0)
+      parts.set(part.geometry, (parts.get(part.geometry) ?? 0) + 1);
+  });
+  if (!parts.size) throw new Error(id + ' has no geometry');
+  const remaining = expected.map(() => new Map(parts));
+  root.traverseVisible((part) => {
+    if (!(part instanceof Mesh) || !parts.has(part.geometry)) return;
+    const center = new Box3()
+      .setFromBufferAttribute(part.geometry.attributes.position)
+      .applyMatrix4(part.matrixWorld)
+      .getCenter(new Vector3());
+    const index = expected.findIndex(
+      ([, x, y, z]) => Math.hypot(center.x - x, center.y - y, center.z - z) < 1,
+    );
+    if (index < 0) {
+      issues.push(
+        id +
+          ' unexpected geometry at ' +
+          center
+            .toArray()
+            .map((n) => n.toFixed(1))
+            .join(', '),
+      );
+      return;
+    }
+    const counts = remaining[index];
+    counts.set(part.geometry, counts.get(part.geometry)! - 1);
+  });
+  remaining.forEach((counts, i) => {
+    const values = [...counts.values()];
+    const site = id + ' at ' + expected[i][0];
+    if (values.some((n) => n > 0)) issues.push(site + ' missing geometry');
+    if (values.some((n) => n < 0)) issues.push(site + ' duplicate geometry');
+  });
+}
+
+const build = town.build;
+town.build = function (ctx) {
+  build.call(this, ctx);
+  ctx.root.updateMatrixWorld(true);
+  issues = [];
+  for (const [id, expected] of Object.entries(sites)) checkSites(ctx, id, expected);
+};

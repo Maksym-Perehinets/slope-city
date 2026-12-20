@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { createServer } from 'vite';
+import console from 'node:console';
+
+const server = await createServer({
+  server: { host: '127.0.0.1', port: 0, hmr: false, watch: null, forwardConsole: false },
+  plugins: [
+    {
+      name: 'observe-town',
+      transformIndexHtml() {
+        return [
+          {
+            tag: 'script',
+            attrs: { type: 'module', src: '/tests/placements.ts' },
+            injectTo: 'head-prepend',
+          },
+        ];
+      },
+    },
+  ],
+});
+let browser;
+const errors = [];
+try {
+  await server.listen();
+  browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
+  const page = await browser.newPage();
+  page.setDefaultTimeout(45000);
+  const asset = 'pine-knot-woodpile.glb';
+  let injected = false;
+  let reported = false;
+  page.on('pageerror', (error) => errors.push(error.stack));
+  page.on('console', (msg) => {
+    if (msg.type() !== 'error') return;
+    if (injected && !reported && msg.text().includes(asset)) {
+      reported = true;
+      return;
+    }
+    errors.push(msg.text() + ' ' + msg.location().url);
+  });
+  page.on('requestfailed', (req) => errors.push(req.url() + ' ' + req.failure().errorText));
+  page.on('response', (res) => {
+    if (res.status() >= 400) errors.push(res.status() + ' ' + res.url());
+  });
+  async function checkTown() {
+    await page.locator('#msg[hidden]').waitFor({ state: 'attached' });
+    const issues = await page.evaluate(async () => (await import('/tests/placements.ts')).issues);
+    assert.deepEqual(issues, []);
+    await page.waitForFunction(async () => {
+      const { view } = await import('/src/app/state.ts');
+      return view.r.info.render.frame > 0 && !view.r.getContext().isContextLost();
+    });
+  }
+  await page.goto(server.resolvedUrls.local[0]);
+  await checkTown();
+  console.log('Startup and placements passed');
+  // Vite also serves a JavaScript wrapper at the same path with ?import&url.
+  const isModel = (url) => !url.search && url.pathname.endsWith('/' + asset);
+  await page.route(
+    isModel,
+    (route) => {
+      injected = true;
+      return route.fulfill({ status: 200, body: 'invalid GLB' });
+    },
+    { times: 1 },
+  );
+  await page.reload();
+  const retry = page.locator('#msg button');
+  await retry.waitFor();
+  assert(injected && reported, 'Expected one model load error');
+  await Promise.all([page.waitForResponse('**/' + asset), retry.click()]);
+  await checkTown();
+  console.log('Reload, failed GLB and Retry passed');
+  for (const mood of ['b', 'a']) {
+    await page.locator('#mood [data-v="' + mood + '"]').click();
+    const result = await page.evaluate(async () => {
+      const { town } = await import('/src/app/state.ts');
+      const { checkWalk } = await import('/tests/walk.ts');
+      return { mood: town.mood, ...checkWalk() };
+    });
+    console.log(result);
+    assert.equal(result.mood, mood);
+    assert.deepEqual(result.issues, []);
+  }
+  assert.deepEqual(errors, []);
+} finally {
+  if (errors.length) console.error(errors);
+  await Promise.all([browser?.close(), server.close()]);
+}
