@@ -107,8 +107,9 @@ function kit(ctx: TownCtx) {
           );
           if (s.lampId) light.name = s.lampId;
           if (s.lampModel) {
-            // Keep the original world-aligned footprint with the door facing the street.
-            E.add(light, E.model(s.lampModel), 0, 0, 0, 0, -PI / 2);
+            // Keep Pine Knot's original west-facing lamp. Other doors follow their porch.
+            const yaw = o.assetId === 'pine-knot' ? -PI / 2 : s.ry;
+            E.add(light, E.model(s.lampModel), 0, 0, 0, 0, yaw);
           }
         }
         if (s.beds !== null) ctx.places.push(s);
@@ -336,7 +337,7 @@ const hollow: TownDef = {
         lit: 0.8,
         shut: 'plank:#5a3a2a',
       },
-      { lamp: [0, 1.6, 2.7, 0xffb050, 1.5, 22] },
+      { lamp: [0, 1.6, 2.93, 0xffb050, 1.5, 22], lampModel: 'pine-knot-lamp' },
     );
     B(
       'Store and post office',
@@ -358,7 +359,7 @@ const hollow: TownDef = {
         lit: 0.7,
         shut: 'plank:#3a5a48',
       },
-      { lamp: [2.5, 1.2, 2.6, 0xffb050, 1.1, 18] },
+      { lamp: [1.05, 0.1, 2.6, 0xffb050, 1.1, 18], lampModel: 'pine-knot-lamp' },
     );
     B(
       'Sheriff and jail',
@@ -379,7 +380,7 @@ const hollow: TownDef = {
         lit: 0.7,
         shut: 'plank:#4a3a2a',
       },
-      { lamp: [-2.4, 1.1, 2.6, 0xffa848, 1.1, 16] },
+      { lamp: [-1.05, 0.12, 2.6, 0xffa848, 1.1, 16], lampModel: 'pine-knot-lamp' },
     );
     B(
       'Doctor and barber',
@@ -455,7 +456,7 @@ const hollow: TownDef = {
         shut: null,
       },
       {
-        lamp: [0, 1.6, 2.8, 0xffa040, 1.8, 26],
+        lamp: [0, 1.6, 3.13, 0xffa040, 1.8, 26],
         lampId: 'pine-knot-porch-lamp',
         lampModel: 'pine-knot-lamp',
       },
@@ -631,7 +632,11 @@ const hollow: TownDef = {
         gh: 0.6,
         inside: WI['Chapel'],
       }),
-      { gy: Math.round(H0(ch.x, ch.z) * 2) / 2, lamp: [0, 1, 2.5, 0xffc070, 0.9, 14] },
+      {
+        gy: Math.round(H0(ch.x, ch.z) * 2) / 2,
+        lamp: [0, 0.12, 2.73, 0xffc070, 0.9, 14],
+        lampModel: 'pine-knot-lamp',
+      },
     );
     ctx.pads = k.pads(1);
     const SP = E.path([
