@@ -3,6 +3,40 @@
 Use the [project checks](../../AGENTS.md#verification) and [npm scripts](../../package.json).
 For first-time setup see the [README](../../README.md#start).
 
+## Automated QA
+
+After `npm ci`, run `npx playwright install --only-shell chromium` once and
+again after Playwright upgrades. On a fresh Linux runner add `--with-deps`.
+
+Run **`npm run qa`** locally. It runs the build (including TypeScript), lint,
+formatting and [browser checks](../../tests/qa.mjs). No running preview,
+browser profile or credentials are needed. Vite uses a free loopback port
+and Playwright launches isolated headless Chromium with software WebGL.
+
+The first load checks rendering and placements. Reload serves one corrupt
+GLB, then Retry must fetch it again and open the town. Both mood controls
+run the route check below. Unexpected console errors, exceptions and failed
+requests fail the run. Keep manual checks for appearance and changed controls.
+
+### Pull request CI
+
+The [workflow template](qa.yml) runs the same command with read-only
+repository access for same-repository pull requests. To activate it, move
+the file to `.github/workflows/qa.yml` in a workflow-authorized commit.
+
+### Adding placement coverage
+
+In [placements.ts](../../tests/placements.ts), add a `sites` entry keyed by
+the GLB filename without its extension. For each intended site list a short
+diagnostic label and approximate world x, y, z in metres. Take these from
+the approved layout independently of the placement loop. Review changes
+to this list alongside intentional moves.
+
+The QA page inspects visible meshes before baking. Each site must contain
+one copy of every template geometry within one metre of its centre. Extra
+meshes outside the sites also fail. This suits compact props with separate
+sites. For larger assets adjust the spatial check to fit the model.
+
 ## Every game change
 
 1. Run `npm run dev -- --host 127.0.0.1`. Open the printed URL in a fresh
