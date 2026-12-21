@@ -660,6 +660,22 @@ const hollow: TownDef = {
       },
     );
     ctx.pads = k.pads(1);
+    // Grade the snow and track together, extending past the rails for the 2 m terrain grid.
+    const mx = sx(-56) - 52,
+      mz = -58,
+      mineYaw = PI / 2 + 0.3;
+    const [dx, dz] = E.rot2(0, 1, mineYaw);
+    const my = H0(mx, mz);
+    const grade = (my - H0(mx + dx * 11, mz + dz * 11)) / 11;
+    ctx.pads.push({
+      x: mx + dx * 5,
+      z: mz + dz * 5,
+      ry: mineYaw,
+      w: 6,
+      d: 18,
+      y0: my + 4 * grade,
+      y1: my - 14 * grade,
+    });
     const SP = E.path([
       [sx(-68), -68],
       [sx(-50), -50],
@@ -872,28 +888,25 @@ const hollow: TownDef = {
         (ctx.wcol || (ctx.wcol = [])).push([bxm + ax, bz + az, bxm + ex, bz + ez, y - 1, y + 4]);
       });
       [x0, x1].forEach((x) => {
-        const gy = H(x, bz);
-        E.add(
-          ctx.root,
-          E.bx(3, y - gy + 1.2, 6, 'rubble:#7a7268'),
-          x,
-          (y + gy - 1.2) / 2 - 0.2,
-          bz,
-        );
+        const bottom = H(x, bz) - 1.4,
+          top = y - 0.15;
+        E.add(ctx.root, E.bx(3, top - bottom, 6, 'rubble:#7a7268'), x, (top + bottom) / 2, bz);
       });
     }
     /* mine adit on the west slope */
     {
-      const mx = sx(-56) - 52,
-        mz = -58,
-        my = H(mx, mz);
-      const g = E.grp(ctx.root, mx, my, mz, PI / 2 + 0.3);
+      const g = E.grp(ctx.root, mx, my, mz, mineYaw);
       E.add(g, E.bx(14, 10, 8, 'rubble:#6a6a70'), 0, 3, -5);
       [-1.6, 1.6].forEach((v) => E.add(g, E.bx(0.5, 3.6, 0.5, 'plank:#4a3828'), v, 1.8, -0.8));
       E.add(g, E.bx(4.4, 0.6, 0.6, 'plank:#4a3828'), 0, 3.7, -0.8);
       E.add(g, E.pl(2.8, 3.2, 'hole:#3a2010'), 0, 1.6, -0.98);
-      [-0.5, 0.5].forEach((v) => E.add(g, E.bx(0.1, 0.1, 12, 'col:#3a3a3e'), v, 0.1, 5));
-      E.add(g, E.bx(1, 0.7, 1.4, 'plank:#6a4a30'), 0, 0.6, 3);
+      const track = E.grp(g);
+      track.rotation.x = Math.atan(grade);
+      const run = Math.hypot(1, grade);
+      [-0.5, 0.5].forEach((v) =>
+        E.add(track, E.bx(0.1, 0.1, 12 * run, 'col:#3a3a3e'), v, 0.05, 5 * run),
+      );
+      E.add(track, E.bx(1, 0.7, 1.4, 'plank:#6a4a30'), 0, 0.45, 3 * run);
       fixedLantern(g, 1.6, 2.6, -0.55 + 0.12);
       k.mark('Mine', mx, mz, 'The silver diggings above town.', 6);
     }
@@ -1066,17 +1079,25 @@ const hollow: TownDef = {
       12,
     );
     E.trees(ctx.root, 'pine', pines, H);
+    // Move obstacles after scattering so later scenery keeps the same random sequence.
+    const clearApproach = <T extends { x: number; z: number }>(spots: T[]) => {
+      for (const spot of spots) {
+        if (spot.x > sx(13) && spot.x < rx(13) && Math.abs(spot.z - 13) < 3.5)
+          spot.z = spot.z < 13 ? 8.5 : 17.5;
+      }
+      return spots;
+    };
     E.trees(
       ctx.root,
       'stump',
-      E.scatter(30, -90, 0, -70, 40, (x, z) => !busy(x, z, 2), 0.8, 1.2),
+      clearApproach(E.scatter(30, -90, 0, -70, 40, (x, z) => !busy(x, z, 2), 0.8, 1.2)),
       H,
       { sink: 0.1 },
     );
     E.trees(
       ctx.root,
       'rock',
-      E.scatter(50, -120, 120, -120, 120, (x, z) => !busy(x, z, 2), 0.5, 2),
+      clearApproach(E.scatter(50, -120, 120, -120, 120, (x, z) => !busy(x, z, 2), 0.5, 2)),
       H,
       { c: { leaf: '#7a7a80' }, sink: 0.6 },
     );

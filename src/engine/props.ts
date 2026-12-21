@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { add as ad, bx, cyl as cy, grp, mesh as ms } from './geometry';
+import { add as ad, bx, cyl as cy, grp, mesh as ms, rot2 } from './geometry';
 import type { MatKey } from './materials';
 import { R, lerp, rr } from './random';
 
@@ -96,7 +96,13 @@ export const grave = (
     ad(g, bx(0.16, 1.5, 0.12, 'plank:#5a4a38'), 0, 0.75, 0);
     ad(g, bx(0.8, 0.14, 0.12, 'plank:#5a4a38'), 0, 1.1, 0);
   }
-  if (o.mound !== false) ad(p, bx(0.9, 0.3, 1.9, 'ground'), x, y + 0.08, z + 1.1, 0, o.ry || 0, 0);
+  if (o.mound !== false) {
+    const [dx, dz] = rot2(0, 1, g.rotation.y);
+    const end = H(x + 2 * dx, z + 2 * dz);
+    const mound = grp(p, x + dx, (y + end) / 2, z + dz, g.rotation.y);
+    const slope = (y - end) / 2;
+    ad(mound, bx(0.9, 0.4, 1.9 * Math.hypot(1, slope), 'ground'), 0, 0, 0, Math.atan(slope));
+  }
   return g;
 };
 export const wagon = (p, x, y, z, ry, cover = true) => {

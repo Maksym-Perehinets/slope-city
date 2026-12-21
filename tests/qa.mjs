@@ -47,6 +47,10 @@ try {
     await page.locator('#msg[hidden]').waitFor({ state: 'attached' });
     const issues = await page.evaluate(async () => (await import('/tests/placements.ts')).issues);
     assert.deepEqual(issues, []);
+    const bridge = await page.evaluate(async () =>
+      (await import('/tests/bridge.ts')).checkBridgeApproach(),
+    );
+    assert.deepEqual(bridge, []);
     await page.waitForFunction(async () => {
       const { view } = await import('/src/app/state.ts');
       return view.r.info.render.frame > 0 && !view.r.getContext().isContextLost();
