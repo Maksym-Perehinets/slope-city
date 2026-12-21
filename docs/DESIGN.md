@@ -22,7 +22,9 @@ Read this before a big change. It records what the owner asked for, what was dec
 10. First-person walk mode: WASD, mouse look, Space to jump, walk inside.
 
 ## Decisions and the reasons
-- The optional local service atomically replaces one boolean file keyed by the existing lamp ID. A single process owns writes and browsers poll once a second to keep the static preview independent.
+- One local service advances elapsed time without viewers. It saves every 30 seconds, on changes and at shutdown to limit disk writes. A crash can lose up to one checkpoint of clock progress. Downtime adds nothing.
+- Start at 17:00 and advance one or ten minutes per second so a fast test reaches dusk at 18:00 and dawn at 06:00 in 78 seconds. Moods remain local.
+- Keep old booleans as manual overrides. The lamp file atomically stores settings, time and the latest eight changes together so a restart cannot replay a saved transition. Older history expires.
 - A private link grants edits for one server run. The viewer removes its fragment and keeps the token in memory so refresh returns to observer mode. Remote sign-in is still open.
 - Pine Knot glass gets one extra baked material so the switch can darken it without changing other lanterns. Zero base intensity keeps flicker and mood changes in sync.
 - The mine rails and cart share a graded snow pad to keep the track grounded across the 2 m terrain grid. The grade follows the existing downhill run.

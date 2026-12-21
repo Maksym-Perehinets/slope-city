@@ -18,11 +18,22 @@
       <div class="seg" id="mood" role="group" aria-label="Mood"><span>Mood</span><button data-v="a" aria-pressed="true">A</button><button data-v="b" aria-pressed="false">B</button></div>
       <button id="walkb" class="walkb" aria-pressed="false">Walk around (WASD)</button>
     </div>
-    <div id="porchSlot"><div id="porch" hidden><div class="seg">
-      <span id="porchState">Pine Knot porch lamp</span>
-      <button id="porchSwitch" hidden></button>
-      <span id="porchStatus" role="status">Connecting…</span>
-    </div></div></div>
+    <div id="porchSlot"><div id="porch" hidden>
+      <div class="seg">
+        <span id="porchState">Pine Knot porch lamp</span>
+        <div class="seg" id="porchMode" role="group" aria-label="Lamp setting" hidden>
+          <button data-v="auto">Automatic</button><button data-v="true">On</button><button data-v="false">Off</button>
+        </div>
+      </div>
+      <div class="seg">
+        <span id="porchTime"></span>
+        <div class="seg" id="porchClock" role="group" aria-label="Town clock" hidden>
+          <button id="porchPause">Pause</button><button id="porchFast">Fast</button>
+        </div>
+        <span id="porchStatus" role="status">Connecting…</span>
+      </div>
+      <details><summary>Recent changes</summary><div id="porchHistory"></div></details>
+    </div></div>
     <p class="hint">Drag to turn. Scroll or pinch to zoom. Right-drag or two fingers to move.</p>
   </div>
   <div>

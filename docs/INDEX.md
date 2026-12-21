@@ -10,6 +10,7 @@ Use the [browser checklist](workflows/testing.md) for all game changes.
 | Camera or cutaway | [Shots](../src/app/town-view.ts), [framing](../src/app/framing.ts), [setInside](../src/app/buildings.ts) | [Baked layers](architecture/rendering.md), both floors |
 | Light, mood or pixels | [setMood](../src/app/scene.ts), [renderer](../src/engine/renderer.ts) | [Rendering](architecture/rendering.md), both moods |
 | Road, river, bridge or foundation | [Town layout](../src/towns/hollow-pine/town.ts), [heights](../src/engine/heights.ts) | [Terrain](architecture/terrain.md), bridge approaches and floor heights |
+| Shared clock and lamp | [Local service](../server/world.mjs), [clock](../server/clock.mjs), [controls](../src/app/porch.ts) | [World tests](../tests/porch.mjs), [local demo](../README.md#local-shared-lamp-and-clock) |
 | Pine Knot porch lamp | [Blender export and preview](../art/README.md), [GLB loader](../src/engine/model.ts) | [Town placement](../src/towns/hollow-pine/town.ts), both moods |
 | Trees, people or street props | [Vegetation](../src/engine/vegetation.ts), [figures](../src/engine/figures.ts), [props](../src/engine/props.ts) | [Town placement](../src/towns/hollow-pine/town.ts), paths and seed |
 | Blender building or interior | [Edit and export](../art/README.md#building-scenes), [load the layout](../src/towns/hollow-pine/buildings.ts) | [Floor plan](../src/app/floorplan.ts), [walk test](../tests/walk.ts) |
