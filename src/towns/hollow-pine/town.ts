@@ -67,17 +67,11 @@ function kit(ctx: TownCtx) {
       i: number,
       d: number,
       fl: number | string = 1,
-      show = true,
     ) => {
       const l = new T.PointLight(c, i, d, 1.3);
       l.position.set(x, y, z);
       ctx.root.add(l);
       ctx.lamps.push({ l, b: i, fl });
-      if (show) {
-        const m = E.bx(0.24, 0.34, 0.24, 'glow:#' + new T.Color(c).getHexString());
-        m.position.set(x, y, z);
-        ctx.root.add(m);
-      }
       return l;
     },
     build: () => {
@@ -106,8 +100,6 @@ function kit(ctx: TownCtx) {
             s.lamp[3] || 0xffa040,
             s.lamp[4] || 1.4,
             s.lamp[5] || 10,
-            1,
-            !s.lampModel,
           );
           if (s.lampId) light.name = s.lampId;
           if (s.lampModel) {
@@ -910,7 +902,7 @@ const hollow: TownDef = {
           E.add(g, E.cyl(0.03, 0.05, 0.6, 4, 'flat:#e8e0d0'), v * 0.55, 3.2, 0, 0, 0, v * 0.4);
         });
       }
-      k.lamp(cx, cy + 3, cz + 1, 0xbfd8ff, 1.1, 16, 'p', false);
+      k.lamp(cx, cy + 3, cz + 1, 0xbfd8ff, 1.1, 16, 'p');
       const f = E.grp(ctx.root, cx, cy, cz, 0.6);
       E.add(f, E.bx(0.5, 4.2, 0.3, 'flat:#d8d4c8'), 0, 2.1, 0);
       E.add(f, E.bx(1.8, 0.3, 0.25, 'flat:#d8d4c8'), 0, 3.6, 0);

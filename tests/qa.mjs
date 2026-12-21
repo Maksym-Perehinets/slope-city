@@ -47,6 +47,10 @@ try {
     await page.locator('#msg[hidden]').waitFor({ state: 'attached' });
     const issues = await page.evaluate(async () => (await import('/tests/placements.ts')).issues);
     assert.deepEqual(issues, []);
+    const bridge = await page.evaluate(async () =>
+      (await import('/tests/bridge.ts')).checkBridgeApproach(),
+    );
+    assert.deepEqual(bridge, []);
     await page.waitForFunction(async () => {
       const { view } = await import('/src/app/state.ts');
       return view.r.info.render.frame > 0 && !view.r.getContext().isContextLost();
@@ -100,6 +104,31 @@ try {
     assert.equal(result.mood, mood);
     assert.deepEqual(result.issues, []);
   }
+  const session = await page.context().newCDPSession(page);
+  await session.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  await page.setViewportSize({ width: 360, height: 800 });
+  const box = (id) => page.locator(id).boundingBox();
+  const canvas = await box('#cv');
+  assert((await box('#cap')).y >= canvas.y + canvas.height, 'Caption covers mobile view');
+  await page.locator('#walkb').click();
+  const stop = await box('#walkx');
+  assert(stop.y + stop.height <= (await box('#joy')).y, 'Stop overlaps joystick');
+  await page.locator('#fsb').click();
+  await page.locator('#stage.fs').waitFor();
+  assert(await page.locator('#walkx').isHidden(), 'Duplicate fullscreen stop');
+  const joy = await box('#joy');
+  const x = joy.x + joy.width / 2;
+  const y = joy.y + joy.height / 2;
+  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  await session.send('Input.dispatchTouchEvent', {
+    type: 'touchMove',
+    touchPoints: [{ x, y: y - 40 }],
+  });
+  const forward = () => page.evaluate(async () => (await import('/src/app/walk.ts')).WK.joy.y);
+  assert((await forward()) > 0, 'Fullscreen joystick did not move');
+  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  assert.equal(await forward(), 0);
+  console.log('Mobile caption and fullscreen joystick passed');
   assert.deepEqual(errors, []);
 } finally {
   if (errors.length) console.error(errors);

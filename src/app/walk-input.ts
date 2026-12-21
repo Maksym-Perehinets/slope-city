@@ -28,7 +28,8 @@ export function initWalkInput(): void {
   const cvs = view.r.domElement,
     joyP: { id: number | null; ox: number; oy: number } = { id: null, ox: 0, oy: 0 },
     lookP: { id: number | null; x: number; y: number } = { id: null, x: 0, y: 0 };
-  cvs.addEventListener('pointerdown', (e) => {
+  const joy = $<HTMLElement>('joy');
+  const startPointer = (e: PointerEvent) => {
     if (!WK.on) return;
     if (e.pointerType === 'mouse') {
       WK.drag = true;
@@ -41,7 +42,7 @@ export function initWalkInput(): void {
       return;
     }
     const r = cvs.getBoundingClientRect();
-    if (e.clientX - r.left < r.width * 0.45 && joyP.id === null) {
+    if ((e.currentTarget === joy || e.clientX - r.left < r.width * 0.45) && joyP.id === null) {
       joyP.id = e.pointerId;
       joyP.ox = e.clientX;
       joyP.oy = e.clientY;
@@ -50,7 +51,9 @@ export function initWalkInput(): void {
       lookP.x = e.clientX;
       lookP.y = e.clientY;
     }
-  });
+  };
+  cvs.addEventListener('pointerdown', startPointer);
+  joy.addEventListener('pointerdown', startPointer);
   addEventListener('pointermove', (e) => {
     if (!WK.on) return;
     if (e.pointerType === 'mouse') {
