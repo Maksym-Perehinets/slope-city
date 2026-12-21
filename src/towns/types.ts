@@ -23,6 +23,7 @@ export interface Lamp {
   l: T.PointLight;
   b: number;
   fl: number | string;
+  glass?: T.MeshBasicMaterial;
 }
 
 /** Rising sprites from one source: smoke. */

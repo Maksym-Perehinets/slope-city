@@ -22,6 +22,9 @@ Read this before a big change. It records what the owner asked for, what was dec
 10. First-person walk mode: WASD, mouse look, Space to jump, walk inside.
 
 ## Decisions and the reasons
+- The optional local service atomically replaces one boolean file keyed by the existing lamp ID. A single process owns writes and browsers poll once a second to keep the static preview independent.
+- A private link grants edits for one server run. The viewer removes its fragment and keeps the token in memory so refresh returns to observer mode. Remote sign-in is still open.
+- Pine Knot glass gets one extra baked material so the switch can darken it without changing other lanterns. Zero base intensity keeps flicker and mood changes in sync.
 - The mine rails and cart share a graded snow pad to keep the track grounded across the 2 m terrain grid. The grade follows the existing downhill run.
 - Shorter lamp ranges keep snow cool between porches. Walking and both interior views share three room lights with shorter reach in small rooms to limit spill through walls.
 - QA compares visible GLB geometry before baking with independently listed sites so a duplicate cannot hide a missing prop. Intentional moves require a site update.

@@ -15,7 +15,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "qa": "npm run build && npm run lint && npm run format:check && node tests/qa.mjs"
+    "qa": "npm run build && npm run lint && npm run format:check && node tests/qa.mjs && node tests/porch.mjs",
+    "world": "node server/start.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

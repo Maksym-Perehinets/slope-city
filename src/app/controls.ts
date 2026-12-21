@@ -83,6 +83,7 @@ export function initControls(): void {
     const set = (v: boolean) => {
       on = v;
       stage.classList.toggle('fs', v);
+      $(v ? 'fst' : 'porchSlot').append($('porch'));
       document.body.classList.toggle('nofl', v);
       b.innerHTML = v ? OUT : IN;
       b.setAttribute('aria-label', v ? 'Exit full screen' : 'Full screen');
