@@ -352,6 +352,17 @@ body.nofl {
   align-items: center;
   margin-top: 12px;
 }
+#porchSlot #porch {
+  margin-top: 8px;
+}
+#porch #porchStatus {
+  color: #ffd79a;
+}
+#fst #porch {
+  background: rgba(10, 7, 5, 0.8);
+  padding: 0 8px;
+  border-radius: 6px;
+}
 .seg {
   display: flex;
   flex-wrap: wrap;

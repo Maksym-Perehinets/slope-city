@@ -2,9 +2,10 @@
 import * as T from 'three';
 import * as E from '../../engine';
 import { R, clamp, lerp, rr, sm } from '../../engine';
-import type { Place, TownCtx, TownDef } from '../types';
+import type { Lamp, Place, TownCtx, TownDef } from '../types';
 import { authoredBuilding } from './buildings';
 import { interiors } from './interiors';
+import porch from './porch.json';
 
 export const assets = import.meta.glob<string>('./assets/*.glb', {
   eager: true,
@@ -86,8 +87,9 @@ function kit(ctx: TownCtx) {
       const l = new T.PointLight(c, i, d, 1.3);
       l.position.set(x, y, z);
       ctx.root.add(l);
-      ctx.lamps.push({ l, b: i, fl });
-      return l;
+      const lamp: Lamp = { l, b: i, fl };
+      ctx.lamps.push(lamp);
+      return lamp;
     },
     build: () => {
       k.spec.forEach((s) => {
@@ -108,7 +110,7 @@ function kit(ctx: TownCtx) {
             s.o.d / 2 + (s.o.ff ? 0.4 : 0) + (s.lamp[1] ?? 1.6),
             s.ry,
           );
-          const light = k.lamp(
+          const lamp = k.lamp(
             s.x + ox,
             fl + (s.lamp[2] ?? 2.7),
             s.z + oz,
@@ -116,11 +118,21 @@ function kit(ctx: TownCtx) {
             s.lamp[4] || 1.4,
             s.lamp[5] || 10,
           );
-          if (s.lampId) light.name = s.lampId;
+          if (s.lampId) lamp.l.name = s.lampId;
           if (s.lampModel) {
             // Keep Pine Knot's original west-facing lamp. Other doors follow their porch.
             const yaw = o.assetId === 'pine-knot' ? -PI / 2 : s.ry;
-            E.add(light, E.model(s.lampModel), 0, 0, 0, 0, yaw);
+            const model = E.model(s.lampModel);
+            // Give the switchable glass its own batch. Other lanterns share the palette.
+            if (s.lampId === porch.id) {
+              model.traverse((part) => {
+                if (part instanceof T.Mesh && part.material instanceof T.MeshBasicMaterial) {
+                  lamp.glass ??= part.material.clone();
+                  part.material = lamp.glass;
+                }
+              });
+            }
+            E.add(lamp.l, model, 0, 0, 0, 0, yaw);
           }
         }
         if (s.beds !== null) ctx.places.push(s);
@@ -478,7 +490,7 @@ const hollow: TownDef = {
       },
       {
         lamp: [0, 1.6, 3.13, 0xffa040, 1.8, 13],
-        lampId: 'pine-knot-porch-lamp',
+        lampId: porch.id,
         lampModel: 'pine-knot-lamp',
       },
     );
@@ -1182,6 +1194,17 @@ const hollow: TownDef = {
         m: 'a',
       },
     ];
+    if (import.meta.env.MODE === 'world') {
+      const saloon = ctx.places.find((place) => place.lampId === porch.id)!.g!;
+      ctx.shots.push({
+        n: 'Pine Knot porch lamp',
+        t: 'Looking up from the saloon steps.',
+        p: saloon.localToWorld(new T.Vector3(-0.78, 1.72, 9.13)).toArray(),
+        g: saloon.localToWorld(new T.Vector3(0, 2.61, 8)).toArray(),
+        abs: true,
+        m: 'b',
+      });
+    }
   },
 };
 

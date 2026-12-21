@@ -17,3 +17,23 @@ You need Node 20.19 or newer.
 - Click a number on the plan, or a building in "Inside the buildings", for Cutaway, Stand inside or Walk inside.
 
 See the [task index](docs/INDEX.md) for code and checks, and the [shared project rules](AGENTS.md) for agent guidance.
+
+## Local shared lamp
+
+Run `npm run world`. Open the printed observer URL and private owner link in
+separate windows. Both use the local viewer on 127.0.0.1 port 5360. It forwards
+lamp requests to a second, automatically assigned loopback port.
+
+Choose **Pine Knot porch lamp** under Concept shots in both windows. Use **Turn off** under
+the owner's view. Look for **Saved** and watch the other window update within
+a second or two. Change moods independently. Refresh to return as an observer.
+Reopen the private link to edit again.
+
+Close both windows, stop the command with Ctrl+C and run it again. The lamp
+stays off. Use the new owner link to switch it back on. The first run starts
+lit. The service saves one boolean in `~/.hollow-pine/pine-knot-porch-lamp.json`.
+Keep the owner link private. It grants edits until the service stops.
+
+The standalone dev server and static build still show the original town.
+`node tests/porch.mjs` runs the two-browser demo with a temporary save and
+forces a failed write to check the error message.

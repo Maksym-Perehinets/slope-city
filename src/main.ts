@@ -1,6 +1,7 @@
 import './styles/main.css';
 import { initControls } from './app/controls';
 import { $ } from './app/dom';
+import { connectPorch } from './app/porch';
 import { startLoop } from './app/loop';
 import { initViewer } from './app/state';
 import { openTown } from './app/town-view';
@@ -26,6 +27,7 @@ async function start(): Promise<void> {
   initControls();
   initWalkInput();
   startLoop();
+  if (import.meta.env.MODE === 'world') connectPorch();
 }
 
 history.scrollRestoration = 'manual';
