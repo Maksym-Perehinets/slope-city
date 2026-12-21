@@ -1,4 +1,5 @@
 import { Box3, Group, Mesh, Vector3, type BufferGeometry } from 'three';
+import { checkOverlaps } from './overlaps';
 import { fence } from '../src/engine/props';
 import { model } from '../src/engine/model';
 import town from '../src/towns/hollow-pine/town';
@@ -125,5 +126,6 @@ town.build = function (ctx) {
       issues.push('Unexpected mesh floating in the smithy doorway');
   }
   checkSlopingRails();
+  issues.push(...checkOverlaps(ctx));
   for (const [id, expected] of Object.entries(sites)) checkSites(ctx, id, expected);
 };

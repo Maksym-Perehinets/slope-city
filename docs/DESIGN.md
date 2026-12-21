@@ -22,6 +22,7 @@ Read this before a big change. It records what the owner asked for, what was dec
 10. First-person walk mode: WASD, mouse look, Space to jump, walk inside.
 
 ## Decisions and the reasons
+- [Overlap QA](workflows/testing.md#texture-and-fixture-overlaps) clips placed triangles before baking and samples visibility to catch depth conflicts without tying tests to a GPU. It can miss contacts visible only from other angles.
 - The optional local service atomically replaces one boolean file keyed by the existing lamp ID. A single process owns writes and browsers poll once a second to keep the static preview independent.
 - A private link grants edits for one server run. The viewer removes its fragment and keeps the token in memory so refresh returns to observer mode. Remote sign-in is still open.
 - Pine Knot glass gets one extra baked material so the switch can darken it without changing other lanterns. Zero base intensity keeps flicker and mood changes in sync.
@@ -59,6 +60,7 @@ Read this before a big change. It records what the owner asked for, what was dec
 Lodge 6, store 3, sheriff 2, doctor 2, school 1, livery 1, saloon 3, assay 1, smithy 2, bunkhouse 5, sawmill 0, Widow Carr 3, Olsens 4, Swede Pete 2, chapel 2.
 
 ## Known limits and open tasks
+- Fix [outstanding overlaps](workflows/testing.md#existing-contacts) in the art and prop builders, starting with the mirrors, rug borders, duplicate posts and spokes, and seven wall fixtures.
 - Furniture groups use rectangular collision footprints. Rugs and small decorations stay passable.
 - Stairs are steep (about 45 degrees).
 - The player can wade into the river.
