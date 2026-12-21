@@ -1,4 +1,5 @@
-import { Box3, Mesh, Vector3, type BufferGeometry } from 'three';
+import { Box3, Group, Mesh, Vector3, type BufferGeometry } from 'three';
+import { fence } from '../src/engine/props';
 import { model } from '../src/engine/model';
 import town from '../src/towns/hollow-pine/town';
 import type { TownCtx } from '../src/towns';
@@ -97,6 +98,20 @@ function checkSites({ root }: TownCtx, id: string, expected: Site[]) {
   });
 }
 
+function checkSlopingRails() {
+  const section = new Group();
+  fence(section, (x) => x, [
+    [0, 0],
+    [2, 0],
+  ]);
+  const bounds = section.children.map((part) => new Box3().setFromObject(part));
+  const [start, end, ...rails] = bounds;
+  for (const rail of rails) {
+    if (!rail.intersectsBox(start) || !rail.intersectsBox(end))
+      issues.push('Sloping fence rail misses a post');
+  }
+}
+
 const build = town.build;
 town.build = function (ctx) {
   build.call(this, ctx);
@@ -109,5 +124,6 @@ town.build = function (ctx) {
     if (part instanceof Mesh && part.position.distanceTo(doorway) < 0.1)
       issues.push('Unexpected mesh floating in the smithy doorway');
   }
+  checkSlopingRails();
   for (const [id, expected] of Object.entries(sites)) checkSites(ctx, id, expected);
 };
