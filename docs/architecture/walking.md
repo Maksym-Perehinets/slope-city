@@ -20,6 +20,13 @@ and a shift by permanent IDs.
   3 clock seconds. Ticks only decide how many steps run, so tick size, speed and
   viewers never change the result. Someone who stands still skips to the next
   change. After a very long gap most whole days are skipped.
+- Each record lists its errands. A `door` errand is one stop on the way to work.
+  A `lamp` errand keeps a lamp lit from dusk until the end of the shift. Someone
+  walks there, stays two clock minutes and goes on. Only a resident changes a lamp
+  in automatic mode, when they reach it. The world data has the lamp's position.
+- Lamp errands start during the shift or right at its end. Asleep or on the way to
+  bed, the lamp waits for the next shift. With no way free after closing, they try
+  for one hour and then go to bed. The lamp stays as it is.
 - [findRoute](../../src/sim/route.ts) searches a 10 cm grid with `groundAt` and
   `collide`, then keeps the corners. It closes the sides of stairs, because the
   walking rules let a player step under or onto them there. Residents also stay clear of
@@ -30,7 +37,7 @@ and a shift by permanent IDs.
   cannot reach home when a save loads starts again from the schedule.
 - `GET /api/residents` returns the clock, pose, activity and the poses of the last
   three seconds. The [page](../../src/app/live-residents.ts) replays them 1.5 s
-  late. It never decides anything.
+  late, and the lamp with them. It never decides anything.
 
 ## Trace a blocked route
 

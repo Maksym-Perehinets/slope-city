@@ -1,6 +1,6 @@
 import porch from '../towns/hollow-pine/porch.json';
 import { $, pressed } from './dom';
-import { town } from './state';
+import { state, town } from './state';
 
 type Mode = boolean | 'auto';
 type Command = Mode | 'pause' | 'resume' | 'normal' | 'fast';
@@ -9,6 +9,8 @@ interface Snapshot {
   on: boolean;
   mode: Mode;
   time: number;
+  /** Clock time of the last change. */
+  changedAt: number;
   fast: boolean;
   paused: boolean;
   history: { time: number; text: string }[];
@@ -33,7 +35,18 @@ export function connectPorch(): void {
   const buttons = document.querySelectorAll<HTMLButtonElement>('#porch button');
   $('porch').hidden = false;
 
-  let on: boolean;
+  let current: Snapshot | undefined;
+  let lit: boolean | undefined;
+  /** The barman is drawn a little late. Wait with his changes until he is seen at the lamp. */
+  function show(): void {
+    if (!current || current.on === lit) return;
+    if (lit !== undefined && current.mode === 'auto' && state.shownTime < current.changedAt) return;
+    lit = current.on;
+    lamp.b = lit ? brightness : 0;
+    lamp.l.intensity = lamp.b * (town.pl ?? 1);
+    if (lit) glass.color.copy(amber);
+    else glass.color.set(0x392c22);
+  }
   let timer: number;
   let latest = 0;
   let notice = '';
@@ -56,16 +69,11 @@ export function connectPorch(): void {
       const data: Snapshot = await response.json();
       // A slow poll may finish after the owner has pressed the switch.
       if (request !== latest) return;
-      if (data.on !== on) {
-        on = data.on;
-        lamp.b = on ? brightness : 0;
-        lamp.l.intensity = lamp.b * (town.pl ?? 1);
-        if (on) glass.color.copy(amber);
-        else glass.color.set(0x392c22);
-      }
+      current = data;
+      show();
       const mode = data.mode === 'auto' ? ' · Automatic' : ' · Manual';
       $('porchState').textContent =
-        'Pine Knot porch lamp · ' + (on ? 'On' : 'Off') + (data.owner ? '' : mode);
+        'Pine Knot porch lamp · ' + (data.on ? 'On' : 'Off') + (data.owner ? '' : mode);
       $('porchTime').textContent =
         stamp(data.time) + (data.paused ? ' · Paused' : data.fast && !data.owner ? ' · Fast' : '');
       $('porchMode').hidden = $('porchClock').hidden = !data.owner;
@@ -94,5 +102,6 @@ export function connectPorch(): void {
     const value = button.dataset.v;
     button.onclick = () => void sync(value === 'auto' ? 'auto' : value === 'true');
   });
+  town.ctx.anim.push(show);
   void sync();
 }

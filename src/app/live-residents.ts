@@ -1,8 +1,11 @@
+import { Vector3 } from 'three';
 import * as E from '../engine';
 import type { Activity, Pose, ResidentView } from '../sim/residents';
-import { setInside, showB } from './buildings';
+import { clearInside, setInside, showB } from './buildings';
 import { $, cap, reduce, showStage } from './dom';
-import { town } from './state';
+import { fly } from './scene';
+import { oc, state, town } from './state';
+import { WK, walkStop } from './walk';
 
 /* Residents of the shared world. The server moves them. The page replays their last steps. */
 
@@ -14,13 +17,26 @@ interface Snapshot {
   residents: (ResidentView & { trail: Pose[] })[];
 }
 
-const TEXT: Record<Activity, string> = {
+const LAMP = 'porch-lamp';
+const TEXT: Record<Exclude<Activity, 'toErrand' | 'atErrand'>, string> = {
   asleep: 'Asleep in bed',
   toWork: 'Walking to the bar',
   opening: 'Getting the bar ready',
   working: 'Behind the bar',
   toBed: 'Walking to bed',
 };
+/** On the way to an errand and there. */
+const ERRANDS: Record<string, [string, string]> = {
+  'front-door': ['Walking to the front door', 'Checking the front door'],
+  [LAMP]: ['Walking to the porch lamp', 'At the porch lamp'],
+};
+
+function describe({ activity, errand, waiting }: ResidentView): string {
+  if (waiting) return 'Waiting. The way is blocked';
+  if (activity === 'toErrand') return ERRANDS[errand!][0];
+  if (activity === 'atErrand') return ERRANDS[errand!][1];
+  return TEXT[activity];
+}
 
 /** Fixed looks, so drawing him takes nothing from the seeded random numbers. */
 export const BARMAN: E.PersonOpts = {
@@ -49,6 +65,8 @@ const MOST_POSES = 400;
 /** Metres walked in one full swing of both legs. */
 const STRIDE = 1.3;
 const SWING = 0.55;
+/** Angle of an arm that reaches for the lamp. */
+const REACH_UP = -2.7;
 /** Middle of a body that lies on the mattress. */
 const BED_HEIGHT = 0.74;
 const HALF_LENGTH = 0.92;
@@ -92,8 +110,20 @@ function addResident(first: ResidentView) {
 
   return {
     poses: [first] as Pose[],
-    building,
-    floor: () => floorAt(root.position.y),
+    /** Turn the camera to them: a cutaway of their floor, or the porch from the steps. */
+    find() {
+      const { group } = building.model;
+      showB(building.no);
+      if (group.worldToLocal(root.position.clone()).z < building.o.d / 2) {
+        setInside(st, building, 'cut', floorAt(root.position.y));
+        return;
+      }
+      if (WK.on) walkStop();
+      clearInside(st);
+      oc.minDistance = 2;
+      const at = (x: number, y: number, z: number) => group.localToWorld(new Vector3(x, y, z));
+      fly(at(1.2, 1.8, 12.5), at(0, 1.9, 7.5));
+    },
     show(pose: Pose, seconds: number) {
       const asleep = pose.activity === 'asleep';
       const moved = Math.hypot(pose.x - root.position.x, pose.z - root.position.z);
@@ -108,6 +138,7 @@ function addResident(first: ResidentView) {
       const angle = Math.sin(phase) * swing;
       legs.forEach((leg, i) => (leg.rotation.x = i ? -angle : angle));
       arms.forEach((arm, i) => (arm.rotation.x = i ? angle : -angle));
+      if (pose.activity === 'atErrand' && pose.errand === LAMP) arms[1].rotation.x = REACH_UP;
       const cut = st.ins?.mode === 'cut' && st.ins.p === building ? st.ins.fl : Infinity;
       root.visible = floorAt(pose.y) <= cut;
     },
@@ -118,8 +149,6 @@ export function connectResidents(): void {
   const people = new Map<string, ReturnType<typeof addResident>>();
   let latest: Snapshot | undefined;
   let received = 0;
-  /** Clock time on screen. */
-  let shown = 0;
   let frame = 0;
 
   function draw(): void {
@@ -129,10 +158,12 @@ export function connectResidents(): void {
     frame = now;
     const rate = latest.paused ? 0 : latest.fast ? 600 : 60;
     const goal = latest.time + (rate && (now - received - DELAY) * rate);
-    const next = shown + elapsed * rate;
-    shown = Math.max(shown, next + (goal - next) * Math.min(1, elapsed / CATCH_UP));
+    const next = state.shownTime + elapsed * rate;
+    const wanted = next + (goal - next) * Math.min(1, elapsed / CATCH_UP);
+    // Never run past the known steps. The lamp would change before he gets there.
+    state.shownTime = Math.min(latest.time, Math.max(state.shownTime, wanted));
     for (const person of people.values())
-      person.show(poseAt(person.poses, shown), Math.min(0.1, elapsed / 1000));
+      person.show(poseAt(person.poses, state.shownTime), Math.min(0.1, elapsed / 1000));
   }
 
   function receive(data: Snapshot): void {
@@ -142,7 +173,7 @@ export function connectResidents(): void {
       !latest ||
       now - received > LOST ||
       data.time < latest.time ||
-      data.time - shown > CLOCK_JUMP;
+      data.time - state.shownTime > CLOCK_JUMP;
     latest = data;
     received = now;
     for (const resident of data.residents) {
@@ -156,20 +187,18 @@ export function connectResidents(): void {
       if (poses.length > MOST_POSES) poses.splice(0, poses.length - MOST_POSES);
     }
     if (lost) {
-      shown = data.time;
+      state.shownTime = data.time;
       frame = now;
       draw();
     }
     const [first] = data.residents;
-    const text = first.waiting ? 'Waiting. The way is blocked' : TEXT[first.activity];
+    const text = describe(first);
     const line = first.name + ' · ' + text;
-    const state = $('residentState');
-    if (state.textContent !== line) state.textContent = line;
+    const status = $('residentState');
+    if (status.textContent !== line) status.textContent = line;
     $('resident').hidden = false;
     $('residentShow').onclick = () => {
-      const { building, floor } = people.get(first.id)!;
-      showB(building.no);
-      setInside(town, building, 'cut', floor());
+      people.get(first.id)!.find();
       cap(first.name, text + '.');
       showStage();
     };

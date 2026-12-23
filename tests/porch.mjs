@@ -3,7 +3,7 @@ import console from 'node:console';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { launchBrowser } from './browser.mjs';
+import { launchBrowser, waitUntil } from './browser.mjs';
 import { startWorld } from '../server/world.mjs';
 
 const directory = mkdtempSync(join(tmpdir(), 'hollow-pine-'));
@@ -27,21 +27,28 @@ async function check(page, on) {
     .locator('#porchState')
     .filter({ hasText: on ? 'On' : 'Off' })
     .waitFor();
-  const actual = await page.evaluate(async (id) => {
-    const { town } = await import('/src/app/state.ts');
-    const { tick } = await import('/src/app/scene.ts');
-    const lamp = town.ctx.lamps.find((entry) => entry.l.name === id);
-    tick(town, 2);
-    return [lamp.l.intensity > 0, lamp.glass.color.getHex() === 0xffa040];
-  }, id);
-  assert.deepEqual(actual, [on, on]);
+  // The barman's changes show up a moment later than the text, when he is seen at the lamp.
+  await waitUntil(
+    page,
+    async ([id, on]) => {
+      const { town } = await import('/src/app/state.ts');
+      const { tick } = await import('/src/app/scene.ts');
+      const lamp = town.ctx.lamps.find((entry) => entry.l.name === id);
+      tick(town, 2);
+      return lamp.l.intensity > 0 === on && (lamp.glass.color.getHex() === 0xffa040) === on;
+    },
+    [id, on],
+  );
 }
 
 const file = join(directory, id + '.json');
 const saved = () => JSON.parse(readFileSync(file, 'utf8'));
-// The barman writes to the same history. See barman.mjs and residents.mjs.
-const lampEvents = ({ history }) => history.filter(({ text }) => !text.includes('Barman'));
 const hour = 3600000;
+// The barman's day is in the same history. See barman.mjs, residents.mjs and errands.mjs.
+const lampEvents = ({ history }) =>
+  history
+    .filter(({ text }) => /lamp|Owner/.test(text))
+    .map(({ time, text }) => [Math.floor(time / hour), text]);
 let elapsed = 0;
 let tick;
 const start = () =>
@@ -121,26 +128,28 @@ try {
   await check(editor, true);
 
   const automatic = await press(editor, 'Automatic');
-  assert.equal(automatic.on, false);
+  // The barman has to walk there first.
+  assert.equal(automatic.on, true);
   assert.deepEqual(await press(editor, 'Automatic'), automatic);
   const paused = await press(editor, 'Pause');
   pass(3600);
   assert.deepEqual(await press(editor, 'Automatic'), paused);
   await press(editor, 'Fast');
   const evening = await press(editor, 'Resume');
-  await check(reopened, false);
+  await check(reopened, true);
   await editor.close();
   await reopened.close();
 
   // No requests or open pages. Inspect disk before reconnecting.
   pass(6);
-  const dusk = { time: 18 * hour, text: 'Dusk · Lamp on' };
-  const dawn = { time: 30 * hour, text: 'Dawn · Lamp off' };
-  assert.deepEqual(saved().history[0], dusk);
+  const daylight = [17, 'Daylight · Barman put out the lamp'];
+  const dusk = (day) => [18 + 24 * day, 'Dusk · Barman lit the lamp'];
+  const closing = (day) => [25 + 24 * day, 'Closing · Barman put out the lamp'];
+  assert.deepEqual(lampEvents(saved())[0], daylight);
   pass(72);
   const morning = saved();
   assert.equal(morning.time - evening.time, 13 * hour);
-  assert.deepEqual(lampEvents(morning), [dawn, dusk, ...evening.history]);
+  assert.deepEqual(lampEvents(morning), [closing(0), dusk(0), daylight, ...lampEvents(evening)]);
   await world.close();
   elapsed += 24 * hour;
   world = await start();
@@ -151,11 +160,11 @@ try {
   await viewer.locator('#porch summary').click();
   assert.match(
     await viewer.locator('#porchHistory').innerText(),
-    /06:00 · Dawn · Lamp off\n[^]*18:00 · Dusk · Lamp on/,
+    /01:20 · Closing · Barman put out the lamp\n[^]*18:20 · Dusk · Barman lit the lamp/,
   );
   const town = { ...morning };
   delete town.residents;
-  assert.deepEqual(await read(), { ...town, on: false, owner: false });
+  assert.deepEqual(await read(), { ...town, owner: false });
 
   // Two actual viewers, the same 78 seconds, and a delayed tick across two boundaries.
   pass(78);
@@ -167,20 +176,22 @@ try {
   rmSync(obstacle, { recursive: true });
   assert.equal(saved().time, morning.time + 13 * hour);
   pass(0); // Retry both transitions after a failed automatic save.
-  assert.deepEqual(lampEvents(await read()).slice(0, 3), [
-    { ...dusk, time: 66 * hour },
-    { ...dawn, time: 54 * hour },
-    { ...dusk, time: 42 * hour },
-  ]);
+  assert.deepEqual(lampEvents(await read()).slice(0, 3), [dusk(2), closing(1), dusk(1)]);
   const manual = await press(host, 'On');
   pass(72);
   assert.equal((await read()).on, true);
   assert.deepEqual(lampEvents(await read()), lampEvents(manual));
-  assert.equal((await press(host, 'Automatic')).on, false);
-  await press(host, 'Off');
-  pass(72);
-  assert.equal((await read()).on, false);
+  // He sleeps now, so nothing happens before his next shift.
   assert.equal((await press(host, 'Automatic')).on, true);
+  pass(30);
+  assert.equal((await read()).on, true);
+  await press(host, 'Off');
+  pass(42);
+  assert.equal((await read()).on, false);
+  assert.equal((await press(host, 'Automatic')).on, false);
+  pass(3);
+  await check(viewer, true);
+  assert.equal((await read()).history[0].text, 'After dark · Barman lit the lamp');
   const normal = await press(host, 'Fast');
   pass(60);
   assert.equal((await read()).time - normal.time, hour);

@@ -62,6 +62,12 @@ Read this before a big change. It records what the owner asked for, what was dec
 - Routes come from a grid search over the real collision data, so moved furniture needs no hand-made paths. A search takes about 0.2 s and is remembered for the current walls.
 - The page replays the server's last steps 1.5 s late instead of predicting. That stays correct when residents make their own choices. The cost is a small delay after Pause and Fast.
 - The barman works 14:00 to 01:00, so a new world at 17:00 opens with him behind the bar. He stands near the end of the bottle shelf because the gap in front of it is 2 cm too narrow for a body.
+- Automatic lamps have no timer. The barman lights the porch lamp after dusk and puts it out after closing, so the light always has a cause. If he cannot get there, it stays as it is.
+- He never gets up for the lamp. If the owner picks Automatic while he sleeps or walks to bed, it waits for his next shift. After closing he tries a blocked way for one hour, then goes to bed.
+- One full day brings the lamp to the same state every morning, so long gaps can still skip whole days.
+- He gets up at 13:15 because the way to the front door and the bar takes 39 minutes. The open kitchen door closes the aisle behind the bar, so he goes around through the storeroom.
+- The world data includes the position of named lamps, so moving the lamp also moves the spot where he stands. The cost is a re-export.
+- The page changes an automatic lamp when he is seen there, a moment after the status text. Owner switches show at once.
 - **Cutaway** hides the roof (and the upper floor for a ground-floor view). This needs per-building baking layers (`roof`, `up`).
 - **Two moods:** Frost morning (A) and Snowy evening (B). The owner likes the cozy evening look.
 - Snowy evening uses one repeating field of depth-tested points with its own seed. Conservative shelter bounds keep porches dry at the cost of a little clear air around roof edges.
@@ -82,7 +88,7 @@ Lodge 6, store 3, sheriff 2, doctor 2, school 1, livery 1, saloon 3, assay 1, sm
 - Stairs are steep (about 45 degrees).
 - The player can wade into the river.
 - Door leaves are fixed open. There are no door interactions yet.
-- The barman and the player walk through each other. He has no needs and leaves the lamp alone. The camera does not follow him.
+- The barman and the player walk through each other. He has no needs. In the cutaway the front wall hides him at the front door. The camera does not follow him.
 - Ideas not started: whole-town .glb export, residents besides the barman, interaction (talk, open, pick up), sound, day and night cycle, the mine interior, the inside of the antler circle story.
 
 ## Reference

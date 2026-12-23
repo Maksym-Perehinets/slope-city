@@ -1,18 +1,19 @@
+import porch from '../src/towns/hollow-pine/porch.json' with { type: 'json' };
+
 const hour = 60 * 60 * 1000;
-const dawn = 6 * hour;
-const dusk = 18 * hour;
-const halfDay = 12 * hour;
-/** About four days with two lamp changes and four resident events each. */
+/** About four days with two lamp changes and four other resident events each. */
 export const historyLimit = 24;
 
-export function loadClock(saved) {
-  if (typeof saved === 'boolean') {
-    return { time: 17 * hour, mode: saved, paused: false, fast: false, history: [] };
-  }
+/** The saved world. Fills in what saves from before the residents or their errands do not have. */
+export function loadClock(saved, residents) {
+  if (typeof saved === 'boolean')
+    saved = { time: 17 * hour, mode: saved, paused: false, fast: false, history: [] };
+  const isTime = (value) => Number.isSafeInteger(value) && value >= 0;
   if (
-    !Number.isSafeInteger(saved?.time) ||
-    saved.time < 0 ||
+    !isTime(saved?.time) ||
     ![true, false, 'auto'].includes(saved.mode) ||
+    !['boolean', 'undefined'].includes(typeof saved.on) ||
+    (saved.changedAt !== undefined && !isTime(saved.changedAt)) ||
     typeof saved.paused !== 'boolean' ||
     typeof saved.fast !== 'boolean' ||
     !Array.isArray(saved.history) ||
@@ -22,12 +23,9 @@ export function loadClock(saved) {
     )
   )
     throw new Error('Invalid lamp save');
-  return saved;
-}
-
-export function lampOn({ mode, time }) {
-  const local = time % (24 * hour);
-  return mode === 'auto' ? local < dawn || local >= dusk : mode;
+  const { time, mode, changedAt = time } = saved;
+  const on = mode === 'auto' ? (saved.on ?? residents.lit(porch.id, time)) : mode;
+  return { ...saved, on, changedAt, residents: residents.load(saved.residents, time) };
 }
 
 function record(clock, time, text) {
@@ -45,20 +43,17 @@ export function advance(current, elapsed, command, residents, onPose) {
   const events = [];
   if (!clock.paused) clock.time += elapsed * (clock.fast ? 600 : 60);
 
-  // A delayed tick can cross both boundaries. Apply owner edits after those events.
-  if (clock.mode === 'auto') {
-    const next = dawn + (Math.floor((current.time - dawn) / halfDay) + 1) * halfDay;
-    for (let time = next; time <= clock.time; time += halfDay) {
-      events.push({
-        time,
-        text: time % (24 * hour) === dusk ? 'Dusk · Lamp on' : 'Dawn · Lamp off',
-      });
-    }
-  }
-  clock.residents = residents.advance(current.residents, current.time, clock.time, {
-    event: (event) => events.push(event),
-    pose: onPose,
-  });
+  // A delayed tick can hold several events. Apply owner edits after those.
+  const lamp = { on: current.on, auto: current.mode === 'auto', changedAt: current.changedAt };
+  clock.residents = residents.advance(
+    current.residents,
+    current.time,
+    clock.time,
+    { [porch.id]: lamp },
+    { event: (event) => events.push(event), pose: onPose },
+  );
+  clock.on = lamp.on;
+  clock.changedAt = lamp.changedAt;
   events.sort((a, b) => a.time - b.time).forEach(({ time, text }) => record(clock, time, text));
 
   if (command === undefined) return clock;
@@ -72,8 +67,12 @@ export function advance(current, elapsed, command, residents, onPose) {
       record(clock, clock.time, clock.fast ? 'Owner · Fast clock' : 'Owner · Normal clock');
   } else if (command !== current.mode) {
     clock.mode = command;
+    if (command !== 'auto' && command !== clock.on) {
+      clock.on = command;
+      clock.changedAt = clock.time;
+    }
     const mode = command === 'auto' ? 'Automatic' : 'Manual';
-    record(clock, clock.time, 'Owner · ' + mode + ' · Lamp ' + (lampOn(clock) ? 'on' : 'off'));
+    record(clock, clock.time, 'Owner · ' + mode + ' · Lamp ' + (clock.on ? 'on' : 'off'));
   }
   return clock;
 }

@@ -7,7 +7,7 @@ import { performance } from 'node:perf_hooks';
 import { clearInterval, setInterval } from 'node:timers';
 import { createServer as createViewer } from 'vite';
 import porch from '../src/towns/hollow-pine/porch.json' with { type: 'json' };
-import { advance, commands, lampOn, loadClock } from './clock.mjs';
+import { advance, commands, loadClock } from './clock.mjs';
 import { loadResidents } from './town.mjs';
 
 const host = '127.0.0.1';
@@ -34,8 +34,7 @@ export async function startWorld(
     if (error.code !== 'ENOENT') throw error;
   }
   const residents = await loadResidents();
-  let clock = loadClock(saved);
-  clock = { ...clock, residents: residents.load(clock.residents, clock.time) };
+  let clock = loadClock(saved, residents);
   let trail = [];
   let last = now();
   let checkpoint = last;
@@ -63,8 +62,8 @@ export async function startWorld(
   }
 
   function lampView(owner) {
-    const { time, mode, paused, fast, history } = clock;
-    return { time, mode, paused, fast, history, on: lampOn(clock), owner };
+    const { time, mode, on, changedAt, paused, fast, history } = clock;
+    return { time, mode, on, changedAt, paused, fast, history, owner };
   }
 
   function residentsView() {
