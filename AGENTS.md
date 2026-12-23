@@ -13,8 +13,13 @@ low-poly silhouettes, pixel textures and deterministic world generation.
 - Before substantial changes, read [design notes](docs/DESIGN.md). Record
   each major decision there in one line with the reason and any key trade-off.
   Put unresolved questions under open tasks. Skip routine edits.
-- For assigning or transferring work, use the [effort guide and templates](docs/workflows/tasks.md).
-  Keep unrelated ideas out of the current task.
+- For coordinated work, follow the [task workflow](docs/workflows/tasks.md).
+  One manager assigns and reviews. Reserve up to two implementation slots
+  with `npm run task -- start` before dispatch. One writer per path and one
+  watcher per PR. Use completion events instead of polling. Finish with a
+  short report. Solo tasks need no manager or extra threads.
+- Default to Medium effort, Low for routine work and High for complex
+  geometry or architecture. Follow explicit user choices.
 
 ## Working style
 
@@ -31,10 +36,12 @@ low-poly silhouettes, pixel textures and deterministic world generation.
 - Run `npm run typecheck` for TypeScript edits and `npm run build` for
   integration changes. Before committing, run typecheck, `npm run lint`
   and `npm run format:check`.
-- For game changes, follow the [browser checks](docs/workflows/testing.md).
-  Use Playwright MCP with the dedicated AI Chrome profile (`Profile 2`) in
-  a fresh tab. Keep work tabs, sign-in and saved data untouched. Report an
-  unavailable profile. Bind servers to loopback and stop any you start.
+- For game changes, use [isolated QA](docs/workflows/testing.md) first.
+  `npm run qa` includes the checks above. Reserve Playwright MCP and a fresh
+  `Profile 2` tab for interactive review. Keep work tabs, sign-in and saved
+  data untouched. Bind servers to loopback and stop any you start.
+- Before GitHub access use `npm run verify:origin` and the
+  [identity checks](docs/workflows/tasks.md#github-and-pr-ownership).
 - Preserve 560 × 315 rendering, dithering, nearest filtering and 16 pixels
   per metre. Check foundations against terrain and water. Keep building
   names, interior data and bed totals in sync.

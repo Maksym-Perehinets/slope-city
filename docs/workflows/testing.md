@@ -5,19 +5,24 @@ For first-time setup see the [README](../../README.md#start).
 
 ## Automated QA
 
-After `npm ci`, run `npx playwright install --only-shell chromium` once and
-again after Playwright upgrades. On a fresh Linux runner add `--with-deps`.
+On a fresh worktree run `npm run qa:setup` once. It runs `npm ci` and installs
+the Chromium headless shell. Reuse an up-to-date install. After a Playwright
+upgrade run `npx playwright install --only-shell chromium`. On a fresh Linux
+runner add `--with-deps`.
 
 Run **`npm run qa`** locally. It runs the build (including TypeScript), lint,
-formatting and both browser scripts, [QA](../../tests/qa.mjs) and
+formatting, [workflow tests](../../tests/workflow.mjs) and both browser scripts, [QA](../../tests/qa.mjs) and
 [porch](../../tests/porch.mjs). No running preview,
 browser profile or credentials are needed. Vite uses a free loopback port
-and Playwright launches isolated headless Chromium with software WebGL.
+and Playwright launches isolated headless Chromium. Local macOS runs prefer
+the GPU with SwiftShader available as a fallback. CI keeps software WebGL.
 
 The first load checks rendering and placements. Reload serves one corrupt
 GLB, then Retry must fetch it again and open the town. Both mood controls
 run the route check below. Unexpected console errors, exceptions and failed
 requests fail the run. Keep manual checks for appearance and changed controls.
+Use the verified site totals and final JSON summary in the task report.
+Skipped steps need verification. Fix the first failure before running again.
 
 ### Pull request CI
 
@@ -107,12 +112,16 @@ Routine QA needs no Git history or test asset downloads.
 
 ## Every game change
 
-1. Run `npm run dev -- --host 127.0.0.1`. Open the printed URL in a fresh
-   WebGL-capable tab using the dedicated profile. Check the console, confirm
-   the town renders and exercise the changed behavior.
-2. Run the relevant checks below. A successful build alone cannot verify
-   the scene. Keep screenshots outside the repo unless requested.
-3. Close the test tab and stop your temporary server after testing.
+1. Run `npm run qa` once on the final change. For visual work use
+   `npm run qa:visual` during iteration. It runs the town checks and prints
+   a temporary folder with matching morning and evening views. Inspect them.
+2. Exercise the changed behavior and the relevant checks below. Use isolated
+   Playwright for repeatable checks. For interactive review start
+   `npm run dev -- --host 127.0.0.1`. Use a fresh Playwright MCP tab only in
+   the verified AI Chrome profile (`Profile 2`). Confirm its URL before input.
+3. If the profile is unavailable, report it once to the manager. Share that
+   result across the batch and continue in isolated Chromium. Record any
+   remaining gaps. Close your tab and stop temporary servers after testing.
 
 | Change | Check |
 |---|---|
