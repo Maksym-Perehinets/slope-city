@@ -15,7 +15,7 @@ is 20 m/s².
   Stacked goods share a footprint. Check `g.userData.col` for barriers,
   `surf` for walkable rectangles and `stair` for the climb.
   See [tuple definitions](../../src/interior/collision.ts).
-- [Town geometry](../../src/towns/hollow-pine/town.ts) supplies world barriers
+- The [covered bridge](../../src/towns/hollow-pine/landmarks.ts) supplies world barriers
   in `ctx.wcol` and surfaces in `ctx.wsurf`. Bridge rails and deck need both.
 - `walkData` transforms local barriers and caches the result in `st.walk`.
   Reload after edits. Check the [local axes](terrain.md#coordinates) if the

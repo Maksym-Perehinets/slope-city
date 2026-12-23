@@ -40,7 +40,7 @@ npm run dev -- --host 127.0.0.1
 The script checks the bounds, writes the [GLB](../src/towns/hollow-pine/assets/pine-knot-lamp.glb)
 and renders four PNGs. Omit `-- /tmp/pine-knot-review` for export alone.
 Commit the source and GLB together. Keep `pine-knot-porch-lamp` on the existing
-[point light](../src/towns/hollow-pine/town.ts) across replacements.
+[point light](../src/towns/hollow-pine/placements.ts) across replacements.
 
 In the printed Vite URL, walk to the saloon or use the following console
 snippet on a fresh page. Switch between Frost morning and Snowy evening.

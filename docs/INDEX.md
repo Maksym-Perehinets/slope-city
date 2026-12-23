@@ -9,14 +9,15 @@ Use the [browser checklist](workflows/testing.md) for all game changes.
 | UI, fullscreen or input | [Markup](../index.html), [CSS](../src/styles/main.css), [controls](../src/app/controls.ts) | [Walk input](../src/app/walk-input.ts), keyboard and touch |
 | Camera or cutaway | [Shots](../src/app/town-view.ts), [framing](../src/app/framing.ts), [setInside](../src/app/buildings.ts) | [Baked layers](architecture/rendering.md), both floors |
 | Light, mood or pixels | [setMood](../src/app/scene.ts), [renderer](../src/engine/renderer.ts) | [Rendering](architecture/rendering.md), both moods |
-| Road, river, bridge or foundation | [Town layout](../src/towns/hollow-pine/town.ts), [heights](../src/engine/heights.ts) | [Terrain](architecture/terrain.md), bridge approaches and floor heights |
+| Road, river, bridge or foundation | [Valley layout](../src/towns/hollow-pine/terrain.ts), [covered bridge](../src/towns/hollow-pine/landmarks.ts), [heights](../src/engine/heights.ts) | [Terrain](architecture/terrain.md), bridge approaches and floor heights |
 | Shared clock and lamp | [Local service](../server/world.mjs), [clock](../server/clock.mjs), [controls](../src/app/porch.ts) | [World tests](../tests/porch.mjs), [local demo](../README.md#local-shared-lamp-and-clock) |
-| Pine Knot porch lamp | [Blender export and preview](../art/README.md), [GLB loader](../src/engine/model.ts) | [Town placement](../src/towns/hollow-pine/town.ts), both moods |
-| Trees, people or street props | [Vegetation](../src/engine/vegetation.ts), [figures](../src/engine/figures.ts), [props](../src/engine/props.ts) | [Town placement](../src/towns/hollow-pine/town.ts), paths and seed |
+| Pine Knot porch lamp | [Blender export and preview](../art/README.md), [GLB loader](../src/engine/model.ts) | [Door lamps](../src/towns/hollow-pine/placements.ts), both moods |
+| Trees, people or street props | [Vegetation](../src/engine/vegetation.ts), [figures](../src/engine/figures.ts), [props](../src/engine/props.ts) | [Town scenery](../src/towns/hollow-pine/scenery.ts), paths and seed |
+| Water wheel, mine, antler circle or graveyard | [Landmarks](../src/towns/hollow-pine/landmarks.ts) | [Valley layout](../src/towns/hollow-pine/terrain.ts), [collision](architecture/walking.md) |
 | Blender building or interior | [Edit and export](../art/README.md#building-scenes), [load the layout](../src/towns/hollow-pine/buildings.ts) | [Floor plan](../src/app/floorplan.ts), [walk test](../tests/walk.ts) |
-| Building, door or stairs | [Blender scenes](../art/README.md#building-scenes), [structural layouts](../src/towns/hollow-pine/assets), [placement](../src/engine/building.ts) | [Interiors](architecture/interiors.md), [walking](architecture/walking.md) |
+| Building, door or stairs | [Blender scenes](../art/README.md#building-scenes), [structural layouts](../src/towns/hollow-pine/assets), [placement](../src/towns/hollow-pine/placements.ts) | [Interiors](architecture/interiors.md), [walking](architecture/walking.md) |
 | Furniture or room text | [Chair example](architecture/interiors.md#changing-a-chair), [fixture bounds](../src/towns/hollow-pine/buildings.ts), [room descriptions](../src/towns/hollow-pine/interiors.ts) | [Floor plan](../src/app/floorplan.ts), [collision](../src/interior/collision.ts), [walk test](../tests/walk.ts) |
-| Residents, beds or visitors | [Interior data](../src/towns/hollow-pine/interiors.ts), [residents](../src/app/residents.ts) | [Building specs](../src/towns/hollow-pine/town.ts), [room data](architecture/interiors.md) |
+| Residents, beds or visitors | [Interior data](../src/towns/hollow-pine/interiors.ts), [residents](../src/app/residents.ts) | [Building specs](../src/towns/hollow-pine/placements.ts), [room data](architecture/interiors.md) |
 | Movement or collision | [walkTick](../src/app/walk.ts), [collision data](../src/interior/collision.ts) | [Walking](architecture/walking.md), [walk test](../tests/walk.ts) |
 | Town map | [Plan](../src/app/plan.ts), [relief](../src/engine/relief.ts) | Building numbers, orientation and camera marker |
 

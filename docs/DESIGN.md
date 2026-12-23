@@ -52,6 +52,7 @@ Read this before a big change. It records what the owner asked for, what was dec
 - **Visitors** keep the saloon, store and lodge busy: miners on Saturdays, the mail sled weekly, loggers in winter, a fur buyer and a circuit judge. They have no beds in town.
 - All 15 buildings require a [GLB and matching layout](architecture/interiors.md) so missing art cannot silently change collision or floor plans. Replay the recorded draws and texture order to preserve the landscape and palette.
 - [Static meshes](../src/engine/bake.ts) batch by material, layer and attribute layout. Keep unmergeable parts in their layer to preserve visibility at the cost of more draw calls.
+- The [town](../src/towns/hollow-pine/town.ts) calls its terrain, placement, landmark and scenery modules in a fixed order so each part is easy to change. Reordering the calls shifts the random sequence and textures.
 - Use TypeScript strict mode including `noImplicitAny` to catch missing parameter types across town code and tests.
 - **Cutaway** hides the roof (and the upper floor for a ground-floor view). This needs per-building baking layers (`roof`, `up`).
 - **Two moods:** Frost morning (A) and Snowy evening (B). The owner likes the cozy evening look.

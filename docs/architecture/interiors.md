@@ -2,7 +2,7 @@
 
 ## Keep the data in sync
 
-The name in [town.ts](../../src/towns/hollow-pine/town.ts) selects
+The name in [placements.ts](../../src/towns/hollow-pine/placements.ts) selects
 `interiors.buildings[name]` in [interiors.ts](../../src/towns/hollow-pine/interiors.ts).
 Its `building` ID must match both the GLB and the JSON in
 [town assets](../../src/towns/hollow-pine/assets). A missing pair or incomplete

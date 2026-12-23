@@ -16,9 +16,10 @@ at milestones. Start a new thread only on request.
    the first is underway. Queue work when both slots are taken.
 2. Use separate worktrees and one writer per file or directory. If this
    workflow exists only on local `main`, start from that local commit.
-   Keep each asset in its own PR. Serialize integration edits to `town.ts`,
-   `tests/placements.ts` and `docs/DESIGN.md`. A worker without ownership
-   hands off the required changes and counts to the integration owner.
+   Keep each asset in its own PR. Serialize integration edits to
+   `src/towns/hollow-pine/*.ts`, `tests/placements.ts` and `docs/DESIGN.md`.
+   A worker without ownership hands off the required changes and counts to
+   the integration owner.
    Verify all intended sites before calling an asset integrated.
 3. Use T3 completion events. Read only missing evidence or a reported blocker.
    After a quota reset check active work before dispatching more. Keep
