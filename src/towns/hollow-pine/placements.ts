@@ -1,7 +1,7 @@
 /* Where the 15 buildings stand, their pads and door lamps. Rooms live in interiors.ts. */
 import * as T from 'three';
 import * as E from '../../engine';
-import type { Place, TownCtx } from '../types';
+import type { BuildingPlace, BuildingPlan, DoorLamp, TownCtx } from '../types';
 import { authoredBuilding } from './buildings';
 import { interiors } from './interiors';
 import { addLamp, toWorld } from './kit';
@@ -21,10 +21,10 @@ function planBuilding(
   name: string,
   beds: number,
   who: string,
-  site: Pick<Place, 'x' | 'z' | 'ry'>,
+  site: Pick<BuildingPlan, 'x' | 'z' | 'ry'>,
   house: E.HouseOpts,
-  extra: Partial<Place>,
-): Place {
+  extra: Partial<BuildingPlan>,
+): BuildingPlan {
   return { n: name, beds, who, ...site, o: { curt: 'flat:#8a3a30', ...house }, ...extra };
 }
 
@@ -36,8 +36,8 @@ function streetBuilding(
   side: Side,
   z: number,
   house: E.HouseOpts,
-  extra: Partial<Place> = {},
-): Place {
+  extra: Partial<BuildingPlan> = {},
+): BuildingPlan {
   const bend = streetBend(z),
     length = Math.hypot(1, bend),
     normalX = 1 / length,
@@ -69,7 +69,7 @@ function slopeCabin(
   z: number,
   ry: number,
   size: { w: number; d: number },
-): Place {
+): BuildingPlan {
   return planBuilding(
     name,
     beds,
@@ -80,7 +80,7 @@ function slopeCabin(
   );
 }
 
-function chapel(): Place {
+function chapel(): BuildingPlan {
   const x = riverCenterX(bridgeZ) + 30,
     z = 21;
   return planBuilding(
@@ -98,7 +98,7 @@ function chapel(): Place {
 }
 
 /** Every building in build order, which fixes the random sequence and the plan numbers. */
-export function planBuildings(): Place[] {
+export function planBuildings(): BuildingPlan[] {
   return [
     /* west row: uphill side, faces east */
     streetBuilding(
@@ -223,7 +223,7 @@ export function planBuildings(): Place[] {
 }
 
 /** Level pads under the buildings and porches, with a 2 m margin. */
-export function buildingPads(buildings: Place[]): E.Pad[] {
+export function buildingPads(buildings: BuildingPlan[]): E.Pad[] {
   return buildings
     .filter((building) => building.gy !== undefined && building.pad !== false)
     .map((building) => {
@@ -243,28 +243,25 @@ export function buildingPads(buildings: Place[]): E.Pad[] {
 }
 
 /* ---------- models ---------- */
-export function placeBuildings(ctx: TownCtx, buildings: Place[]) {
-  for (const building of buildings) {
-    const floorY = building.floor ?? (building.gy ?? 0) + (building.o.gh ?? E.HOUSE_DEFAULTS.gh);
-    const interior = interiors.buildings[building.n];
+export function placeBuildings(ctx: TownCtx, plans: BuildingPlan[]): BuildingPlace[] {
+  return plans.map((plan, i) => {
+    const y = plan.floor ?? (plan.gy ?? 0) + (plan.o.gh ?? E.HOUSE_DEFAULTS.gh);
+    const interior = interiors.buildings[plan.n];
     if (!interior?.building || !interior.fl?.length)
-      throw new Error('Missing interior data for ' + building.n);
-    const model = authoredBuilding(interior);
-    const { x, z, ry } = building;
-    E.put(ctx.root, model, x, z, ry, floorY, ctx.H, building.piles ? building.o : undefined);
-    model.updateMatrixWorld(true);
-    model.userData.smoke.forEach((p: number[]) =>
-      ctx.smoke.push(model.localToWorld(new T.Vector3(...p))),
-    );
-    building.y = floorY;
-    building.top = model.userData.top;
-    building.g = model;
-    if (building.lamp) addDoorLamp(ctx, building, building.lamp, floorY);
+      throw new Error('Missing interior data for ' + plan.n);
+    const { data, model } = authoredBuilding(interior);
+    const { group } = model;
+    E.put(ctx.root, group, plan.x, plan.z, plan.ry, y, ctx.H, plan.piles ? plan.o : undefined);
+    group.updateMatrixWorld(true);
+    data.smoke.forEach((p) => ctx.smoke.push(group.localToWorld(new T.Vector3(...p))));
+    if (plan.lamp) addDoorLamp(ctx, plan, plan.lamp, y);
+    const building: BuildingPlace = { ...plan, kind: 'building', no: i + 1, y, data, model };
     ctx.places.push(building);
-  }
+    return building;
+  });
 }
 
-function addDoorLamp(ctx: TownCtx, building: Place, spec: number[], floorY: number) {
+function addDoorLamp(ctx: TownCtx, building: BuildingPlan, spec: DoorLamp, floorY: number) {
   const [side, forward, height, color, intensity, distance] = spec;
   const front = building.o.d / 2 + (building.o.ff ? 0.4 : 0);
   const [x, z] = toWorld(building, side, front + forward);

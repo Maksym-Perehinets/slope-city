@@ -26,8 +26,6 @@ export interface TreeOpts {
 }
 
 /* ---------- instanced vegetation and rocks ---------- */
-export type PinePlacement = [kind: 'pine', x: number, z: number, scale: number];
-
 export const flat = (c: string) => ph({ color: c, flatShading: true });
 export const trees = (
   root: T.Object3D,
@@ -37,8 +35,6 @@ export const trees = (
   o: TreeOpts = {},
 ) => {
   if (!list.length) return;
-  if (!root.userData.trees) root.userData.trees = [];
-  if (kind === 'pine') list.forEach((t) => root.userData.trees.push([kind, t.x, t.z, t.s || 1]));
   const batches: T.InstancedMesh[] = [];
   const offset = new T.Matrix4();
   const addBatch = (geo: T.BufferGeometry, mat: T.Material) => {

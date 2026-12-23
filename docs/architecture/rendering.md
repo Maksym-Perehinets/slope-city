@@ -26,4 +26,6 @@ Check Frost morning and Snowy evening from the same camera.
 [Static batching](../../src/engine/bake.ts) merges meshes by material and
 layer. Preserve separate `roof` and `up` layers so [setInside](../../src/app/buildings.ts)
 can hide them. `userData.keep` on an object or ancestor skips batching.
+Keep only render flags on `userData`. Put building and world data in the
+[typed fields](../../src/towns/types.ts).
 Verify visibility again after leaving Cutaway.

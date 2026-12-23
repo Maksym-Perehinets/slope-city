@@ -26,7 +26,7 @@ export function initControls(): void {
     const a = closest(e, '[data-act],[data-fl]');
     if (a) {
       const st = town,
-        p = st.list?.find((q) => q.no === st.selB);
+        p = st.list.find((q) => q.no === st.selB);
       if (!p) return;
       const r = $('stage').getBoundingClientRect();
       if (r.top < 0 || r.bottom > innerHeight)
@@ -37,7 +37,7 @@ export function initControls(): void {
       }
       if (a.dataset.act === 'out') {
         clearInside(st);
-        onPlace(p.no!);
+        onPlace(p.no);
         return;
       }
       if (a.dataset.fl !== undefined) {

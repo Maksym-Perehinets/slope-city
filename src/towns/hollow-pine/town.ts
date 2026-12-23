@@ -1,6 +1,6 @@
 /* Hollow Pine: description, moods, build order and camera shots. */
-import { Vector3, type Group } from 'three';
-import type { Shot, TownDef, ViewShot } from '../types';
+import { Vector3 } from 'three';
+import type { BuildingPlace, Shot, TownDef, ViewShot } from '../types';
 import {
   addAntlerCircle,
   addCoveredBridge,
@@ -105,17 +105,15 @@ const hollowPine: TownDef = {
   },
   // Keep this order. It fixes the random sequence and the order textures are drawn in.
   build(ctx) {
-    const buildings = planBuildings();
-    const named = (name: string) => buildings.find((building) => building.n === name)!;
-    const chapel = named('Chapel'),
-      livery = named('Livery stable'),
-      saloon = named('Pine Knot saloon');
-
-    ctx.pads = [...buildingPads(buildings), minePad()];
-    addRoads(ctx, chapel);
+    const plans = planBuildings();
+    ctx.pads = [...buildingPads(plans), minePad()];
+    addRoads(ctx, named(plans, 'Chapel'));
     addGround(ctx);
     addRiver(ctx);
-    placeBuildings(ctx, buildings);
+    const buildings = placeBuildings(ctx, plans);
+    const chapel = named(buildings, 'Chapel'),
+      livery = named(buildings, 'Livery stable'),
+      saloon = named(buildings, 'Pine Knot saloon');
 
     addWaterWheel(ctx);
     addCoveredBridge(ctx);
@@ -134,9 +132,15 @@ const hollowPine: TownDef = {
 
     ctx.spawn = { x: streetCenterX(-64), z: -64, yaw: Math.PI };
     ctx.shots = cameraShots();
-    if (import.meta.env.MODE === 'world') ctx.shots.push(porchLampShot(saloon.g!));
+    if (import.meta.env.MODE === 'world') ctx.shots.push(porchLampShot(saloon));
   },
 };
+
+function named<B extends { n: string }>(buildings: B[], name: string): B {
+  const found = buildings.find((building) => building.n === name);
+  if (!found) throw new Error('Missing building ' + name);
+  return found;
+}
 
 function cameraShots(): Shot[] {
   return [
@@ -203,12 +207,12 @@ function cameraShots(): Shot[] {
   ];
 }
 
-function porchLampShot(saloon: Group): ViewShot {
+function porchLampShot({ model: { group } }: BuildingPlace): ViewShot {
   return {
     n: 'Pine Knot porch lamp',
     t: 'Looking up from the saloon steps.',
-    p: saloon.localToWorld(new Vector3(-0.78, 1.72, 9.13)).toArray(),
-    g: saloon.localToWorld(new Vector3(0, 2.61, 8)).toArray(),
+    p: group.localToWorld(new Vector3(-0.78, 1.72, 9.13)).toArray(),
+    g: group.localToWorld(new Vector3(0, 2.61, 8)).toArray(),
     abs: true,
     m: 'b',
   };

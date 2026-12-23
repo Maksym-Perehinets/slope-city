@@ -1,6 +1,6 @@
 /* Landmarks: water wheel, covered bridge, mine, antler circle and graveyard. */
 import * as E from '../../engine';
-import type { Place, TownCtx } from '../types';
+import type { BuildingPlan, TownCtx } from '../types';
 import { addLamp, addLantern, toWorld } from './kit';
 import {
   antlerCircle,
@@ -15,8 +15,8 @@ import {
 const PI = Math.PI;
 
 /** Mark a spot on the plan that is not a building. */
-function markPlace(ctx: TownCtx, name: string, x: number, z: number, note: string, radius: number) {
-  ctx.places.push({ n: name, x, z, note, r: radius, beds: null, mark: true } as Place);
+function markPlace(ctx: TownCtx, name: string, x: number, z: number, note: string, r: number) {
+  ctx.places.push({ kind: 'mark', n: name, x, z, note, r });
 }
 
 /** Wheel, shaft and flume beside the sawmill. */
@@ -145,7 +145,7 @@ export function addAntlerCircle(ctx: TownCtx) {
   markPlace(ctx, 'Antler circle', x, z, 'The weird part. A bone figure in a ring of antlers.', 8);
 }
 
-export function addGraveyard(ctx: TownCtx, chapel: Place) {
+export function addGraveyard(ctx: TownCtx, chapel: BuildingPlan) {
   const backWall = -chapel.o.d / 2;
   for (let i = 0; i < 10; i++) {
     const row = Math.floor(i / 5);

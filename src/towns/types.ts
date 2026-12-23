@@ -1,7 +1,7 @@
 /* Data shapes of a town definition and the context its `build` fills in. */
 import type * as T from 'three';
-import type { HouseOpts, Interior, Pad } from '../engine';
-import type { ColSeg } from '../interior/collision';
+import type { Box, HouseOpts, Interior, Pad, Room } from '../engine';
+import type { ColSeg, Collector } from '../interior/collision';
 
 /** Height at (x, z). */
 export type { HeightFn } from '../engine';
@@ -45,13 +45,22 @@ export interface WorldSurf {
   s: number;
 }
 
-/**
- * A place on the plan: a building (from the town spec) or a marked spot (`mark`).
- * `build` adds `y`, `top` and `g`; the page numbers the buildings in `no`.
- */
-export interface Place {
+export type Point3 = [x: number, y: number, z: number];
+
+/** Lamp at the door. `side` and `forward` are offsets from the middle of the front wall. */
+export type DoorLamp = [
+  side: number,
+  forward: number,
+  height: number,
+  color: number,
+  intensity: number,
+  distance: number,
+];
+
+/** A building as planned, before its model and rooms are loaded. Plain data. */
+export interface BuildingPlan {
   n: string;
-  beds: number | null;
+  beds: number;
   who: string;
   x: number;
   z: number;
@@ -65,17 +74,99 @@ export interface Place {
   floor?: number;
   piles?: boolean;
   pad?: boolean;
-  /** Lamp at the door: [x, z offset, y, colour, intensity, distance]. */
-  lamp?: number[];
+  lamp?: DoorLamp;
   lampId?: string;
   lampModel?: string;
-  y?: number;
-  top?: number;
-  g?: T.Group;
-  no?: number;
-  mark?: boolean;
-  note?: string;
-  r?: number;
+}
+
+/** Staircase footprint and climb height. */
+export interface Stair extends Box {
+  h: number;
+}
+
+/** Measured bounds of one piece of furniture on floor `fi`. */
+export interface Fixture extends Box {
+  kind: string;
+  id: string;
+  fi: number;
+  sleeps: number;
+}
+
+/** Rooms, furniture and collision in building-local metres. Plain data. */
+export interface BuildingData extends Collector {
+  rooms: Room[];
+  fixtures: Fixture[];
+  stair: Stair | null;
+  /** Chimney tops. */
+  smoke: Point3[];
+  /** Height of the highest point. */
+  top: number;
+  /** Sleeping places among the fixtures. */
+  sleeps: number;
+}
+
+/** Three.js groups of a building. The cutaway hides `roof` and `up`, both inside `group`. */
+export interface BuildingModel {
+  group: T.Group;
+  roof: T.Group;
+  up: T.Group;
+}
+
+/** A building standing in the town. Everything except `model` is plain data. */
+export interface BuildingPlace extends BuildingPlan {
+  kind: 'building';
+  /** Number on the plan, from 1. */
+  no: number;
+  /** Floor height. */
+  y: number;
+  data: BuildingData;
+  model: BuildingModel;
+}
+
+/** A marked spot on the plan that is not a building. */
+export interface MarkPlace {
+  kind: 'mark';
+  n: string;
+  x: number;
+  z: number;
+  note: string;
+  /** Radius of the ring on the plan. */
+  r: number;
+}
+
+export type Place = BuildingPlace | MarkPlace;
+
+/** A pine trunk and its scale. */
+export interface Pine {
+  x: number;
+  z: number;
+  s: number;
+}
+
+/** A road or path on the plan. */
+export interface PlanLine {
+  pts: number[][];
+  w: number;
+  c: string;
+}
+
+/** The land and its obstacles in world metres. Holds no Three.js objects. */
+export interface WorldData {
+  /** Ground height with street levelling and pads. */
+  H: HeightFn;
+  /** Water surface height, or -1e9 where there is no water. */
+  W?: HeightFn;
+  /** Ground colour. */
+  C: ColorFn;
+  pads?: Pad[];
+  trees: Pine[];
+  /** Where the horses stand. */
+  obst: Point3[];
+  lines: PlanLine[];
+  /** World collision segments for walk mode. */
+  wcol?: ColSeg[];
+  wsurf?: WorldSurf[];
+  spawn?: { x: number; z: number; yaw: number };
 }
 
 interface ShotBase {
@@ -136,28 +227,19 @@ export interface Mood {
 }
 
 /** What a town's `build` receives and fills in. */
-export interface TownCtx {
+export interface TownCtx extends WorldData {
   root: T.Scene;
   lamps: Lamp[];
   anim: ((t: number) => void)[];
   puffs: PuffSource[];
   places: Place[];
   smoke: T.Vector3[];
-  /** Ground height with street levelling and pads. */
-  H: HeightFn;
-  /** Water surface height, or -1e9 where there is no water. */
-  W?: HeightFn;
-  pads?: Pad[];
   shots: Shot[];
   /** Far range and near range materials, recoloured per mood. */
   rn?: T.MeshBasicMaterial;
   rf?: T.MeshBasicMaterial;
   cl?: T.Sprite[];
   water?: T.MeshPhongMaterial;
-  /** World collision segments for walk mode. */
-  wcol?: ColSeg[];
-  wsurf?: WorldSurf[];
-  spawn?: { x: number; z: number; yaw: number };
 }
 
 export interface TownDef {

@@ -1,17 +1,16 @@
 /* State of one built town on the page. */
 import type * as T from 'three';
 import type * as E from '../engine';
-import type { ColorFn, Place, TownCtx, TownDef } from '../towns';
+import type { BuildingPlace, TownCtx, TownDef } from '../towns';
 import type { WalkData } from './walk';
 
 export type Sky = ReturnType<typeof E.sky>;
 
 /** The view inside a building: cutaway or stand inside, on floor `fl`. */
 export interface InsideView {
-  p: Place;
+  p: BuildingPlace;
   mode: string;
   fl: number;
-  L: { roof: T.Group; up: T.Group };
 }
 
 export interface TownState {
@@ -32,11 +31,10 @@ export interface TownState {
   dir?: T.Vector3;
   /** Lamp level of the mood. */
   pl?: number;
-  /** Buildings on the plan (places without marks), numbered from 1. */
-  list?: Place[];
+  /** Buildings in plan order, numbered from 1. */
+  list: BuildingPlace[];
   /** Data URL of the plan relief image. */
   relief?: string;
-  C?: ColorFn;
   /** Number of the selected building. */
   selB?: number;
   ins?: InsideView | null;

@@ -14,8 +14,7 @@ import {
 import known from './known-overlaps.txt?raw';
 import { grp, pl } from '../src/engine/geometry';
 import { material } from '../src/engine/materials';
-import type { Room } from '../src/engine/types';
-import type { Place, TownCtx } from '../src/towns';
+import type { BuildingPlace, Place, TownCtx } from '../src/towns';
 
 // Metres. Allow float32 export noise without merging millimetre-spaced layers.
 const epsilon = 0.00005;
@@ -25,20 +24,20 @@ interface Face {
   normal: Vector3;
   box: Box3;
   part: Object3D;
-  site?: Place;
+  site?: BuildingPlace;
   material: Material & { map?: Texture };
   index: number;
   name: string;
 }
 
 function faces({ places, root }: Pick<TownCtx, 'root' | 'places'>) {
-  const sites = new Map<Object3D, Place>();
-  for (const p of places) if (p.g) sites.set(p.g, p);
+  const sites = new Map<Object3D, BuildingPlace>();
+  for (const p of places) if (p.kind === 'building') sites.set(p.model.group, p);
   const result: Face[] = [];
   root.traverseVisible((mesh) => {
     if (!(mesh instanceof Mesh) || mesh instanceof InstancedMesh) return;
     let part: Object3D = mesh;
-    let site: Place | undefined;
+    let site: BuildingPlace | undefined;
     for (let p: Object3D | null = mesh; p; p = p.parent) {
       if (p.userData.hpKind) part = p;
       site ??= sites.get(p);
@@ -134,15 +133,15 @@ function clear(grid: Map<string, Face[]>, point: Vector3, eye: Vector3) {
   return true;
 }
 
-function cameras({ g, o }: Place) {
-  if (!g) return [];
-  const rooms: Room[] = g.userData.rooms;
-  const eyes = rooms.map((r) => new Vector3((r.x0 + r.x1) / 2, r.y + 1.6, (r.z0 + r.z1) / 2));
+function cameras(place: Place) {
+  if (place.kind !== 'building') return [];
+  const { o, data, model } = place;
+  const eyes = data.rooms.map((r) => new Vector3((r.x0 + r.x1) / 2, r.y + 1.6, (r.z0 + r.z1) / 2));
   for (const v of [-1, 1])
-    for (const y of [1.6, g.userData.top + 2]) {
+    for (const y of [1.6, data.top + 2]) {
       eyes.push(new Vector3(v * (o.w / 2 + 5), y, 0), new Vector3(0, y, v * (o.d / 2 + 5)));
     }
-  return eyes.map((p) => p.applyMatrix4(g.matrixWorld));
+  return eyes.map((p) => p.applyMatrix4(model.group.matrixWorld));
 }
 
 interface Contact {
@@ -239,8 +238,8 @@ const mounted = new Set([
 function fixtures(all: Face[], { places }: TownCtx, issues: string[]) {
   const hits: Contact[] = [];
   for (const site of places) {
-    if (!site.g) continue;
-    const center = site.g.getWorldPosition(new Vector3());
+    if (site.kind !== 'building') continue;
+    const center = site.model.group.getWorldPosition(new Vector3());
     const building = all.filter((f) => f.site === site);
     const curtain = site.o.curt && material(site.o.curt);
     const shutter = site.o.shut && material(site.o.shut);
@@ -352,7 +351,7 @@ function controls(issues: string[]) {
 export function checkOverlaps(ctx: TownCtx) {
   const issues: string[] = [];
   controls(issues);
-  const buildings = ctx.places.filter((p) => p.g).length;
+  const buildings = ctx.places.filter((p) => p.kind === 'building').length;
   if (buildings !== 15) issues.push('Expected 15 buildings for overlap QA, found ' + buildings);
   const all = faces(ctx);
   const results = report([...surfaces(all, ctx), ...fixtures(all, ctx, issues)]);

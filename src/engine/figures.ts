@@ -90,9 +90,6 @@ export const horse = (
   ry: number,
   o: HorseOpts = {},
 ) => {
-  let rt = p;
-  while (rt.parent) rt = rt.parent;
-  (rt.userData.obst || (rt.userData.obst = [])).push([x, y, z]);
   const g = grp(p, x, y, z, ry),
     c =
       o.c ||

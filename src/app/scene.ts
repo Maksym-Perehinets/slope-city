@@ -15,6 +15,10 @@ export function build(): TownState {
   const ctx: TownCtx = {
     root: scene,
     H: () => 0,
+    C: () => [0.7, 0.6, 0.45],
+    trees: [],
+    obst: [],
+    lines: [],
     shots: [],
     lamps: [],
     anim: [],
@@ -89,9 +93,8 @@ export function build(): TownState {
     scene.add(l);
     return l;
   });
-  const st: TownState = { v, scene, ctx, sky, hemi, sun, cx, cz, pool, snow };
-  st.C = scene.userData.C;
-  return st;
+  const list = ctx.places.filter((p) => p.kind === 'building');
+  return { v, scene, ctx, sky, hemi, sun, cx, cz, pool, snow, list };
 }
 
 export function vec(st: TownState, a: number[], abs?: boolean): T.Vector3 {

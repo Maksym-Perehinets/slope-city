@@ -1,6 +1,5 @@
-import type { Box, FloorSpec, RoomSpec } from '../engine';
-import type { Fixture } from '../towns/hollow-pine/buildings';
-import type { Place } from '../towns';
+import type { FloorSpec, RoomSpec } from '../engine';
+import type { BuildingPlace } from '../towns';
 import { esc } from './dom';
 
 /* 2D floor plans of a building, with furniture symbols, beds and stairs. */
@@ -31,7 +30,7 @@ export const fR = (x: number, y: number, w: number, h: number, c = FW): string =
 export type PlanRoom = [no: number, room: RoomSpec, type: RoomType];
 
 export function floorSVG(
-  p: Place,
+  p: BuildingPlace,
   f: FloorSpec,
   fi: number,
   n0: number,
@@ -45,9 +44,8 @@ export function floorSVG(
   let y = d / 2,
     n = n0;
   const labels: string[] = [];
-  const fixtures: Fixture[] | undefined = p.g?.userData.fixtures;
-  if (!Array.isArray(fixtures) || !fixtures.length)
-    throw new Error('Missing floor plan fixtures for ' + p.n);
+  const { fixtures, stair } = p.data;
+  if (!fixtures.length) throw new Error('Missing floor plan fixtures for ' + p.n);
   const out: PlanRoom[] = [];
   f.rows.forEach((row) => {
     const rh = row.h * d,
@@ -96,7 +94,6 @@ export function floorSVG(
       '</g>',
     );
   }
-  const stair: Box | null = p.g?.userData.stair;
   if (stair) o.push(fR(stair.x0, stair.z0, stair.x1 - stair.x0, stair.z1 - stair.z0, '#1e1610'));
   o.push(...labels);
   if (fi === 0) {

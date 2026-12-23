@@ -1,7 +1,7 @@
 /* Street dressing, yards, people, horses, trees and the distant ranges. */
 import * as E from '../../engine';
 import { R, rr } from '../../engine';
-import type { Place, TownCtx } from '../types';
+import type { BuildingPlace, BuildingPlan, TownCtx } from '../types';
 import { addLantern, toWorld } from './kit';
 import { antlerCircle, bridgeZ, riverCenterX, snowHeight, street, streetCenterX } from './terrain';
 
@@ -37,7 +37,7 @@ export function addStreetProps(ctx: TownCtx) {
 }
 
 /** A woodpile at each smaller home and an outhouse at every second one. */
-export function addYards(ctx: TownCtx, buildings: Place[]) {
+export function addYards(ctx: TownCtx, buildings: BuildingPlan[]) {
   buildings
     .filter((building) => building.beds && building.o.d < 13)
     .forEach((building, i) => {
@@ -73,7 +73,7 @@ export function addYards(ctx: TownCtx, buildings: Place[]) {
 }
 
 /** Corral, water trough and sleigh. */
-export function addLiveryYard(ctx: TownCtx, livery: Place) {
+export function addLiveryYard(ctx: TownCtx, livery: BuildingPlan) {
   const ground: E.HeightFn = (x, z) => snowHeight(ctx.H, x, z);
   const [gateX, gateZ] = toWorld(livery, 0, -livery.o.d / 2 - 1),
     [leftX, leftZ] = E.rot2(-6, 0, livery.ry),
@@ -111,7 +111,7 @@ export function addLiveryYard(ctx: TownCtx, livery: Place) {
 }
 
 /** Stand people outside randomly chosen buildings. */
-export function addPeople(ctx: TownCtx, buildings: Place[], count: number) {
+export function addPeople(ctx: TownCtx, buildings: BuildingPlace[], count: number) {
   const standing: E.Vec2[] = [];
   for (let i = 0; i < count; i++) {
     const building = buildings[Math.floor(R() * buildings.length)];
@@ -120,7 +120,6 @@ export function addPeople(ctx: TownCtx, buildings: Place[], count: number) {
     let x: number, z: number, y: number;
     if (building.piles) {
       [x, z] = toWorld(building, side, d / 2 + (ff ? 0.4 : 0) + rr(0.5, 1.6));
-      if (building.y === undefined) throw new Error('Missing floor height for ' + building.n);
       y = building.y;
     } else {
       const setback = rr(2, 6);
@@ -147,7 +146,7 @@ export function addPeople(ctx: TownCtx, buildings: Place[], count: number) {
 }
 
 /** Two horses at a hitching rail in front of a building. */
-export function addHorses(ctx: TownCtx, building: Place) {
+export function addHorses(ctx: TownCtx, building: BuildingPlan) {
   const ground: E.HeightFn = (x, z) => snowHeight(ctx.H, x, z);
   const { w, d, porch } = building.o;
   // The saloon's street edge drops sharply toward the porch.
@@ -158,7 +157,9 @@ export function addHorses(ctx: TownCtx, building: Place) {
     const [dx, dz] = E.rot2(0, 0.62, yaw);
     const front = ground(x + dx, z + dz),
       back = ground(x - dx, z - dz);
-    const horse = E.horse(ctx.root, x, (front + back) / 2 - 0.02, z, yaw, {
+    const y = (front + back) / 2 - 0.02;
+    ctx.obst.push([x, y, z]);
+    const horse = E.horse(ctx.root, x, y, z, yaw, {
       saddle: R() < 0.6,
       graze: R() < 0.3,
     });
@@ -176,7 +177,7 @@ export function addVegetation(ctx: TownCtx) {
     !ctx.places.some(
       (place) =>
         Math.hypot(place.x - x, place.z - z) <
-        radius + (place.o ? Math.max(place.o.w, place.o.d) * 0.8 : 6),
+        radius + (place.kind === 'building' ? Math.max(place.o.w, place.o.d) * 0.8 : 6),
     ) &&
     E.near(street, x, z).d >= 8 &&
     Math.abs(x - riverCenterX(z)) >= 10;
@@ -199,6 +200,7 @@ export function addVegetation(ctx: TownCtx) {
     1.6,
     12,
   );
+  ctx.trees.push(...pines.map(({ x, z, s = 1 }) => ({ x, z, s })));
   E.trees(ctx.root, 'pine', pines, ctx.H);
 
   // Move obstacles after scattering so later scenery keeps the same random sequence.
