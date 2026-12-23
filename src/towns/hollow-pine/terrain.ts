@@ -144,6 +144,56 @@ export function addGround(ctx: TownCtx) {
 }
 
 /* ---------- river ---------- */
+/** Metres per second. */
+const riverFlow = 0.48;
+
+/**
+ * Broken moonlight on the water. Each cell is a small wave facet that lights up when it can mirror
+ * the moon to the camera, so the path follows both. Only a cool main light counts as the moon.
+ */
+function addMoonGlints(material: T.MeshPhongMaterial, time: { value: number }) {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.glintTime = time;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vWater;')
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvWater = (modelMatrix * vec4(position, 1.)).xz;',
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        varying vec2 vWater;
+        uniform float glintTime;
+        vec2 glintHash(vec2 p) {
+          vec3 q = fract(p.xyx * vec3(.1031, .1030, .0973));
+          q += dot(q, q.yzx + 33.33);
+          return fract((q.xx + q.yz) * q.zy);
+        }`,
+      )
+      .replace(
+        '#include <fog_fragment>',
+        `DirectionalLight moon = directionalLights[0];
+        if (moon.color.b > moon.color.r) {
+          vec2 water = vWater - vec2(0., glintTime * ${riverFlow});
+          // Grow distant cells in steps so that a glint never shrinks below a pixel and flickers.
+          vec2 cell = exp2(max(vec2(-3., -4.), ceil(log2(fwidth(vWater) * vec2(2., 1.)))));
+          vec2 rnd = glintHash(floor(water / cell) + 200.);
+          vec3 facet = normalize(normalize(vViewPosition) + moon.direction);
+          float up = dot(facet, normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz));
+          float mirror = exp(-(1. / (up * up) - 1.) / .04);
+          float wave = abs(2. * fract(rnd.x + glintTime * (.2 + .3 * rnd.y)) - 1.);
+          float glint = step(wave, .34 * mirror - .02);
+          // The bridge deck hides the sky from the water below it.
+          glint *= step(2.4, abs(vWater.y - ${bridgeZ.toFixed(1)}));
+          gl_FragColor.rgb += glint * (.3 + .7 * rnd.y) * (.4 + .6 * mirror) * vec3(.62, .69, .8);
+        }
+        #include <fog_fragment>`,
+      );
+  };
+}
+
 export function addRiver(ctx: TownCtx) {
   const positions: number[] = [],
     uvs: number[] = [],
@@ -181,5 +231,10 @@ export function addRiver(ctx: TownCtx) {
   river.userData.keep = 1;
   ctx.root.add(river);
   ctx.water = material;
-  ctx.anim.push((t) => texture.offset.set(0, -t * 0.12));
+  const time = { value: 0 };
+  addMoonGlints(material, time);
+  ctx.anim.push((t) => {
+    texture.offset.set(0, (-t * riverFlow) / 4);
+    time.value = t;
+  });
 }
