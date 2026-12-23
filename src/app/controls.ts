@@ -8,7 +8,7 @@ import { WK, spawnAt, walkStart } from './walk';
 
 /* Page controls: shots, plan clicks, mood, full screen and keys. */
 export function initControls(): void {
-  $('shots').addEventListener('click', (e) => {
+  $<HTMLElement>('shots').addEventListener('click', (e) => {
     const b = closest(e, 'button[data-s]');
     if (b) shot(Number(b.dataset.s), true);
   });
@@ -18,11 +18,11 @@ export function initControls(): void {
       onPlace(Number(g.dataset.n));
     }
   };
-  $('bchips').addEventListener('click', (e) => {
+  $<HTMLElement>('bchips').addEventListener('click', (e) => {
     const b = closest(e, 'button[data-b]');
     if (b) showB(Number(b.dataset.b));
   });
-  $('bdet').addEventListener('click', (e) => {
+  $<HTMLElement>('bdet').addEventListener('click', (e) => {
     const a = closest(e, '[data-act],[data-fl]');
     if (a) {
       const st = town,
@@ -52,7 +52,7 @@ export function initControls(): void {
   });
   $('map').addEventListener('click', selectPlace);
   $('ppl').addEventListener('click', selectPlace);
-  $('mood').addEventListener('click', (e) => {
+  $<HTMLElement>('mood').addEventListener('click', (e) => {
     const b = closest(e, 'button[data-v]');
     if (!b) return;
     setMood(town, b.dataset.v!);

@@ -14,13 +14,14 @@ export const assets = import.meta.glob<string>('./assets/*.glb', {
 });
 
 const PI = Math.PI;
-const nz = (x, z) =>
+const nz = (x: number, z: number) =>
   Math.sin(x * 0.07 + 1.3) * Math.cos(z * 0.06 - 0.7) +
   0.5 * Math.sin(x * 0.17 - z * 0.13 + 2) +
   0.25 * Math.sin(x * 0.41 + z * 0.37);
-const hc = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
-const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * clamp(t, 0, 1));
-const K = (c, k) => c.map((v) => v * k);
+const hc = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+const mix = (a: number[], b: number[], t: number) =>
+  a.map((v, i) => v + (b[i] - v) * clamp(t, 0, 1));
+const K = (c: number[], k: number) => c.map((v) => v * k);
 
 function fixedLantern(parent: T.Object3D, x: number, y: number, z: number, yaw = 0) {
   E.add(parent, E.model('pine-knot-lamp'), x, y, z, 0, yaw);
@@ -55,7 +56,7 @@ function kit(ctx: TownCtx) {
       o: Place['o'],
       opt: Partial<Place> = {},
     ): Place => {
-      const s: Place = Object.assign({ n, beds, who, x, z, ry, o }, opt);
+      const s: Place = { n, beds, who, x, z, ry, o: { curt: 'flat:#8a3a30', ...o }, ...opt };
       k.spec.push(s);
       return s;
     },
@@ -95,12 +96,15 @@ function kit(ctx: TownCtx) {
       k.spec.forEach((s) => {
         const H = ctx.H;
         const fl = s.floor !== undefined ? s.floor : (s.gy ?? 0) + (s.o.gh ?? E.HOUSE_DEFAULTS.gh);
-        const o = Object.assign({}, s.o);
-        if (s.floor !== undefined && o.gh === undefined) o.gh = s.piles ? 0 : fl - H(s.x, s.z);
-        const g = (o.inside && authoredBuilding(o.inside)) ?? E.house(o);
-        E.put(ctx.root, g, s.x, s.z, s.ry, fl, H, s.piles);
+        const interior = interiors.buildings[s.n];
+        if (!interior?.building || !interior.fl?.length)
+          throw new Error('Missing interior data for ' + s.n);
+        const g = authoredBuilding(interior);
+        E.put(ctx.root, g, s.x, s.z, s.ry, fl, H, s.piles ? s.o : undefined);
         g.updateMatrixWorld(true);
-        g.userData.smoke.forEach((p) => ctx.smoke.push(g.localToWorld(new T.Vector3(...p))));
+        g.userData.smoke.forEach((p: number[]) =>
+          ctx.smoke.push(g.localToWorld(new T.Vector3(...p))),
+        );
         s.y = fl;
         s.top = g.userData.top;
         s.g = g;
@@ -121,7 +125,7 @@ function kit(ctx: TownCtx) {
           if (s.lampId) lamp.l.name = s.lampId;
           if (s.lampModel) {
             // Keep Pine Knot's original west-facing lamp. Other doors follow their porch.
-            const yaw = o.assetId === 'pine-knot' ? -PI / 2 : s.ry;
+            const yaw = s.o.assetId === 'pine-knot' ? -PI / 2 : s.ry;
             const model = E.model(s.lampModel);
             // Give the switchable glass its own batch. Other lanterns share the palette.
             if (s.lampId === porch.id) {
@@ -144,11 +148,12 @@ function kit(ctx: TownCtx) {
       for (let i = 0; i < n; i++) {
         const s = L[Math.floor(R() * L.length)];
         const side = rr(-1, 1) * s.o.w * 0.45;
-        let x, z, y;
+        let x: number, z: number, y: number;
         if (s.piles || o.porch) {
           const [ox, oz] = E.rot2(side, s.o.d / 2 + (s.o.ff ? 0.4 : 0) + rr(0.5, 1.6), s.ry);
           x = s.x + ox;
           z = s.z + oz;
+          if (s.y === undefined) throw new Error('Missing floor height for ' + s.n);
           y = s.y;
         } else {
           const setback = rr(2, 6);
@@ -177,7 +182,7 @@ function kit(ctx: TownCtx) {
         );
       }
     },
-    horses: (names, n = 2) => {
+    horses: (names: string[], n = 2) => {
       ctx.places
         .filter((s) => s.o && names.some((q) => s.n.includes(q)))
         .forEach((s) => {
@@ -209,7 +214,7 @@ function kit(ctx: TownCtx) {
     /** A marked spot on the plan (not a building). */
     mark: (n: string, x: number, z: number, note: string, r = 6) =>
       ctx.places.push({ n, x, z, note, r, beds: null, mark: true } as Place),
-    front: (s, dist) => {
+    front: (s: Place, dist: number): E.Vec2 => {
       const [ox, oz] = E.rot2(0, s.o.d / 2 + dist, s.ry);
       return [s.x + ox, s.z + oz];
     },
@@ -286,14 +291,13 @@ const hollow: TownDef = {
     },
   },
   build(ctx) {
-    const k = kit(ctx),
-      WI = interiors.buildings;
-    const rx = (z) => 12 * Math.sin(z * 0.025) + 8,
-      fl0 = (z) => 2 - z * 0.035,
-      ws = (z) => fl0(z) - 1.3,
-      sx = (z) => rx(z) - 32,
-      tg = (z) => 0.3 * Math.cos(z * 0.025);
-    const H0 = (x, z) => {
+    const k = kit(ctx);
+    const rx = (z: number) => 12 * Math.sin(z * 0.025) + 8,
+      fl0 = (z: number) => 2 - z * 0.035,
+      ws = (z: number) => fl0(z) - 1.3,
+      sx = (z: number) => rx(z) - 32,
+      tg = (z: number) => 0.3 * Math.cos(z * 0.025);
+    const H0: E.HeightFn = (x, z) => {
       const d = x - rx(z),
         f = fl0(z);
       let h;
@@ -309,7 +313,7 @@ const hollow: TownDef = {
       }
       return h;
     };
-    const lot = (side, z, d) => {
+    const lot = (side: -1 | 1, z: number, d: number) => {
       const t = tg(z),
         nl = Math.hypot(1, t),
         nx = 1 / nl,
@@ -325,16 +329,15 @@ const hollow: TownDef = {
         fz: z + side * 8.5 * nzz,
       };
     };
-    const SNOW = {
-      snow: true,
-      base: 'rubble:#7a7268',
-      gh: 0.5,
-      trim: 'plank:#3a2a1e',
-      roofM: 'shingle:#4a3a30',
-      curt: 'flat:#8a3a30',
-      back: true,
-    };
-    const B = (n, beds, who, side, z, o, extra = {}) => {
+    const B = (
+      n: string,
+      beds: number,
+      who: string,
+      side: -1 | 1,
+      z: number,
+      o: E.HouseOpts,
+      extra: Partial<Place> = {},
+    ) => {
       const L = lot(side, z, o.d);
       const gy = Math.round(H0(L.fx, L.fz) * 2) / 2;
       return k.S(
@@ -344,11 +347,10 @@ const hollow: TownDef = {
         L.x,
         L.z,
         L.ry,
-        Object.assign({}, SNOW, o, { inside: WI[n] }),
-        Object.assign({ gy, f: side > 0 ? 2 : 4 }, extra),
+        { gh: 0.5, ...o },
+        { gy, f: side > 0 ? 2 : 4, ...extra },
       );
     };
-    const LOG = { wall: 'log:#6b4a2e', logs: true, inner: 'log:#8a6a48' };
     /* west row: uphill side, faces east */
     B(
       'Hollow Pine lodge',
@@ -361,13 +363,7 @@ const hollow: TownDef = {
         d: 13,
         h: 3.2,
         fl: 2,
-        wall: 'clap:#7a5a42',
-        inner: 'clap:#c8b490',
-        pitch: 0.8,
-        porch: { d: 2.6, two: true },
-        chim: 'L',
-        sign: 'HOLLOW PINE LODGE',
-        lit: 0.8,
+        porch: { d: 2.6 },
         shut: 'plank:#5a3a2a',
       },
       { lamp: [0, 1.6, 2.93, 0xffb050, 1.5, 11], lampModel: 'pine-knot-lamp' },
@@ -383,13 +379,8 @@ const hollow: TownDef = {
         d: 11,
         h: 3.2,
         fl: 2,
-        wall: 'bat:#6a5040',
-        inner: 'clap:#c8b898',
         ff: 1.6,
-        sign: 'STORE & MAIL',
-        porch: { d: 2.4, rail: true },
-        chim: 'R',
-        lit: 0.7,
+        porch: { d: 2.4 },
         shut: 'plank:#3a5a48',
       },
       { lamp: [1.05, 0.1, 2.6, 0xffb050, 1.1, 9], lampModel: 'pine-knot-lamp' },
@@ -404,13 +395,7 @@ const hollow: TownDef = {
         w: 8,
         d: 10,
         h: 3.2,
-        wall: 'rubble:#8a8478',
-        inner: 'plank:#9a8a6a',
-        pitch: 0.6,
-        sign: 'SHERIFF',
-        porch: { d: 2.2, rail: true },
-        chim: 'B',
-        lit: 0.7,
+        porch: { d: 2.2 },
         shut: 'plank:#4a3a2a',
       },
       { lamp: [-1.05, 0.12, 2.6, 0xffa848, 1.1, 8], lampModel: 'pine-knot-lamp' },
@@ -425,46 +410,22 @@ const hollow: TownDef = {
         w: 7,
         d: 9,
         h: 3,
-        wall: 'clap:#7a8a98',
-        inner: 'clap:#d8ccb0',
-        trim: 'plank:#e0d8c8',
-        sign: 'DOCTOR & BARBER',
         door: -1.4,
-        porch: { d: 2, rail: true },
-        chim: 'B',
-        lit: 0.6,
+        porch: { d: 2 },
       },
     );
-    const sch = B('Schoolhouse', 1, 'Miss Holm, the teacher, lives in the back room.', -1, 3, {
+    B('Schoolhouse', 1, 'Miss Holm, the teacher, lives in the back room.', -1, 3, {
       w: 8,
       d: 12,
       h: 3.6,
-      wall: 'clap:#9a3a2a',
-      inner: 'clap:#d8ccb0',
-      trim: 'plank:#e8e0d0',
-      pitch: 0.9,
       porch: { d: 1.8 },
-      chim: 'B',
-      lit: 0.7,
-      sw: 3,
-      ww: 0.9,
-      wh: 1.8,
     });
     B('Livery stable', 1, 'Old Lars, the hostler, sleeps in the back.', -1, 18, {
       w: 12,
       d: 14,
       h: 4.2,
-      wall: 'bat:#6a4a34',
-      inner: 'plank:#8a6a48',
-      pitch: 0.75,
       door: 0,
       dw: 3.6,
-      dh: 3.4,
-      doorM: 'black',
-      wf: 2,
-      lit: 0.3,
-      sign: 'LIVERY',
-      chim: 'B',
     });
     /* east row: river side, faces west */
     B(
@@ -479,13 +440,8 @@ const hollow: TownDef = {
         d: 12,
         h: 3.4,
         fl: 2,
-        wall: 'clap:#5a3a2e',
-        inner: 'bat:#6a2a24',
         ff: 2.2,
-        sign: 'PINE KNOT SALOON',
-        porch: { d: 2.6, two: true },
-        chim: 'R',
-        lit: 0.9,
+        porch: { d: 2.6 },
         shut: null,
       },
       {
@@ -494,61 +450,34 @@ const hollow: TownDef = {
         lampModel: 'pine-knot-lamp',
       },
     );
-    B(
-      'Assay and mine office',
-      1,
-      'Mr. Dahl, the assayer, sleeps behind the office.',
-      1,
-      -36.5,
-      Object.assign(
-        {
-          w: 7,
-          d: 8,
-          h: 3,
-          sign: 'ASSAY OFFICE',
-          porch: { d: 1.8, rail: true },
-          chim: 'B',
-          lit: 0.6,
-        },
-        LOG,
-      ),
-    );
+    B('Assay and mine office', 1, 'Mr. Dahl, the assayer, sleeps behind the office.', 1, -36.5, {
+      w: 7,
+      d: 8,
+      h: 3,
+      porch: { d: 1.8 },
+    });
     B(
       'Smithy',
       2,
       'The smith and his son sleep in the loft above the forge.',
       1,
       -24,
-      Object.assign(
-        {
-          w: 8,
-          d: 10,
-          h: 3,
-          fl: 2,
-          door: 0,
-          dw: 2.6,
-          dh: 2.6,
-          doorM: 'black',
-          chim: 'R',
-          lit: 0.4,
-          wf: 1,
-          sign: 'SMITH',
-        },
-        LOG,
-      ),
+      {
+        w: 8,
+        d: 10,
+        h: 3,
+        fl: 2,
+        door: 0,
+        dw: 2.6,
+      },
       { lamp: [0, -0.8, 1.4, 0xff6a20, 2, 8] },
     );
-    B(
-      'Bunkhouse',
-      5,
-      'Five sawmill hands in bunks.',
-      1,
-      -11.5,
-      Object.assign(
-        { w: 7, d: 12, h: 2.9, porch: { d: 2, rail: true }, chim: 'B', lit: 0.7, sign: 'BUNKS' },
-        LOG,
-      ),
-    );
+    B('Bunkhouse', 5, 'Five sawmill hands in bunks.', 1, -11.5, {
+      w: 7,
+      d: 12,
+      h: 2.9,
+      porch: { d: 2 },
+    });
     B(
       'Sawmill',
       0,
@@ -559,69 +488,36 @@ const hollow: TownDef = {
         w: 8,
         d: 12,
         h: 4,
-        wall: 'bat:#7a6048',
-        inner: 'plank:#8a6a48',
-        pitch: 0.55,
         door: 0,
         dw: 3.4,
-        dh: 3.4,
-        doorM: 'black',
-        lit: 0,
-        wf: 0,
-        sign: 'SAWMILL',
-        back: false,
       },
       { f: 1.5 },
     );
-    B(
-      'Widow Carr\u2019s cabin',
-      3,
-      'Widow Carr, her grown son and his new wife.',
-      1,
-      22,
-      Object.assign(
-        {
-          w: 6,
-          d: 7,
-          h: 2.9,
-          porch: { d: 1.8, rail: true },
-          chim: 'B',
-          lit: 0.7,
-          shut: 'plank:#5a3a2a',
-          pitch: 0.8,
-        },
-        LOG,
-        { wall: 'log:#7a5838' },
-      ),
-    );
+    B('Widow Carr\u2019s cabin', 3, 'Widow Carr, her grown son and his new wife.', 1, 22, {
+      w: 6,
+      d: 7,
+      h: 2.9,
+      porch: { d: 1.8 },
+      shut: 'plank:#5a3a2a',
+    });
     /* slope cabins and the chapel */
-    const cab = (n, b, w, x, z, ry, o) =>
+    const cab = (
+      n: string,
+      beds: number,
+      who: string,
+      x: number,
+      z: number,
+      ry: number,
+      o: Partial<E.HouseOpts>,
+    ) =>
       k.S(
         n,
-        b,
-        w,
+        beds,
+        who,
         x,
         z,
         ry,
-        Object.assign(
-          {},
-          SNOW,
-          LOG,
-          {
-            w: 7,
-            d: 8,
-            h: 2.9,
-            pitch: 0.8,
-            chim: 'B',
-            porch: { d: 1.8, rail: true },
-            lit: 0.7,
-            bh: 0.6,
-            gh: 0.6,
-            shut: 'plank:#5a3a2a',
-            inside: WI[n],
-          },
-          o,
-        ),
+        { w: 7, d: 8, h: 2.9, porch: { d: 1.8 }, gh: 0.6, shut: 'plank:#5a3a2a', ...o },
         { gy: Math.round(H0(x, z) * 2) / 2 },
       );
     cab(
@@ -650,21 +546,12 @@ const hollow: TownDef = {
       ch.x,
       ch.z,
       -PI / 2 - 0.25,
-      Object.assign({}, SNOW, {
+      {
         w: 7,
         d: 12,
         h: 3.8,
-        wall: 'clap:#c8c0b0',
-        inner: 'clap:#e0d8c8',
-        roofM: 'shingle:#4a4a50',
-        pitch: 1.1,
-        lit: 0.8,
-        wf: 1,
-        ww: 0.8,
-        wh: 2,
         gh: 0.6,
-        inside: WI['Chapel'],
-      }),
+      },
       {
         gy: Math.round(H0(ch.x, ch.z) * 2) / 2,
         lamp: [0, 0.12, 2.73, 0xffc070, 0.9, 7],
@@ -800,19 +687,6 @@ const hollow: TownDef = {
       ctx.anim.push((t) => wt.offset.set(0, -t * 0.12));
     }
     k.build();
-    /* The imported school already includes its cupola. */
-    if (!sch.g!.userData.fixtures) {
-      const s = sch,
-        G = s.g!.userData.L.roof,
-        top = (s.o.h ?? E.HOUSE_DEFAULTS.h) + (s.o.w / 2) * (s.o.pitch ?? E.HOUSE_DEFAULTS.pitch);
-      const c = E.grp(G, 0, top - 0.2, s.o.d / 2 - 1.4);
-      E.add(c, E.bx(1.4, 1.2, 1.4, 'clap:#e8e0d0'), 0, 0.6, 0);
-      E.add(c, E.pl(0.8, 0.7, 'black'), 0, 0.7, 0.71);
-      E.add(c, E.cyl(0.2, 0.35, 0.4, 8, 'col:#8a6a2a'), 0, 0.75, 0);
-      const r = E.mesh(new T.ConeGeometry(1.25, 1.1, 4), 'snowroof:#5a4a40');
-      r.rotation.y = PI / 4;
-      E.add(c, r, 0, 1.75, 0, 0, PI / 4, 0);
-    }
     /* water wheel, shaft and flume */
     {
       const z = 1,
@@ -1062,7 +936,7 @@ const hollow: TownDef = {
     k.folk(12, { look: {} });
     k.horses(['saloon', 'Livery'], 2);
     /* trees */
-    const busy = (x, z, r) =>
+    const busy = (x: number, z: number, r: number) =>
       ctx.places.some(
         (s) => Math.hypot(s.x - x, s.z - z) < r + (s.o ? Math.max(s.o.w, s.o.d) * 0.8 : 6),
       ) ||

@@ -9,10 +9,12 @@ is 20 m/s².
 
 ## Trace a blocked route
 
-- [Building shells](../../src/engine/building.ts), [partitions and stairs](../../src/interior/fitout.ts)
-  and [furniture](../../src/interior/rooms.ts) produce building-local data.
-  `g.userData.col` holds barriers, `surf` holds walkable rectangles and
-  `stair` describes the climb. See [tuple definitions](../../src/interior/collision.ts).
+- The [building loader](../../src/towns/hollow-pine/buildings.ts) copies local
+  wall barriers, floor surfaces and stairs from each [JSON layout](../../src/towns/hollow-pine/assets).
+  It adds barriers and walkable tops from [solid fixture bounds](interiors.md#changing-a-chair).
+  Stacked goods share a footprint. Check `g.userData.col` for barriers,
+  `surf` for walkable rectangles and `stair` for the climb.
+  See [tuple definitions](../../src/interior/collision.ts).
 - [Town geometry](../../src/towns/hollow-pine/town.ts) supplies world barriers
   in `ctx.wcol` and surfaces in `ctx.wsurf`. Bridge rails and deck need both.
 - `walkData` transforms local barriers and caches the result in `st.walk`.

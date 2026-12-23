@@ -48,7 +48,7 @@ export const person = (
   o: PersonOpts = {},
 ) => {
   const g = grp(p, x, y, z, ry),
-    pk = (a) => a[Math.floor(R() * a.length)],
+    pk = (a: string[]) => a[Math.floor(R() * a.length)],
     coat = o.coat || pk(COATS),
     skin = o.skin || pk(SKIN),
     hat = o.hat || pk(HATS),

@@ -1,5 +1,6 @@
 // Run in the Vite page console with (await import('/tests/walk.ts')).checkWalk()
-import { NearestFilter } from 'three';
+import { NearestFilter, type Mesh } from 'three';
+import { checkBake } from './bake';
 import { town, view } from '../src/app/state';
 import { WK, spawnAt, walkData, walkStart, walkStop, walkTick } from '../src/app/walk';
 import { clearInside, setInside } from '../src/app/buildings';
@@ -7,6 +8,25 @@ import { floorSVG } from '../src/app/floorplan';
 import type { Fixture } from '../src/towns/hollow-pine/buildings';
 import type { Box } from '../src/engine/types';
 import type { ColSeg } from '../src/interior/collision';
+
+// Independent of the fixture array used to draw the plan. Update after reviewed asset edits.
+const fixtureCounts: Record<string, number> = {
+  'hollow-pine-lodge': 51,
+  'store-and-post-office': 46,
+  'sheriff-and-jail': 16,
+  'doctor-and-barber': 17,
+  schoolhouse: 28,
+  'livery-stable': 18,
+  'pine-knot-saloon': 66,
+  'assay-and-mine-office': 16,
+  smithy: 24,
+  bunkhouse: 19,
+  sawmill: 12,
+  'widow-carrs-cabin': 11,
+  'cabin-of-the-olsens': 23,
+  'cabin-of-swede-pete': 6,
+  chapel: 21,
+};
 
 type Point = { x: number; z: number; prev?: Point };
 const inside = (b: Box, p: Point, margin = 0) =>
@@ -63,7 +83,7 @@ function walkTo(dest: Point) {
 }
 
 export function checkWalk() {
-  const issues: string[] = [];
+  const issues = checkBake();
   const check = (ok: boolean, what: string) => {
     if (!ok) issues.push(what);
   };
@@ -91,8 +111,12 @@ export function checkWalk() {
     const { p, g, w, d, stair: s } = b;
     const test = (ok: boolean, label: string) => check(ok, p.n + ' ' + label);
     const fixtures: Fixture[] | undefined = g.userData.fixtures;
-    if (fixtures) {
-      const interior = town.v.interiors.buildings[p.n];
+    const interior = town.v.interiors.buildings[p.n];
+    const expected = fixtureCounts[interior.building];
+    if (!Array.isArray(fixtures)) {
+      test(false, 'missing fixture metadata');
+    } else {
+      test(fixtures.length === expected, 'fixtures ' + fixtures.length + ' expected ' + expected);
       for (const [fi, floor] of interior.fl.entries()) {
         const { svg } = floorSVG(p, floor, fi, 0);
         const plan = new DOMParser().parseFromString(svg, 'image/svg+xml');
@@ -275,7 +299,22 @@ export function checkWalk() {
       const eye = lighting();
       setInside(town, b.p, 'cut', fi);
       check(eye !== '[]' && lighting() === eye, b.p.n + ' floor ' + fi + ' lighting');
+      const showUpper = fi > 0;
+      const { roof, up } = b.g.userData.L;
+      const roofs: Mesh[] = roof.userData.baked ?? [];
+      const upper: Mesh[] = up.userData.baked ?? [];
+      check(
+        roofs.length > 0 &&
+          roofs.every((m) => !m.visible) &&
+          (b.fl === 1 || upper.length > 0) &&
+          upper.every((m) => m.visible === showUpper),
+        b.p.n + ' floor ' + fi + ' cutaway',
+      );
       clearInside(town);
+      check(
+        [...roofs, ...upper].every((m) => m.visible),
+        b.p.n + ' visibility after exit',
+      );
       check(lighting() === '[]', b.p.n + ' lights after exit');
     }
   }

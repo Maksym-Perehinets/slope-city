@@ -26,7 +26,9 @@ export interface TreeOpts {
 }
 
 /* ---------- instanced vegetation and rocks ---------- */
-export const flat = (c) => ph({ color: c, flatShading: true });
+export type PinePlacement = [kind: 'pine', x: number, z: number, scale: number];
+
+export const flat = (c: string) => ph({ color: c, flatShading: true });
 export const trees = (
   root: T.Object3D,
   kind: 'pine' | 'rock' | 'shrub' | 'stump',

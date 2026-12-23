@@ -1,7 +1,21 @@
+import type { HeightFn, ColorFn } from '../towns';
 import { clamp, lerp } from './random';
 
 /* ---------- plan relief ---------- */
-export const relief = (H, C, o) => {
+export const relief = (
+  H: HeightFn,
+  C: ColorFn,
+  o: {
+    res: number;
+    size: number;
+    x0: number;
+    z0: number;
+    ci?: number;
+    wl?: number;
+    W: HeightFn;
+    wc: number[];
+  },
+) => {
   const N = o.res,
     c = document.createElement('canvas');
   c.width = c.height = N;
@@ -15,7 +29,7 @@ export const relief = (H, C, o) => {
   for (let j = -1; j <= N; j++)
     for (let i = -1; i <= N; i++)
       hs[(j + 1) * (N + 2) + i + 1] = H(o.x0 + (i + 0.5) * st, o.z0 + (j + 0.5) * st);
-  const at = (i, j) => hs[(j + 1) * (N + 2) + i + 1];
+  const at = (i: number, j: number) => hs[(j + 1) * (N + 2) + i + 1];
   for (let j = 0; j < N; j++)
     for (let i = 0; i < N; i++) {
       const h = at(i, j),

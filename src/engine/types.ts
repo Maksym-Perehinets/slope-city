@@ -1,7 +1,7 @@
-/* Shared data shapes of the building kit and the interiors. Units are metres. */
+/* Shared data shapes of buildings and interiors. Units are metres. */
 import type { MatKey } from './materials';
 
-/** A room: [name, width share of the row, contents text, beds]. Keywords in name and text pick the furniture. */
+/** A room: [name, width share of the row, contents text, beds]. */
 export type RoomSpec = [name: string, share: number, text: string, beds?: number];
 
 /** One row of rooms across the building. `h` is the depth share of the floor; the front row comes first. */
@@ -24,102 +24,27 @@ export interface Interior {
   fl: FloorSpec[];
 }
 
-/** Front porch. `two` gives it an upper deck. */
-export interface Porch {
-  d?: number;
-  w?: number;
-  h?: number;
-  m?: MatKey;
-  rail?: boolean;
-  two?: boolean;
-}
-
-/** Lean-to shed on one side. */
-export interface Lean {
-  side?: 'L' | 'R';
-  w?: number;
-  d?: number;
-  m?: MatKey;
-}
-
-export type RoofKind = 'gable' | 'flat' | 'hip' | 'shed' | 'false' | (string & {});
-
-/** Options of `house`. Local origin is the floor centre; the front faces +z. */
+/** Placement and plan dimensions. The floor centre is the origin and +z faces the street. */
 export interface HouseOpts {
-  /** Shared identifier for the building’s authored props. */
   assetId?: string;
   w: number;
   d: number;
-  /** Storey height. */
-  h: number;
-  /** Number of floors. */
-  fl: number;
-  wall: MatKey;
-  trim: MatKey;
-  roofM: MatKey;
-  roof: RoofKind;
-  pitch: number;
-  /** Roof overhang. */
-  ov: number;
-  base: MatKey | null;
-  /** Height of the stone base above the pad. */
-  bh: number;
-  /** Chance that a window is lit. */
-  lit: number;
-  shut: MatKey | null;
-  porch: Porch | null;
-  /** False front height (0 = none). */
-  ff: number;
-  /** Chimney side: 'L', 'R', 'B' or centre. */
-  chim: string | null;
-  chimM: MatKey;
-  side: boolean;
-  /** Door x offset on the front. */
-  door: number;
-  sign: string | null;
-  snow: boolean;
-  logs: boolean;
+  /** Storey height and floor count. */
+  h?: number;
+  fl?: number;
   /** Pad lift above the ground. */
-  gh: number;
+  gh?: number;
+  porch?: { d: number };
+  /** False front height. */
+  ff?: number;
+  /** Door offset and width. */
+  door?: number;
   dw?: number;
-  dh?: number;
-  ww?: number;
-  wh?: number;
-  /** Windows on the front (default from width). */
-  wf?: number;
-  /** Windows per side (default from depth). */
-  sw?: number;
-  box?: MatKey;
+  /** Material keys for detecting fixtures that overlap window panels. */
   curt?: MatKey;
-  doorM?: MatKey;
-  transom?: boolean;
-  floorM?: MatKey;
-  ceilM?: MatKey;
-  inner?: MatKey;
-  back?: boolean;
-  lean?: Lean;
-  inside?: Interior;
-  [extra: string]: unknown;
+  shut?: MatKey | null;
 }
 
-/** Window and door style taken from the house options. `inT` is the wall thickness when the house has an inside. */
-export interface Style {
-  trim: MatKey;
-  shut: MatKey | null;
-  box?: MatKey;
-  wall: MatKey;
-  doorM?: MatKey;
-  transom?: boolean;
-  ww?: number;
-  wh?: number;
-  dw?: number;
-  dh?: number;
-  curt?: MatKey;
-  inT?: number;
-  open?: number;
-}
-
-/** A room laid out in building-local coordinates by `rooms`. */
 /** An axis-aligned box on the floor plan, in building-local metres. */
 export interface Box {
   x0: number;

@@ -1,3 +1,4 @@
+import type { PuffSource } from '../towns';
 import * as T from 'three';
 import { R, clamp, rr } from './random';
 import { tex } from './textures';
@@ -5,7 +6,7 @@ import { tex } from './textures';
 const PI = Math.PI;
 
 /* ---------- sky, ranges, clouds, sprites ---------- */
-export const sky = (root) => {
+export const sky = (root: T.Object3D) => {
   const sg = new T.SphereGeometry(600, 20, 14),
     c = new Float32Array(sg.attributes.position.count * 3);
   sg.setAttribute('color', new T.BufferAttribute(c, 3));
@@ -52,7 +53,7 @@ export const sky = (root) => {
     dome: m,
     disk,
     stars,
-    paint(top, hor, low) {
+    paint(top: string, hor: string, low: string) {
       const a = new T.Color(top),
         b = new T.Color(hor),
         l = new T.Color(low),
@@ -70,7 +71,21 @@ export const sky = (root) => {
     },
   };
 };
-export const range = (root, o) => {
+export const range = (
+  root: T.Object3D,
+  o: {
+    c: string;
+    k?: string;
+    n: number;
+    r: number;
+    rv: number;
+    h0: number;
+    h1: number;
+    a0?: number;
+    cx?: number;
+    cz?: number;
+  },
+) => {
   const m = new T.MeshBasicMaterial({ color: o.c, fog: false });
   m.userData.range = o.k;
   for (let i = 0; i < o.n; i++) {
@@ -86,7 +101,11 @@ export const range = (root, o) => {
   }
   return m;
 };
-export const clouds = (root, n, o) => {
+export const clouds = (
+  root: T.Object3D,
+  n: number,
+  o: { c?: number; y0?: number; y1?: number },
+) => {
   const out: T.Sprite[] = [];
   for (let i = 0; i < n; i++) {
     const m = new T.SpriteMaterial({
@@ -110,7 +129,12 @@ export const clouds = (root, n, o) => {
   return out;
 };
 /* rising puffs (smoke) */
-export const puffs = (root, pos, o, list) => {
+export const puffs = (
+  root: T.Object3D,
+  pos: PuffSource['pos'],
+  o: PuffSource['o'],
+  list: PuffSource[],
+) => {
   const ms2: T.Sprite[] = [];
   for (let i = 0; i < (o.n || 6); i++) {
     const m = new T.SpriteMaterial({
