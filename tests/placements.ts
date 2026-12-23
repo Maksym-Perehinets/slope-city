@@ -1,4 +1,4 @@
-import { Box3, Group, Mesh, Vector3, type BufferGeometry } from 'three';
+import { Box3, Group, Mesh, Vector3, type BufferGeometry, type Object3D } from 'three';
 import { checkOverlaps } from './overlaps';
 import { fence } from '../src/engine/props';
 import { model } from '../src/engine/model';
@@ -112,6 +112,20 @@ const horses: [label: string, x: number, y: number, z: number, saddle: boolean, 
   ['saloon right', -31.6, 5.06, -52.56, true, true],
 ];
 
+/** Metres between the snow and the lowest corner nearest to it. Below zero it sits in the snow. */
+function snowGap(part: Object3D, H: TownCtx['H']) {
+  let gap = Infinity;
+  part.traverse((mesh) => {
+    if (!(mesh instanceof Mesh)) return;
+    const points = mesh.geometry.attributes.position;
+    for (let i = 0; i < points.count; i++) {
+      const point = new Vector3().fromBufferAttribute(points, i).applyMatrix4(mesh.matrixWorld);
+      gap = Math.min(gap, point.y - snowHeight(H, point.x, point.z));
+    }
+  });
+  return gap;
+}
+
 /** One pose, the right tack and every hoof in the snow. */
 function checkHorses({ root, H }: TownCtx) {
   const found = root.children.filter((part) => part.name === 'horse');
@@ -130,17 +144,47 @@ function checkHorses({ root, H }: TownCtx) {
     const names = horse.children.map((part) => part.name).sort();
     if (names.join() !== parts.join()) issues.push(label + ' horse has ' + names.join(', '));
     for (const leg of horse.children.filter((part) => part.name.includes('leg'))) {
-      let gap = Infinity;
-      leg.traverse((part) => {
-        if (!(part instanceof Mesh)) return;
-        const points = part.geometry.attributes.position;
-        for (let i = 0; i < points.count; i++) {
-          const point = new Vector3().fromBufferAttribute(points, i).applyMatrix4(part.matrixWorld);
-          gap = Math.min(gap, point.y - snowHeight(H, point.x, point.z));
-        }
-      });
+      const gap = snowGap(leg, H);
       if (gap > 0 || gap < -0.1)
         issues.push(`${label} horse ${leg.name} is ${gap.toFixed(3)} m off the snow`);
+    }
+  }
+}
+
+const people: [label: string, x: number, y: number, z: number, woman: boolean][] = [
+  ['Swede Pete', -72.92, 19.47, -48.05, false],
+  ['smithy left', -26.41, 4.28, -22.42, false],
+  ['smithy door', -26.6, 4.44, -24.81, false],
+  ['sawmill left', -19.56, 3.26, -2.08, true],
+  ['sheriff', -32.85, 4.72, -21.03, false],
+  ['sawmill middle', -18.91, 3.04, 1.82, true],
+  ['sawmill right', -21.23, 3.2, 0.12, false],
+  ['trough', -24.93, 3.35, 17.05, false],
+  ['Widow Carr', -15.87, 3.06, 21.19, false],
+  ['smithy right', -26.99, 4.26, -21.97, true],
+  ['livery yard', -22.17, 3.0, 16.0, false],
+  ['bunkhouse', -26.06, 3.95, -14.49, true],
+];
+
+/** Everyone in place, dressed from the kit, with both soles or the hem in the snow. */
+function checkPeople({ root, H }: TownCtx) {
+  const found = root.children.filter((part) => part.name === 'person');
+  if (found.length !== people.length) issues.push(found.length + ' people in town');
+  for (const [label, x, y, z, woman] of people) {
+    const person = found.find((g) => g.position.distanceTo(new Vector3(x, y, z)) < 0.1);
+    if (!person) {
+      issues.push('Missing person at ' + label);
+      continue;
+    }
+    const names = person.children.map((part) => part.name);
+    if (names.includes('Dress') !== woman) issues.push(label + ' person wears ' + names.join(', '));
+    const feet = woman
+      ? [person.getObjectByName('Dress')!]
+      : ['Leg_left', 'Leg_right'].map((name) => person.getObjectByName(name)!);
+    for (const foot of feet) {
+      const gap = snowGap(foot, H);
+      if (gap > 0 || gap < -0.15)
+        issues.push(`${label} person ${foot.name} is ${gap.toFixed(3)} m off the snow`);
     }
   }
 }
@@ -173,6 +217,7 @@ town.build = function (ctx) {
   }
   checkSlopingRails();
   checkHorses(ctx);
+  checkPeople(ctx);
   issues.push(...checkOverlaps(ctx));
   for (const [id, expected] of Object.entries(sites)) checkSites(ctx, id, expected);
 };
