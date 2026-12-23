@@ -40,7 +40,8 @@ export const fence = (
       len = Math.hypot(bx2 - ax, bz - az),
       n = Math.max(1, Math.ceil(len / st)),
       ry = Math.atan2(-(bz - az), bx2 - ax);
-    for (let j = 0; j <= n; j++) {
+    // The previous side already placed the corner post.
+    for (let j = i ? 1 : 0; j <= n; j++) {
       const x = ax + ((bx2 - ax) * j) / n,
         z = az + ((bz - az) * j) / n;
       ad(p, bx(0.16, h + 0.4, 0.16, m), x, H(x, z) + h / 2 - 0.2, z);
@@ -148,7 +149,8 @@ export const wheel = (
       0,
       a + PI / 2,
     );
-    ad(wh, bx(r * 2, 0.12, 0.12, 'plank:#3a2a1e'), 0, 0, -0.7, 0, 0, a);
+    // Each spoke spans the full wheel, so half a turn places all of them.
+    if (i < 6) ad(wh, bx(r * 2, 0.12, 0.12, 'plank:#3a2a1e'), 0, 0, -0.7, 0, 0, a);
   }
   [-0.8, 0.8].forEach((z) =>
     ad(wh, ms(new T.TorusGeometry(r - 0.2, 0.08, 4, 16), 'plank:#3a2a1e'), 0, 0, z),

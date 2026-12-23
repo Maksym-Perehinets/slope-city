@@ -90,17 +90,12 @@ rows. Review changes individually, including after a mesh reorder.
 
 #### Existing contacts
 
-At `87513ce` there are 77 groups, including 5 duplicate and 68 partial
-surface groups and 4 panel contacts involving 2 fixtures. These are
-geometry findings. Only some visibly flicker.
+There are 55 partial surface groups. No duplicates or panel contacts remain.
+These are geometry findings. Only some visibly flicker.
 
-- Check the 13 remaining washstand mirrors across 10 buildings in both
-  moods. An 8 cm camera shift exposed stripes on similar mirrors before
-  the lodge, store and Pine Knot fixes.
-- The assay rifles and Widow Carr’s `picture-02` reach panes and curtains.
-- The water wheel repeats full-diameter spokes at opposite angles.
-  [Fence construction](../../src/engine/props.ts) repeats posts at two
-  corners each in the livery yard and chapel graveyard.
+- Washstand mirrors are fixed in every building. Cut the wooden backing away
+  behind the glass, as in the Pine Knot scene. An 8 cm camera shift shows
+  whether a surface still flickers.
 - Inspect the remaining joins before changing art. They include roof ends
   on all 15 buildings, porch and stair trim, the lodge sign and racks,
   Pine Knot card table seating, bridge ridge, grave crosses and livery sled.
