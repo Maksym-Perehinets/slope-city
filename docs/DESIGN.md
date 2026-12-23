@@ -22,6 +22,8 @@ Read this before a big change. It records what the owner asked for, what was dec
 10. First-person walk mode: WASD, mouse look, Space to jump, walk inside.
 
 ## Decisions and the reasons
+- [Coordinated tasks](workflows/tasks.md) share two implementation slots and exclusive path and PR claims across local worktrees to reduce conflicts. Separate clones need manual coordination.
+- Use isolated Chromium for repeatable QA and matched screenshots to avoid shared-tab failures. Interactive checks still need the dedicated profile.
 - [Overlap QA](workflows/testing.md#texture-and-fixture-overlaps) clips placed triangles before baking and samples visibility to catch depth conflicts without tying tests to a GPU. It can miss contacts visible only from other angles.
 - One local service advances elapsed time without viewers. It saves every 30 seconds, on changes and at shutdown to limit disk writes. A crash can lose up to one checkpoint of clock progress. Downtime adds nothing.
 - Start at 17:00 and advance one or ten minutes per second so a fast test reaches dusk at 18:00 and dawn at 06:00 in 78 seconds. Moods remain local.

@@ -2,6 +2,10 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 import console from 'node:console';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import process from 'node:process';
 
 const server = await createServer({
   server: { host: '127.0.0.1', port: 0, hmr: false, watch: null, forwardConsole: false },
@@ -59,7 +63,8 @@ try {
   }
   await page.goto(server.resolvedUrls.local[0]);
   await checkTown();
-  console.log('Startup and placements passed');
+  const counts = await page.evaluate(async () => (await import('/tests/placements.ts')).siteCounts);
+  console.log(JSON.stringify({ verifiedSites: counts }));
   // Vite also serves a JavaScript wrapper at the same path with ?import&url.
   const isModel = (url) => !url.search && url.pathname.endsWith('/' + asset);
   await page.route(
@@ -94,6 +99,16 @@ try {
   await page.locator('#mood [data-v="a"]').click();
   await expectSnow(false);
   console.log('Snowfall mood and reduced motion passed');
+  if (process.argv.includes('--screenshots')) {
+    // The walk test changes the camera. Capture both views before it starts.
+    const shots = mkdtempSync(join(tmpdir(), 'hollow-pine-qa-'));
+    console.log('Visual review files in ' + shots);
+    for (const mood of ['b', 'a']) {
+      await page.locator('#mood [data-v="' + mood + '"]').click();
+      await expectSnow(mood === 'b');
+      await page.locator('#cv').screenshot({ path: join(shots, mood + '.png') });
+    }
+  }
   for (const mood of ['b', 'a']) {
     await page.locator('#mood [data-v="' + mood + '"]').click();
     const result = await page.evaluate(async () => {

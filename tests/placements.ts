@@ -55,6 +55,9 @@ const sites: Record<string, Site[]> = {
   ],
 };
 
+export const siteCounts = Object.fromEntries(
+  Object.entries(sites).map(([id, expected]) => [id, expected.length]),
+);
 export let issues = ['Town placement check did not run'];
 
 function checkSites({ root }: TownCtx, id: string, expected: Site[]) {

@@ -15,8 +15,12 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "qa": "npm run build && npm run lint && npm run format:check && node tests/qa.mjs && node tests/porch.mjs",
-    "world": "node server/start.mjs"
+    "qa": "node scripts/qa.mjs",
+    "world": "node server/start.mjs",
+    "task": "node scripts/task.mjs",
+    "verify:origin": "node scripts/verify-origin.mjs",
+    "qa:setup": "npm ci && playwright install --only-shell chromium",
+    "qa:visual": "node tests/qa.mjs --screenshots"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
