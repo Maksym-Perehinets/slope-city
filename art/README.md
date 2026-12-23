@@ -82,6 +82,24 @@ picks one pose and removes the other.
 
 Export with `art/export-prop.py` as above.
 
+## Townspeople
+
+Edit [the townsfolk kit](townsfolk.blend). Every part is modelled in place on
+one body that stands on z = 0 and faces −Y. Keep the object names.
+[The game](../src/engine/figures.ts) dresses each person from them. The crowd
+wears coats or dresses. The barman wears the shirt and apron.
+
+- Only one example outfit is visible at first. Show the parts you need.
+- Arms and legs pivot at the shoulders and hips. The apron skirt pivots at the
+  waist and follows the leading leg. Women use slimmer arms set closer in.
+- These materials change with the person. `flat:#4a3a2c` is the coat or dress,
+  `flat:#3a3430` the trousers, `flat:#c89a7a` skin, `flat:#3a2416` hair, beard
+  and fur, `flat:#5a4a36` the hat, `flat:#7a2a20` the scarf or shawl and
+  `flat:#d8ceb8` the apron. Keep UVs at 2 m per tile for the wool texture.
+- Faces that no outfit shows are cut away. Check for holes after adding a part.
+
+Export with `art/export-prop.py` as above.
+
 ## Building scenes
 
 Each converted building has an editable scene in `art/buildings` and a matching

@@ -50,6 +50,7 @@ Read this before a big change. It records what the owner asked for, what was dec
 - The six outhouses share a sloped roof and fitted snow. They sit closer to the houses on level pads, with Pete’s door turned across the slope to clear the snow.
 - The livery sleigh tilts with the snow but the trough stays level so its water looks right. The sleepers hide the gap on the low side.
 - The town horses share one Blender model with two poses. Code tints the coat and uses its own noise for the hair, so the seeded textures and forest stay the same.
+- The townspeople and the barman share one Blender kit. Outfits follow from the existing arm-angle draw, so the seeded forest stays the same.
 - **The mine** is up the west slope. **The antler circle** is in the pines on the east slope.
 - **Visitors** keep the saloon, store and lodge busy: miners on Saturdays, the mail sled weekly, loggers in winter, a fur buyer and a circuit judge. They have no beds in town.
 - All 15 buildings require a [GLB and matching layout](architecture/interiors.md) so missing art cannot silently change collision or floor plans. Replay the recorded draws and texture order to preserve the landscape and palette.
