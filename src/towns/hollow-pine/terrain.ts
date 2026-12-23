@@ -2,7 +2,7 @@
 import * as T from 'three';
 import * as E from '../../engine';
 import { clamp, lerp, sm } from '../../engine';
-import type { ColorFn, Place, TownCtx } from '../types';
+import type { BuildingPlan, ColorFn, TownCtx } from '../types';
 
 /* ---------- layout ---------- */
 export const riverCenterX = (z: number) => 12 * Math.sin(z * 0.025) + 8;
@@ -69,13 +69,12 @@ export function minePad(): E.Pad {
 }
 
 /* ---------- roads on the plan ---------- */
-export function addRoads(ctx: TownCtx, chapel: Place) {
+export function addRoads(ctx: TownCtx, chapel: BuildingPlan) {
   const snowTrack = '#b8aca0',
     westBankX = riverCenterX(bridgeZ) - bridgeReach,
     eastBankX = riverCenterX(bridgeZ) + bridgeReach,
     cabinPathX = streetCenterX(-48);
-  const road = (points: number[][], width: number, color: string) =>
-    E.line(ctx.root, points, width, color);
+  const road = (pts: number[][], w: number, c: string) => ctx.lines.push({ pts, w, c });
   road(street.pts, 7, snowTrack);
   road(
     [
@@ -170,8 +169,9 @@ export function addGround(ctx: TownCtx) {
     return E.pads(x, z, height, ctx.pads ?? []);
   };
   ctx.W = (_x, z) => waterHeight(z);
+  ctx.C = groundColor;
   const size = 440;
-  E.terrain(ctx.root, { size, seg: size / gridStep, H: ctx.H, cast: true, C: groundColor });
+  E.terrain(ctx.root, { size, seg: size / gridStep, H: ctx.H, cast: true, C: ctx.C });
 }
 
 /* ---------- river ---------- */

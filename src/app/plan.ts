@@ -1,4 +1,3 @@
-import type { PinePlacement } from '../engine/vegetation';
 import type { TownState } from './types';
 import * as E from '../engine';
 import * as T from 'three';
@@ -16,7 +15,7 @@ export function plan(st: TownState) {
   if (!st.relief) {
     const m = v.moods.a;
     const W = st.ctx.W;
-    st.relief = E.relief(H, (x, y, z, ny) => (st.C ? st.C(x, y, z, ny) : [0.7, 0.6, 0.45]), {
+    st.relief = E.relief(H, st.ctx.C, {
       x0: e.x0,
       z0: e.z0,
       size: e.size,
@@ -31,21 +30,16 @@ export function plan(st: TownState) {
   const o = [
     `<image href="${st.relief}" x="${e.x0}" y="${e.z0}" width="${e.size}" height="${e.size}" preserveAspectRatio="none"/>`,
   ];
-  (st.scene.userData.lines || []).forEach(
-    (L: { pts: number[][]; w: number; c: string; dash?: boolean }) =>
-      o.push(
-        `<polyline points="${L.pts.map((q) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ')}" fill="none" stroke="${L.c}" stroke-width="${L.w}" stroke-linecap="round" stroke-linejoin="round" opacity=".9"${L.dash ? ` stroke-dasharray="${k * 0.6} ${k * 0.9}"` : ''}/>`,
-      ),
+  st.ctx.lines.forEach((L) =>
+    o.push(
+      `<polyline points="${L.pts.map((q) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ')}" fill="none" stroke="${L.c}" stroke-width="${L.w}" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>`,
+    ),
   );
-  (st.scene.userData.trees || []).forEach(([, x, z, s]: PinePlacement) => {
+  st.ctx.trees.forEach(({ x, z, s }) => {
     if (x > e.x0 && x < e.x0 + e.size && z > e.z0 && z < e.z0 + e.size)
       o.push(
         `<circle cx="${x.toFixed(1)}" cy="${z.toFixed(1)}" r="${(2.6 * s).toFixed(1)}" fill="#1e3024" stroke="#0c0906" stroke-width="${k * 0.2}" opacity=".9"/>`,
       );
-  });
-  st.list = st.ctx.places.filter((p) => !p.mark);
-  st.list.forEach((p, i) => {
-    p.no = i + 1;
   });
   st.list.forEach((p) => {
     const w = p.o.w,
@@ -56,10 +50,10 @@ export function plan(st: TownState) {
     );
   });
   st.ctx.places
-    .filter((p) => p.mark)
+    .filter((p) => p.kind === 'mark')
     .forEach((p) =>
       o.push(
-        `<g class="pl mk"><circle cx="${p.x}" cy="${p.z}" r="${p.r}" fill="none" stroke="#c0392b" stroke-width="${k * 0.6}" stroke-dasharray="${k} ${k * 0.7}"/><text class="lb" x="${p.x}" y="${p.z - p.r! - k * 1.4}" text-anchor="middle" font-size="${k * 3}" stroke-width="${k * 0.6}">${esc(p.n)}</text></g>`,
+        `<g class="pl mk"><circle cx="${p.x}" cy="${p.z}" r="${p.r}" fill="none" stroke="#c0392b" stroke-width="${k * 0.6}" stroke-dasharray="${k} ${k * 0.7}"/><text class="lb" x="${p.x}" y="${p.z - p.r - k * 1.4}" text-anchor="middle" font-size="${k * 3}" stroke-width="${k * 0.6}">${esc(p.n)}</text></g>`,
       ),
     );
   st.list.forEach((p) =>

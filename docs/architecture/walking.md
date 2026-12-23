@@ -12,9 +12,10 @@ is 20 m/s².
 - The [building loader](../../src/towns/hollow-pine/buildings.ts) copies local
   wall barriers, floor surfaces and stairs from each [JSON layout](../../src/towns/hollow-pine/assets).
   It adds barriers and walkable tops from [solid fixture bounds](interiors.md#changing-a-chair).
-  Stacked goods share a footprint. Check `g.userData.col` for barriers,
+  Stacked goods share a footprint. Check `place.data.col` for barriers,
   `surf` for walkable rectangles and `stair` for the climb.
-  See [tuple definitions](../../src/interior/collision.ts).
+  See [building data](../../src/towns/types.ts) and [tuple definitions](../../src/interior/collision.ts).
+- Pines and horses are round obstacles from `ctx.trees` and `ctx.obst`.
 - The [covered bridge](../../src/towns/hollow-pine/landmarks.ts) supplies world barriers
   in `ctx.wcol` and surfaces in `ctx.wsurf`. Bridge rails and deck need both.
 - `walkData` transforms local barriers and caches the result in `st.walk`.

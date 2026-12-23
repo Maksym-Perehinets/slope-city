@@ -8,7 +8,7 @@ export { along, near, pads, path } from './heights';
 export { facing, terrain } from './terrain';
 export { bake } from './bake';
 export type { HeightFn } from './props';
-export { barrel, crate, fence, grave, lantern, line, wagon, wheel } from './props';
+export { barrel, crate, fence, grave, lantern, wagon, wheel } from './props';
 export { horse, person } from './figures';
 export type { HorseOpts, PersonOpts } from './figures';
 export { scatter, trees } from './vegetation';

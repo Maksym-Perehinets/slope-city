@@ -1,4 +1,3 @@
-import type { PinePlacement } from '../engine/vegetation';
 import * as T from 'three';
 import * as E from '../engine';
 import { clearInside, lightRooms } from './buildings';
@@ -7,14 +6,14 @@ import { $, reduce } from './dom';
 import { town, cam, oc, state } from './state';
 import type { ColSeg, Surf } from '../interior/collision';
 import type { Room } from '../engine';
-import type { Place, ViewShot, WorldSurf } from '../towns';
+import type { BuildingPlace, Stair, ViewShot, WorldSurf } from '../towns';
 import type { TownState } from './types';
 
 /* Walk mode: first-person movement, collisions, stairs and room lights. */
 
 /** A building as walk mode sees it: world placement, walkable surfaces, stairs and rooms. */
 interface WalkBuilding {
-  p: Place;
+  p: BuildingPlace;
   g: T.Group;
   /** cos and sin of the building rotation. */
   c: number;
@@ -25,7 +24,7 @@ interface WalkBuilding {
   /** Radius to test against. */
   r: number;
   surf: Surf[];
-  stair?: { x0: number; x1: number; z0: number; z1: number; h: number };
+  stair: Stair | null;
   h: number;
   fl: number;
   rooms: Room[];
@@ -69,16 +68,16 @@ export function walkData(st: TownState): WalkData {
   if (st.walk) return st.walk;
   const segs: ColSeg[] = [],
     blds: WalkBuilding[] = [];
-  st.list!.forEach((p) => {
-    const g = p.g;
-    if (!g) return;
+  st.list.forEach((p) => {
+    const g = p.model.group;
+    const { col, surf, stair, rooms } = p.data;
     const c = Math.cos(p.ry),
       s = Math.sin(p.ry),
       gx = g.position.x,
       gy = g.position.y,
       gz = g.position.z,
       L2W = (lx: number, lz: number) => [gx + lx * c + lz * s, gz - lx * s + lz * c];
-    (g.userData.col || []).forEach(([ax, az, bx, bz, y0, y1]: ColSeg) => {
+    col.forEach(([ax, az, bx, bz, y0, y1]) => {
       const A = L2W(ax, az),
         B = L2W(bx, bz);
       segs.push([A[0], A[1], B[0], B[1], gy + y0, gy + y1]);
@@ -92,19 +91,19 @@ export function walkData(st: TownState): WalkData {
       gy,
       gz,
       r: Math.hypot(p.o.w, p.o.d) / 2 + 5,
-      surf: g.userData.surf || [],
-      stair: g.userData.stair,
+      surf,
+      stair,
       h: p.o.h ?? E.HOUSE_DEFAULTS.h,
       fl: p.o.fl || 1,
-      rooms: g.userData.rooms || [],
+      rooms,
       w: p.o.w,
       d: p.o.d,
     });
   });
   (st.ctx.wcol || []).forEach((q) => segs.push(q));
-  const trees = (st.scene.userData.trees || [])
-    .map(([, x, z, s]: PinePlacement) => [x, z, 0.4 * s])
-    .concat((st.scene.userData.obst || []).map(([x, , z]: number[]) => [x, z, 0.7]));
+  const trees = st.ctx.trees
+    .map(({ x, z, s }) => [x, z, 0.4 * s])
+    .concat(st.ctx.obst.map(([x, , z]) => [x, z, 0.7]));
   return (st.walk = { segs, blds, trees, wsurf: st.ctx.wsurf || [] });
 }
 /** Highest ground, floor or stair under (x, z) that the feet can step onto. */
@@ -196,8 +195,8 @@ export function collide(W: WalkData, p: T.Vector3): void {
   }
 }
 /** Start point just inside the front door of a building. */
-export function spawnAt(p: Place): Spawn {
-  const g = p.g!,
+export function spawnAt(p: BuildingPlace): Spawn {
+  const g = p.model.group,
     c = Math.cos(p.ry),
     s = Math.sin(p.ry),
     lx = p.o.door || 0,

@@ -4,19 +4,18 @@ import { $, cap, reduce } from './dom';
 import { fly } from './scene';
 import { town, oc } from './state';
 import { WK, walkStop } from './walk';
-import type { Place } from '../towns';
+import type { BuildingPlace } from '../towns';
 import type { TownState } from './types';
 
 /* Fly the camera to a building and find a clear view of it. */
-export function blocked(st: TownState, me: Place, a: T.Vector3, b: T.Vector3): number {
+export function blocked(st: TownState, me: BuildingPlace, a: T.Vector3, b: T.Vector3): number {
   let n = 0;
-  const trees = st.scene.userData.trees || [];
   for (let i = 1; i <= 24; i++) {
     const t = i / 25,
       x = a.x + (b.x - a.x) * t,
       y = a.y + (b.y - a.y) * t,
       z = a.z + (b.z - a.z) * t;
-    for (const q of st.list ?? []) {
+    for (const q of st.list) {
       if (q === me) continue;
       const c = Math.cos(q.ry),
         s = Math.sin(q.ry),
@@ -29,19 +28,19 @@ export function blocked(st: TownState, me: Place, a: T.Vector3, b: T.Vector3): n
         Math.abs(lx) < q.o.w / 2 + 0.8 &&
         lz > -q.o.d / 2 - 0.8 &&
         lz < q.o.d / 2 + pd + 0.8 &&
-        y < (q.y || 0) + (q.top || 6) + 0.5
+        y < q.y + q.data.top + 0.5
       ) {
         n += 3;
         break;
       }
     }
-    for (const [ox, oy, oz] of st.scene.userData.obst || [])
+    for (const [ox, oy, oz] of st.ctx.obst)
       if (Math.hypot(ox - x, oz - z) < 1.8 && y < oy + 2.6) {
         n += 2;
         break;
       }
     if (t < 0.7)
-      for (const [, tx, tz, ts] of trees) {
+      for (const { x: tx, z: tz, s: ts } of st.ctx.trees) {
         if (Math.abs(tx - x) > 4 || Math.abs(tz - z) > 4) continue;
         if (Math.hypot(tx - x, tz - z) < 3 * ts && y < st.ctx.H(tx, tz) + 11 * ts) {
           n++;
@@ -56,12 +55,12 @@ export function blocked(st: TownState, me: Place, a: T.Vector3, b: T.Vector3): n
 export function onPlace(n: number): void {
   if (WK.on) walkStop();
   const st = town,
-    p = st.list?.find((q) => q.no === n);
+    p = st.list.find((q) => q.no === n);
   if (!p) return;
   clearInside(st);
   oc.minDistance = 2;
   showB(n);
-  const tg = new T.Vector3(p.x, (p.y || 0) + Math.min(4, (p.top || 6) * 0.5), p.z);
+  const tg = new T.Vector3(p.x, p.y + Math.min(4, p.data.top * 0.5), p.z);
   let best: T.Vector3 | null = null,
     bs = 1e9;
   for (const D of [13, 17, 22, 10, 28])

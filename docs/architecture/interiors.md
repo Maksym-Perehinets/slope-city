@@ -25,6 +25,10 @@ stay reproducible.
 
 The [loader](../../src/towns/hollow-pine/buildings.ts) joins rooms by floor,
 row and column and measures fixtures before the [static bake](../../src/engine/bake.ts).
+It checks the `hp*` fields once and stops on an invalid or missing one. Only
+`hpModel` and `hpSleeps` are optional.
+Each `BuildingPlace` keeps the result as plain `data` and Three.js `model`
+groups. See the [types](../../src/towns/types.ts).
 Static meshes batch by material, layer and attribute layout. Parts that cannot
 merge stay in their cutaway layer.
 

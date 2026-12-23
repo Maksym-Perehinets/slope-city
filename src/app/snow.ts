@@ -11,7 +11,9 @@ function wrap(value: number, center: number) {
 
 export function snowfall(ctx: TownCtx) {
   // Capture overhangs and porches before baking removes the individual meshes.
-  const cover = ctx.places.flatMap((p) => (p.g ? [new T.Box3().setFromObject(p.g)] : []));
+  const cover = ctx.places.flatMap((p) =>
+    p.kind === 'building' ? [new T.Box3().setFromObject(p.model.group)] : [],
+  );
   for (const deck of ctx.wsurf ?? []) {
     const halfX = (Math.abs(deck.c) * deck.w + Math.abs(deck.s) * deck.d) / 2;
     const halfZ = (Math.abs(deck.s) * deck.w + Math.abs(deck.c) * deck.d) / 2;

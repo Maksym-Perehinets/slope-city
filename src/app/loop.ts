@@ -38,11 +38,11 @@ export function startLoop(): void {
     const e = ev as CustomEvent<{ setRows(sel: string, rows: object[]): void }>;
     e.detail.setRows(
       '#ppl',
-      (town.list ?? []).map((p) => ({
+      town.list.map((p) => ({
         No: p.no,
         Building: p.n,
         People: p.who,
-        Beds: p.beds || 0,
+        Beds: p.beds,
       })),
     );
   });

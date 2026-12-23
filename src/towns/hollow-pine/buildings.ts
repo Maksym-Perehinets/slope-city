@@ -1,27 +1,62 @@
 import { Box3, Group, Mesh, Vector3, type Object3D } from 'three';
-import type { Box, Interior, Room } from '../../engine/types';
+import type { Interior, Room } from '../../engine/types';
 import type { Collector } from '../../interior/collision';
 import { material } from '../../engine/materials';
 import { model, hasModel } from '../../engine/model';
 import { R } from '../../engine/random';
+import type { BuildingData, BuildingModel, Fixture, Point3, Stair } from '../types';
 
 interface Layout {
   rooms: Omit<Room, 'n' | 't' | 'beds'>[];
   structural: Collector;
-  smoke: number[][];
+  smoke: Point3[];
   top: number;
-  stair: (Box & { h: number }) | null;
+  stair: Stair | null;
   draws: number;
   textures: string[];
 }
 
 const layouts = import.meta.glob<Layout>('./assets/*.json', { eager: true, import: 'default' });
 
-export interface Fixture extends Box {
+const layers = ['ground', 'roof', 'up'] as const;
+
+/** The `hp*` custom properties that Blender exports on every part of a building. */
+interface PartInfo {
+  layer: (typeof layers)[number];
   kind: string;
   id: string;
-  fi: number;
-  sleeps: number;
+  /** Shared GLB that replaces this part. */
+  model?: string;
+  furniture?: {
+    /** Floor, row and column of the room. */
+    room: string;
+    /** Stacked goods with the same placement share a footprint. */
+    placement: string;
+    solid: boolean;
+    sleeps: number;
+  };
+}
+
+function partInfo(node: Object3D, building: string): PartInfo {
+  const extras: Record<string, unknown> = node.userData;
+  const invalid = (key: string) => new Error(`Invalid ${key} in ${building}: ${node.name}`);
+  function text(key: string): string {
+    const value = extras[key];
+    if (typeof value !== 'string' || !value) throw invalid(key);
+    return value;
+  }
+  const layer = layers.find((name) => name === extras.hpLayer);
+  if (!layer) throw invalid('hpLayer');
+  const part: PartInfo = { layer, kind: text('hpKind'), id: text('hpId') };
+  if (extras.hpModel !== undefined) part.model = text('hpModel');
+  // The shell has neither key. Furniture needs both.
+  if (extras.hpRoom === undefined && extras.hpPlacement === undefined) return part;
+  const { hpSolid: solid, hpSleeps: sleeps = 0 } = extras;
+  if (typeof solid !== 'boolean') throw invalid('hpSolid');
+  if (typeof sleeps !== 'number' || !Number.isSafeInteger(sleeps) || sleeps < 0)
+    throw invalid('hpSleeps');
+  part.furniture = { room: text('hpRoom'), placement: text('hpPlacement'), solid, sleeps };
+  return part;
 }
 
 function bounds(part: Object3D): Box3 {
@@ -55,7 +90,7 @@ function stove(node: Object3D): Group {
   return part;
 }
 
-function solid({ col, surf }: Collector, room: Room, box: Box3) {
+function addSolid({ col, surf }: Collector, room: Room, box: Box3) {
   const {
     min: { x: x0, z: z0 },
     max: { x: x1, z: z1, y: top },
@@ -71,7 +106,11 @@ function solid({ col, surf }: Collector, room: Room, box: Box3) {
   );
 }
 
-export function authoredBuilding(interior: Interior): Group {
+/** Load a building's model, rooms, furniture and collision, all in building-local metres. */
+export function authoredBuilding(interior: Interior): {
+  data: BuildingData;
+  model: BuildingModel;
+} {
   const id = interior.building;
   const layout = layouts['./assets/' + id + '.json'];
   if (!layout) throw new Error('Missing layout for ' + id + '.json');
@@ -91,10 +130,10 @@ export function authoredBuilding(interior: Interior): Group {
   // Replay these in placement order so edits do not move the forest or recolour later buildings.
   for (let i = 0; i < layout.draws; i++) R();
   layout.textures.forEach((key) => material(key));
-  const root = new Group(),
+  const group = new Group(),
     roof = new Group(),
     up = new Group();
-  root.add(roof, up);
+  group.add(roof, up);
   roof.userData.layer = 'roof';
   up.userData.layer = 'up';
   const rooms: Room[] = layout.rooms.map((room) => {
@@ -111,63 +150,51 @@ export function authoredBuilding(interior: Interior): Group {
   const seen = new Set<string>();
   const stacks = new Map<string, { room: Room; box: Box3 }>();
   for (const node of [...model(id).children]) {
-    const {
-      hpLayer,
-      hpKind,
-      hpId,
-      hpRoom,
-      hpSolid,
-      hpSleeps = 0,
-      hpModel,
-      hpPlacement,
-    } = node.userData;
-    if (!hpId || !hpKind || seen.has(hpId) || !['ground', 'roof', 'up'].includes(hpLayer))
-      throw new Error('Invalid building node in ' + id + ': ' + node.name);
-    seen.add(hpId);
-    const target = hpLayer === 'up' ? up : hpLayer === 'roof' ? roof : root;
+    const info = partInfo(node, id);
+    if (seen.has(info.id)) throw new Error(`Duplicate part ${info.id} in ${id}`);
+    seen.add(info.id);
+    const target = info.layer === 'up' ? up : info.layer === 'roof' ? roof : group;
     const part =
-      hpKind === 'stove' ? stove(node) : hpModel && hasModel(hpModel) ? model(hpModel) : node;
+      info.kind === 'stove'
+        ? stove(node)
+        : info.model && hasModel(info.model)
+          ? model(info.model)
+          : node;
     if (part !== node) {
       part.position.copy(node.position);
       part.quaternion.copy(node.quaternion);
       part.scale.copy(node.scale);
     }
     target.add(part);
-    if (!hpRoom) continue;
-    const room = rooms.find((r) => [r.fi, r.ri, r.ci].join('-') === hpRoom);
-    if (!room) throw new Error(`Unknown room ${hpRoom} for ${hpId} in ${id}`);
+    if (!info.furniture) continue;
+    const { room: roomId, placement, solid, sleeps } = info.furniture;
+    const room = rooms.find((r) => [r.fi, r.ri, r.ci].join('-') === roomId);
+    if (!room) throw new Error(`Unknown room ${roomId} for ${info.id} in ${id}`);
     const box = bounds(part);
-    if (box.isEmpty()) throw new Error(`Empty fixture ${hpId} in ${id}`);
+    if (box.isEmpty()) throw new Error(`Empty fixture ${info.id} in ${id}`);
     fixtures.push({
-      kind: hpKind,
-      id: hpId,
+      kind: info.kind,
+      id: info.id,
       fi: room.fi,
-      sleeps: hpSleeps,
+      sleeps,
       x0: box.min.x,
       x1: box.max.x,
       z0: box.min.z,
       z1: box.max.z,
     });
-    // The bake removes meshes. Preserve sleeping capacity on the building.
-    root.userData.sleeps = (root.userData.sleeps ?? 0) + hpSleeps;
-    if (!hpSolid) continue;
-    if (['crate', 'barrel', 'sack'].includes(hpKind) && hpPlacement !== hpId) {
-      const stack = stacks.get(hpPlacement);
+    if (!solid) continue;
+    if (['crate', 'barrel', 'sack'].includes(info.kind) && placement !== info.id) {
+      const stack = stacks.get(placement);
       if (stack) stack.box.union(box);
-      else stacks.set(hpPlacement, { room, box });
-    } else solid(collision, room, box);
+      else stacks.set(placement, { room, box });
+    } else addSolid(collision, room, box);
   }
   if (!fixtures.length) throw new Error('Missing fixtures in ' + id + '.glb');
-  for (const { room, box } of stacks.values()) solid(collision, room, box);
+  for (const { room, box } of stacks.values()) addSolid(collision, room, box);
   const { top, smoke, stair } = layout;
-  Object.assign(root.userData, {
-    ...collision,
-    rooms,
-    fixtures,
-    top,
-    smoke,
-    stair,
-    L: { roof, up },
-  });
-  return root;
+  const sleeps = fixtures.reduce((sum, fixture) => sum + fixture.sleeps, 0);
+  return {
+    data: { ...collision, rooms, fixtures, stair, smoke, top, sleeps },
+    model: { group, roof, up },
+  };
 }

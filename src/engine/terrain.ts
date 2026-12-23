@@ -46,7 +46,6 @@ export const terrain = (
   m.castShadow = !!o.cast;
   m.userData.keep = 1;
   root.add(m);
-  root.userData.C = o.C;
   return m;
 };
 

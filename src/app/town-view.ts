@@ -36,9 +36,9 @@ export function shot(i: number, scroll = false): void {
   clearInside(st);
   if (s.ins) {
     const ins = s.ins;
-    const p = st.list?.find((q) => q.n === ins.n);
+    const p = st.list.find((q) => q.n === ins.n);
     if (p) {
-      showB(p.no!);
+      showB(p.no);
       setInside(st, p, ins.mode, ins.fl);
     }
   } else fly(vec(st, s.p, s.abs), vec(st, s.g, s.abs));

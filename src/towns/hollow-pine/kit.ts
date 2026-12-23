@@ -1,10 +1,10 @@
 /* Small helpers shared by the town parts. */
 import * as T from 'three';
 import * as E from '../../engine';
-import type { Lamp, Place, TownCtx } from '../types';
+import type { BuildingPlan, Lamp, TownCtx } from '../types';
 
 /** World x and z of a point given in a place's local metres. */
-export function toWorld(place: Pick<Place, 'x' | 'z' | 'ry'>, x: number, z: number): E.Vec2 {
+export function toWorld(place: Pick<BuildingPlan, 'x' | 'z' | 'ry'>, x: number, z: number): E.Vec2 {
   const [dx, dz] = E.rot2(x, z, place.ry);
   return [place.x + dx, place.z + dz];
 }

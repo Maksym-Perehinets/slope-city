@@ -76,10 +76,6 @@ export const fence = (
     }
   }
 };
-/** Record a line for the 2D plan (roads, paths, fences) on the scene root. */
-export const line = (root: T.Object3D, pts: number[][], w: number, c: string, dash?: boolean) => {
-  (root.userData.lines || (root.userData.lines = [])).push({ pts, w, c, dash });
-};
 export const grave = (
   p: T.Object3D,
   H: HeightFn,

@@ -6,13 +6,13 @@ import { RC, floorSVG } from './floorplan';
 import { fly } from './scene';
 import { oc, town, view } from './state';
 import { WK, walkStop } from './walk';
-import type { Place } from '../towns';
+import type { BuildingPlace } from '../towns';
 import type { TownState } from './types';
 
 /* The building panel, cutaway and stand-inside views. */
 export function showB(n: number): void {
   const st = town,
-    p = st.list?.find((q) => q.no === n);
+    p = st.list.find((q) => q.no === n);
   if (!p) return;
   st.selB = n;
   const D = st.v.interiors.buildings[p.n];
@@ -41,10 +41,10 @@ export function showB(n: number): void {
     )
       .map((c) => `<span style="--k:${c[0]}">${c[1]}</span>`)
       .join('')}<span style="--k:#c9b48a">Bed</span></div></div>
- <div class="info"><h3>${esc(p.n)}</h3><p class="meta"><span>No. <b>${p.no}</b></span><span>${esc(D.role)}</span><span><b>${p.beds || 0}</b> ${p.beds === 1 ? 'bed' : 'beds'}</span><span>${D.fl.length} ${D.fl.length > 1 ? 'floors' : 'floor'}</span></p><p class="why"><strong>Why it stands here</strong>${esc(D.why)}</p><p class="meta">${esc(p.who)}</p><ol class="rooms">${rooms}</ol><div id="insbar" class="insbar">${p.g && p.g.userData.L ? `<button data-act="cut" aria-pressed="false">Cutaway</button><button data-act="eye" aria-pressed="false">Stand inside</button><button data-act="walk" aria-pressed="false">Walk inside</button>${(p.o.fl ?? 1) > 1 ? `<button data-fl="0" aria-pressed="false">${esc(D.fl[0].n)}</button><button data-fl="1" aria-pressed="false">${esc(D.fl[1].n)}</button>` : ''}<button data-act="out" aria-pressed="false">Outside</button>` : ''}<button class="go3d" data-n="${p.no}">Fly to it</button></div></div>`;
+ <div class="info"><h3>${esc(p.n)}</h3><p class="meta"><span>No. <b>${p.no}</b></span><span>${esc(D.role)}</span><span><b>${p.beds}</b> ${p.beds === 1 ? 'bed' : 'beds'}</span><span>${D.fl.length} ${D.fl.length > 1 ? 'floors' : 'floor'}</span></p><p class="why"><strong>Why it stands here</strong>${esc(D.why)}</p><p class="meta">${esc(p.who)}</p><ol class="rooms">${rooms}</ol><div id="insbar" class="insbar"><button data-act="cut" aria-pressed="false">Cutaway</button><button data-act="eye" aria-pressed="false">Stand inside</button><button data-act="walk" aria-pressed="false">Walk inside</button>${(p.o.fl ?? 1) > 1 ? `<button data-fl="0" aria-pressed="false">${esc(D.fl[0].n)}</button><button data-fl="1" aria-pressed="false">${esc(D.fl[1].n)}</button>` : ''}<button data-act="out" aria-pressed="false">Outside</button><button class="go3d" data-n="${p.no}">Fly to it</button></div></div>`;
 }
 export function inside(st: TownState): void {
-  const list = st.list ?? [];
+  const list = st.list;
   $('bchips').innerHTML = list
     .map((p) => `<button data-b="${p.no}" aria-pressed="false"><b>${p.no}</b>${esc(p.n)}</button>`)
     .join('');
@@ -55,14 +55,18 @@ export function inside(st: TownState): void {
         `<div><b>${esc(v[1])}</b><strong>${esc(v[0])}</strong><small>${esc(v[2])}</small><p>${esc(v[3])}</p></div>`,
     )
     .join('');
-  showB(st.selB || list.find((p) => (p.beds ?? 0) > 2)?.no || 1);
+  showB(st.selB || list.find((p) => p.beds > 2)?.no || 1);
+}
+/** Show or hide the baked meshes of a cutaway layer. */
+function setLayer(layer: T.Group, visible: boolean): void {
+  const baked: T.Mesh[] = layer.userData.baked ?? [];
+  baked.forEach((mesh) => (mesh.visible = visible));
 }
 export function clearInside(st: TownState | undefined): void {
   if (!st || !st.ins) return;
-  const L = st.ins.L;
-  [L.roof, L.up].forEach((G) =>
-    (G.userData.baked || []).forEach((m: T.Mesh) => (m.visible = true)),
-  );
+  const { roof, up } = st.ins.p.model;
+  setLayer(roof, true);
+  setLayer(up, true);
   st.pool.forEach((l) => (l.intensity = 0));
   st.ins = null;
   oc.minDistance = 2;
@@ -70,12 +74,12 @@ export function clearInside(st: TownState | undefined): void {
   const ib = $<HTMLElement>('insbar');
   if (ib) ib.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', 'false'));
 }
-export function lightRooms(st: TownState, p: Place | undefined, fl: number): E.Room[] {
-  const g = p?.g,
+export function lightRooms(st: TownState, p: BuildingPlace | undefined, fl: number): E.Room[] {
+  const g = p?.model.group,
     h = p?.o.h ?? E.HOUSE_DEFAULTS.h;
-  const rooms = (g?.userData.rooms || [])
-    .filter((r: E.Room) => r.fi === fl)
-    .sort((a: E.Room, b: E.Room) => (b.x1 - b.x0) * (b.z1 - b.z0) - (a.x1 - a.x0) * (a.z1 - a.z0));
+  const rooms = (p?.data.rooms ?? [])
+    .filter((r) => r.fi === fl)
+    .sort((a, b) => (b.x1 - b.x0) * (b.z1 - b.z0) - (a.x1 - a.x0) * (a.z1 - a.z0));
   st.pool.forEach((l, i) => {
     const r = rooms[i];
     if (!g || !r) {
@@ -91,21 +95,19 @@ export function lightRooms(st: TownState, p: Place | undefined, fl: number): E.R
   });
   return rooms;
 }
-export function setInside(st: TownState, p: Place, mode: string, fl?: number): boolean {
+export function setInside(st: TownState, p: BuildingPlace, mode: string, fl?: number): void {
   if (WK.on) walkStop();
   clearInside(st);
-  const L = p.g && p.g.userData.L;
-  if (!L) return false;
   const f = Math.min(fl || 0, (p.o.fl || 1) - 1);
   fl = f;
   const cut = mode === 'cut';
   if (cut) {
-    (L.roof.userData.baked || []).forEach((m: T.Mesh) => (m.visible = false));
-    if (fl === 0) (L.up.userData.baked || []).forEach((m: T.Mesh) => (m.visible = false));
+    setLayer(p.model.roof, false);
+    if (fl === 0) setLayer(p.model.up, false);
   }
-  st.ins = { p, mode, fl: f, L };
+  st.ins = { p, mode, fl: f };
   view.r.shadowMap.needsUpdate = true;
-  const g = p.g!,
+  const g = p.model.group,
     o = p.o,
     h = o.h ?? E.HOUSE_DEFAULTS.h;
   const rooms = lightRooms(st, p, fl);
@@ -141,5 +143,4 @@ export function setInside(st: TownState, p: Place, mode: string, fl?: number): b
         ),
       ),
     );
-  return true;
 }

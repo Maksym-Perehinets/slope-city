@@ -5,7 +5,6 @@ import { town, view } from '../src/app/state';
 import { WK, spawnAt, walkData, walkStart, walkStop, walkTick } from '../src/app/walk';
 import { clearInside, setInside } from '../src/app/buildings';
 import { floorSVG } from '../src/app/floorplan';
-import type { Fixture } from '../src/towns/hollow-pine/buildings';
 import type { Box } from '../src/engine/types';
 import type { ColSeg } from '../src/interior/collision';
 
@@ -33,7 +32,7 @@ const inside = (b: Box, p: Point, margin = 0) =>
   p.x >= b.x0 + margin && p.x <= b.x1 - margin && p.z >= b.z0 + margin && p.z <= b.z1 - margin;
 
 // Search each floor independently, then walk the paths through the real movement code.
-function flood(start: Point, w: number, d: number, y: number, walls: ColSeg[], stair?: Box) {
+function flood(start: Point, w: number, d: number, y: number, walls: ColSeg[], stair: Box | null) {
   const segs = walls.filter((s) => s[4] < y + 1.75 && s[5] > y + 0.3);
   const queue: Point[] = [start];
   const seen = new Set<number>([0]);
@@ -110,7 +109,7 @@ export function checkWalk() {
   for (const b of data.blds) {
     const { p, g, w, d, stair: s } = b;
     const test = (ok: boolean, label: string) => check(ok, p.n + ' ' + label);
-    const fixtures: Fixture[] | undefined = g.userData.fixtures;
+    const { fixtures, col, sleeps } = p.data;
     const interior = town.v.interiors.buildings[p.n];
     const expected = fixtureCounts[interior.building];
     if (!Array.isArray(fixtures)) {
@@ -138,8 +137,6 @@ export function checkWalk() {
         }
       }
     }
-    let sleeps = 0;
-    g.traverse((o) => (sleeps += o.userData.sleeps || 0));
     test(sleeps === p.beds && sleeps === b.rooms.reduce((n, r) => n + r.beds, 0), 'beds ' + sleeps);
     beds += sleeps;
     for (const r of b.rooms) {
@@ -149,10 +146,9 @@ export function checkWalk() {
           used.some((a) => a.z1 - a.z0 > 0.8 && a.x1 - a.x0 > 0.6),
           r.n + ' furniture missing',
         );
-      const segments: ColSeg[] = g.userData.col;
       used.forEach((a, i) => {
         furniture++;
-        const edges = segments.filter(
+        const edges = col.filter(
           ([x, z, X, Z, y]) => y === r.y && inside(a, { x, z }) && inside(a, { x: X, z: Z }),
         );
         test(edges.length >= 4, r.n + ' furniture collision');
@@ -188,7 +184,7 @@ export function checkWalk() {
       return (reverse ? path : path.reverse()).every((q) => move(q));
     };
     function floor(fi: number, start: Point) {
-      const points = flood(start, w, d, fi * b.h + 0.03, g.userData.col, s);
+      const points = flood(start, w, d, fi * b.h + 0.03, col, s);
       for (const r of b.rooms.filter((r) => r.fi === fi)) {
         const dest = points.find((q) => inside(r, q, 0.65));
         if (/^Cell /.test(r.n)) {
@@ -300,7 +296,7 @@ export function checkWalk() {
       setInside(town, b.p, 'cut', fi);
       check(eye !== '[]' && lighting() === eye, b.p.n + ' floor ' + fi + ' lighting');
       const showUpper = fi > 0;
-      const { roof, up } = b.g.userData.L;
+      const { roof, up } = b.p.model;
       const roofs: Mesh[] = roof.userData.baked ?? [];
       const upper: Mesh[] = up.userData.baked ?? [];
       check(
