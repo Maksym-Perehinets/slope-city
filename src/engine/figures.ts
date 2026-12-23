@@ -28,6 +28,39 @@ export interface Figure {
   group: T.Group;
   legs: T.Group[];
   arms: T.Group[];
+  /** Turn around x. Knees bend with positive and elbows with negative angles. */
+  knees: T.Group[];
+  elbows: T.Group[];
+  eyes: T.Object3D;
+  /** Skirt or tails of a long coat below the waist. */
+  skirt?: T.Object3D;
+  /** Takes the place of the skirt on a chair. */
+  lap?: T.Object3D;
+}
+
+/** Angles in radians. All 0 is an arm that hangs down. */
+export interface ArmPose {
+  /** Forward and up from the shoulder. */
+  raise: number;
+  /** At the elbow. */
+  bend: number;
+  /** Turn the bent forearm in front of the body. */
+  across?: number;
+}
+
+/** What someone does with their body. Leave everything out to stand still. Heights are in metres. */
+export interface FigurePose {
+  /** Place in the stride in radians. A full turn is two steps. */
+  phase?: number;
+  /** How far the legs swing, from 0 when standing to 1 when walking. */
+  stride?: number;
+  /** Top of the seat they sit on, above the floor. */
+  seat?: number;
+  /** Top of the mattress they lie on, above the floor. The head points to -z. */
+  bed?: number;
+  asleep?: boolean;
+  /** Right arm, then left. Without a value the arm hangs down or swings with the steps. */
+  arms?: [ArmPose?, ArmPose?];
 }
 
 export interface HorseOpts {
@@ -92,17 +125,18 @@ const HAIRS = ['#2a1e14', '#5a3a20', '#8a8478', '#6a3018'],
  * Its arguments were picked so that the townspeople differ.
  */
 function outfit(o: PersonOpts, long: boolean, trait: (n: number) => number): string[] {
-  if (o.apron) return ['Shirt', 'Apron', 'Head_man', 'Hair_short', 'Moustache'];
+  if (o.apron) return ['Shirt', 'Apron', 'Head_man', 'Eyes', 'Hair_short', 'Moustache'];
   const scarf = trait(15) < 0.5;
   if (o.dress)
     return [
       'Dress',
       'Head_woman',
+      'Eyes',
       'Hair_long',
       o.nohat ? 'Bun' : 'Bonnet',
       long || !scarf ? 'Shawl' : 'Scarf',
     ];
-  const parts = [long ? 'Coat_long' : 'Coat_short', 'Head_man', 'Hair_short'];
+  const parts = [long ? 'Coat_long' : 'Coat_short', 'Head_man', 'Eyes', 'Hair_short'];
   if (!o.nohat)
     parts.push(['Hat_wide', 'Hat_wide', 'Hat_bowler', 'Hat_fur'][Math.floor(trait(30) * 4)]);
   const beard = Math.floor(trait(38) * 3);
@@ -157,39 +191,152 @@ export const figure = (
   g.name = 'person';
   g.scale.setScalar(s);
   for (const name of outfit(o, long, trait)) g.add(part(name));
-  const limb = (name: string) => {
-    const mesh = part(name),
-      joint = grp(g, mesh.position.x, mesh.position.y, mesh.position.z);
-    joint.add(mesh);
-    mesh.position.set(0, 0, 0);
-    return joint;
-  };
-  // The skirt hides the legs.
-  const legs = ['Leg_right', 'Leg_left'].map((name) => (o.dress ? grp(g) : limb(name)));
-  const arms = ['right', 'left'].map((side, i) => {
-    const arm = limb((o.apron ? 'Arm_shirt_' : 'Arm_coat_') + side);
-    arm.rotation.x = swing[i];
-    arm.rotation.z = i ? 0.08 : -0.08;
-    if (o.dress) {
-      arm.position.x *= 0.88;
-      arm.scale.set(0.88, 1, 0.88);
+  const below = o.dress ? 'Skirt' : long && !o.apron ? 'Coat_tails' : undefined;
+  const skirt = below && part(below);
+  if (skirt) g.add(skirt);
+  const lap = o.dress ? part('Skirt_seated') : undefined;
+  if (lap) {
+    lap.visible = false;
+    g.add(lap);
+  }
+  /** Two parts that hang on a joint each. `width` makes them slimmer. */
+  const limb = (upper: T.Object3D, lower: T.Object3D, width = 1) => {
+    const { x, y, z } = upper.position,
+      joint = grp(g, x * width, y, z),
+      end = lower.position.clone().sub(upper.position),
+      hinge = grp(joint, end.x * width, end.y, end.z * width);
+    joint.add(upper);
+    hinge.add(lower);
+    for (const mesh of [upper, lower]) {
+      mesh.position.set(0, 0, 0);
+      mesh.scale.set(width, 1, width);
     }
+    return { joint, hinge };
+  };
+  const legs = ['right', 'left'].map((side) => {
+    const thigh = part('Leg_' + side),
+      leg = limb(thigh, part((o.dress ? 'Boot_' : 'Shin_') + side));
+    // The skirt hides it.
+    if (o.dress) leg.joint.remove(thigh);
+    return leg;
+  });
+  const arms = ['right', 'left'].map((side, i) => {
+    const cut = (o.apron ? 'shirt_' : 'coat_') + side,
+      arm = limb(part('Arm_' + cut), part('Forearm_' + cut), o.dress ? 0.88 : 1);
+    arm.joint.rotation.x = swing[i];
+    arm.joint.rotation.z = i ? 0.08 : -0.08;
     return arm;
   });
   if (o.apron) {
-    const skirt = part('Apron_skirt');
-    g.add(skirt);
+    const cloth = part('Apron_skirt');
+    g.add(cloth);
     // The cloth lies on the leading thigh. It turns here because callers only move the limbs.
-    skirt.traverse((mesh) => {
+    cloth.traverse((mesh) => {
       mesh.onBeforeRender = () => {
-        skirt.rotation.x = 0.75 * Math.min(0, legs[0].rotation.x, legs[1].rotation.x);
-        skirt.updateMatrixWorld();
+        const thigh = Math.min(0, ...legs.map(({ joint }) => joint.rotation.x));
+        // On a chair it lies in the lap as far as the knees.
+        const flat = T.MathUtils.clamp((-thigh - 0.6) * 2, 0, 1);
+        cloth.rotation.x = (0.75 + 0.15 * flat) * thigh;
+        cloth.position.y = 1 - 0.12 * flat;
+        cloth.scale.y = 1 - 0.25 * flat;
+        cloth.updateMatrixWorld();
       };
     });
   }
-  return { group: g, legs, arms };
+  return {
+    group: g,
+    legs: legs.map(({ joint }) => joint),
+    knees: legs.map(({ hinge }) => hinge),
+    arms: arms.map(({ joint }) => joint),
+    elbows: arms.map(({ hinge }) => hinge),
+    eyes: g.getObjectByName('Eyes')!,
+    skirt,
+    lap,
+  };
 };
-export const person = (...args: Parameters<typeof figure>): T.Group => figure(...args).group;
+/** Someone who only stands there and can be baked. */
+export const person = (...args: Parameters<typeof figure>): T.Group => {
+  const { group, lap } = figure(...args);
+  if (lap) group.remove(lap);
+  return group;
+};
+
+/** From the middle of a body to its back, and from there to the soles of someone lying down. */
+const BACK = 0.155,
+  HALF_LENGTH = 0.92,
+  /** From the hip joint down to the seat. */
+  SEAT = 0.1;
+const IN_LAP: ArmPose = { raise: 0.05, bend: 1, across: 0.5 };
+
+/**
+ * Put a figure into a pose. It moves `group` within its parent, so give every living person a
+ * parent that stands on the floor and turns.
+ */
+export function poseFigure(figure: Figure, pose: FigurePose): void {
+  const { group, legs, knees, arms, elbows, eyes, skirt, lap } = figure;
+  const { phase = 0, stride = 0, seat, bed, asleep } = pose;
+  const sitting = seat !== undefined,
+    lying = bed !== undefined,
+    size = group.scale.y,
+    hip = legs[0].position.y,
+    thigh = -knees[0].position.y;
+  group.rotation.x = lying ? -Math.PI / 2 : 0;
+  group.position.y = group.position.z = 0;
+  const swing = stride * (lap ? 0.4 : 0.42);
+  let sole = Infinity;
+  legs.forEach((leg, i) => {
+    const at = phase + i * Math.PI,
+      knee = knees[i];
+    leg.rotation.x = Math.sin(at) * swing;
+    // The knee bends while the leg swings forward.
+    knee.rotation.x = stride * (0.1 + 0.75 * Math.max(0, -Math.cos(at)));
+    if (lap) {
+      // Her feet stand in front of the hips, so short steps with level boots keep them near the
+      // hem and out of the floor. In bed they lie flat.
+      const lift = 0.1 * stride * Math.max(0, -Math.cos(at));
+      leg.rotation.x = Math.min(leg.rotation.x, 0.4 * leg.rotation.x) - lift;
+      knee.rotation.x = Math.max(0, -leg.rotation.x);
+      if (lying) leg.rotation.x = 0.16;
+    }
+    const turn = leg.rotation.x + knee.rotation.x;
+    for (const z of lap ? [0.06, 0.335] : [-0.1, 0.18])
+      sole = Math.min(
+        sole,
+        hip -
+          thigh * Math.cos(leg.rotation.x) -
+          (hip - thigh) * Math.cos(turn) -
+          z * Math.sin(turn),
+      );
+  });
+  if (lying) {
+    group.position.y = bed + BACK * size;
+    group.position.z = HALF_LENGTH;
+  } else if (sitting) {
+    const height = seat / size + SEAT;
+    // The shins stand upright on the floor. From a high stool the legs hang down.
+    const angle = Math.acos(T.MathUtils.clamp((height - hip + thigh) / thigh, -0.5, 1));
+    legs.forEach((leg) => (leg.rotation.x = -angle));
+    knees.forEach((knee) => (knee.rotation.x = angle));
+    group.position.y = (height - hip) * size;
+  } else group.position.y = -sole * size;
+
+  arms.forEach((arm, i) => {
+    const {
+      raise,
+      bend,
+      across = 0,
+    } = pose.arms?.[i] ?? (sitting ? IN_LAP : { raise: legs[i].rotation.x, bend: 0.3 * stride });
+    const inward = i ? -1 : 1;
+    arm.rotation.set(-raise, inward * across, inward * -0.08);
+    elbows[i].rotation.x = -bend;
+  });
+  eyes.scale.y = asleep ? 0.25 : 1;
+  if (lap) lap.visible = sitting;
+  if (!skirt) return;
+  skirt.visible = !(sitting && lap);
+  // It widens with the steps, lies flat in bed and folds up on a chair.
+  skirt.scale.set(1, sitting ? 0.33 : 1, lying ? 0.55 : 1 + 0.15 * stride);
+}
 
 /* ---------- horses from `horse.glb` ---------- */
 /* Colours in the Blender source that change with the horse. */
