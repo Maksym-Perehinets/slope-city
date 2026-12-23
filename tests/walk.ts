@@ -70,6 +70,54 @@ function flood(start: Point, w: number, d: number, y: number, walls: ColSeg[], s
   }
   return queue;
 }
+// Approximate world centres in metres, and where to come from. Update after reviewed moves.
+const solids: [label: string, x: number, z: number, fromX: number, fromZ: number][] = [
+  ['sleigh', -23.2, 26.7, 3, 0],
+  ['trough', -25.2, 15.4, 3, 0],
+  ['woodpile', -48.4, -25.5, 0, 3],
+  ['outhouse', -1.1, 19.8, 3, 0],
+  ['chimney', -48.4, -16.2, -3, 0],
+  ['street lamp post', -28.7, 5, 2, 0],
+  ['hitching rail', -30.5, -53.5, 0.3, 4.5],
+  ['corral', -54.9, 24.7, -2, 0],
+  ['graveyard fence', 56.8, 24.4, 2, 0],
+  ['grave', 51.3, 20, -2, 0],
+  ['person', -32.85, -21.03, 2, 0],
+  ['antler stake', 42.8, -48, 2, 0],
+  ['bone figure', 36.8, -48, 0, 2],
+  ['mine cart', -84.6, -59, 0, 2.5],
+  ['mine rock', -90, -56, 3, 2],
+  ['flume post', 2.7, -10, -2, 0],
+  ['water wheel', 3.3, 1, 0, 5],
+  ['rock', 63, 12.7, -4, 0],
+  ['stump', -55.4, -22.7, 0, 2],
+  ['porch side', -59.1, -18.9, 0, 2],
+];
+
+/** Walk outdoors from one point to another. */
+function cross(from: Point, to: Point) {
+  const pos = WK.p.clone().set(from.x, town.ctx.H(from.x, from.z), from.z);
+  walkStart({ p: pos, yaw: 0 });
+  return walkTo(to);
+}
+
+function checkOutdoors(check: (ok: boolean, what: string) => void) {
+  for (const [label, x, z, dx, dz] of solids) {
+    cross({ x: x + dx, z: z + dz }, { x, z });
+    const left = Math.hypot(WK.p.x - x, WK.p.z - z);
+    check(left > 0.3 && left < Math.hypot(dx, dz) - 0.2, `${label} stops at ${left.toFixed(2)} m`);
+  }
+  const livery = town.list.find((p) => p.n === 'Livery stable')!;
+  const { x, z } = livery.model.group.position;
+  const [c, s] = [Math.cos(livery.ry), Math.sin(livery.ry)];
+  const local = (lx: number, lz: number) => ({ x: x + lx * c + lz * s, z: z - lx * s + lz * c });
+  // The metre between the stable and the corral is the way in.
+  const [outside, inside] = [local(-8, -7.5), local(-3, -7.5)];
+  check(cross(outside, inside) && walkTo(outside), 'corral entrance');
+  // The shafts of the sleigh lie on the snow.
+  check(cross({ x: -20.3, z: 29 }, { x: -20.3, z: 25 }), 'sleigh shafts');
+}
+
 function walkTo(dest: Point) {
   const dx = dest.x - WK.p.x,
     dz = dest.z - WK.p.z;
@@ -283,6 +331,7 @@ export function checkWalk() {
       'bridge ' + sign,
     );
   }
+  checkOutdoors(check);
   walkStop();
   const lighting = () =>
     JSON.stringify(

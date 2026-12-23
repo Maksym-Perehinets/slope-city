@@ -1,10 +1,11 @@
 /* Where the 15 buildings stand, their pads and door lamps. Rooms live in interiors.ts. */
 import * as T from 'three';
 import * as E from '../../engine';
-import type { BuildingPlace, BuildingPlan, DoorLamp, TownCtx } from '../types';
+import { STEP_HEIGHT } from '../../sim/movement';
+import type { BuildingData, BuildingPlace, BuildingPlan, DoorLamp, TownCtx } from '../types';
 import { authoredBuilding } from './buildings';
 import { interiors } from './interiors';
-import { addLamp, toWorld } from './kit';
+import { addLamp, solidBox, solidLine, toWorld } from './kit';
 import porch from './porch.json';
 import { naturalHeight, riverCenterX, streetBend, streetCenterX } from './ground';
 import { bridgeZ } from './terrain';
@@ -255,11 +256,30 @@ export function placeBuildings(ctx: TownCtx, plans: BuildingPlan[]): BuildingPla
     E.put(ctx.root, group, plan.x, plan.z, plan.ry, y, ctx.H, plan.piles ? plan.o : undefined);
     group.updateMatrixWorld(true);
     data.smoke.forEach((p) => ctx.smoke.push(group.localToWorld(new T.Vector3(...p))));
+    addOuterBarriers(ctx, plan, data);
     if (plan.lamp) addDoorLamp(ctx, plan, plan.lamp, y);
     const building: BuildingPlace = { ...plan, kind: 'building', no: i + 1, y, data, model };
     ctx.places.push(building);
     return building;
   });
+}
+
+/** Chimneys and false fronts outside the walls, and porches too high to step onto from the side. */
+function addOuterBarriers(ctx: TownCtx, plan: BuildingPlan, { smoke }: BuildingData) {
+  const chimney = 0.5;
+  for (const [x, , z] of smoke)
+    solidBox(ctx, plan, {
+      x0: x - chimney,
+      x1: x + chimney,
+      z0: z - chimney,
+      z1: z + chimney,
+    });
+  const { w, d, ff, door = 0, dw = 1.3, porch, gh = E.HOUSE_DEFAULTS.gh } = plan.o;
+  if (ff)
+    for (const side of [-1, 1])
+      solidLine(ctx, plan, [(side * w) / 2, d / 2 + 0.2], [door + (side * dw) / 2, d / 2 + 0.2], 3);
+  if (!porch || gh <= STEP_HEIGHT) return;
+  for (const x of [-w / 2, w / 2]) solidLine(ctx, plan, [x, d / 2], [x, d / 2 + porch.d], gh);
 }
 
 function addDoorLamp(ctx: TownCtx, building: BuildingPlan, spec: DoorLamp, floorY: number) {
