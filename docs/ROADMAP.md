@@ -103,7 +103,7 @@ server with no viewers continues normally.
 
 - [x] Give the barman a bed, a shift and a route between the bedroom and bar.
 - [x] Let him open up, use the lamp and close for the night.
-- [ ] Give him basic needs.
+- [x] Give him basic needs.
 - [x] Check that he can recover from a blocked route and resume his routine
       after a save.
 - [x] Follow him on either device.

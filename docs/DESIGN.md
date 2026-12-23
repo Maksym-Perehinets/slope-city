@@ -27,7 +27,7 @@ Read this before a big change. It records what the owner asked for, what was dec
 - [Overlap QA](workflows/testing.md#texture-and-fixture-overlaps) clips placed triangles before baking and samples visibility to catch depth conflicts without tying tests to a GPU. It can miss contacts visible only from other angles.
 - One local service advances elapsed time without viewers. It saves every 30 seconds, on changes and at shutdown to limit disk writes. A crash can lose up to one checkpoint of clock progress. Downtime adds nothing.
 - Start at 17:00 and advance one or ten minutes per second so a fast test reaches dusk at 18:00 and dawn at 06:00 in 78 seconds. Moods remain local.
-- Keep old booleans as manual overrides. The lamp file atomically stores settings, time, residents and the latest 24 changes together so a restart cannot replay a saved transition. That covers about four days. Older history expires.
+- Keep old booleans as manual overrides. The lamp file atomically stores settings, time, residents and the latest 40 changes together so a restart cannot replay a saved transition. That covers more than four days. Older history expires.
 - A private link grants edits for one server run. The viewer removes its fragment and keeps the token in memory so refresh returns to observer mode. Remote sign-in is still open.
 - Pine Knot glass gets one extra baked material so the switch can darken it without changing other lanterns. Zero base intensity keeps flicker and mood changes in sync.
 - The mine rails and cart share a graded snow pad to keep the track grounded across the 2 m terrain grid. The grade follows the existing downhill run.
@@ -58,19 +58,25 @@ Read this before a big change. It records what the owner asked for, what was dec
 - The server reads the town from a [committed JSON file](architecture/interiors.md#world-data-for-the-server) exported by the real browser loader, so furniture is measured in one place. Ground heights come from shared [formulas](../src/towns/hollow-pine/ground.ts) and the exported pads, because a 2 m height grid is up to 1.1 m off at pad edges. The cost is a re-export after layout changes, which QA enforces.
 - Use TypeScript strict mode including `noImplicitAny` to catch missing parameter types across town code and tests.
 - Walking rules live in [src/sim](../src/sim/movement.ts) as plain functions with explicit state, so the player and server residents obey the same walls, stairs and bridge. Lint keeps that folder free of three.js, page and town code.
-- Residents move on the server in [fixed steps of clock time](architecture/walking.md#residents), so ticks and viewers cannot change a day. Long gaps skip whole days because every day is the same. Needs or random choices will require another limit.
+- Residents move on the server in [fixed steps of clock time](architecture/walking.md#residents), so ticks and viewers cannot change a day. Long gaps skip whole days only once his state repeats exactly, which takes at most three days. Random choices would require another limit.
 - Routes come from a grid search over the real collision data, so moved furniture needs no hand-made paths. A search takes about 0.2 s and is remembered for the current walls.
 - The page replays the server's last steps 1.5 s late instead of predicting. That stays correct when residents make their own choices. The cost is a small delay after Pause and Fast.
 - The barman works 14:00 to 01:00, so a new world at 17:00 opens with him behind the bar. He stands near the end of the bottle shelf because the gap in front of it is 2 cm too narrow for a body.
 - Automatic lamps have no timer. The barman lights the porch lamp after dusk and puts it out after closing, so the light always has a cause. If he cannot get there, it stays as it is.
 - He never gets up for the lamp. If the owner picks Automatic while he sleeps or walks to bed, it waits for his next shift. After closing he tries a blocked way for one hour, then goes to bed.
-- One full day brings the lamp to the same state every morning, so long gaps can still skip whole days.
-- He gets up at 13:15 because the way to the front door and the bar takes 39 minutes. The open kitchen door closes the aisle behind the bar, so he goes around through the storeroom.
+- Hunger and tiredness are worked out from the last meal and the last rest, so ticks cannot add rounding errors. Hunger grows during sleep too, which keeps it to one number.
+- He is hungry 6 hours after a meal and tired after 12 hours awake. With those numbers the free hours, the lamp and closing give breakfast, one break and supper every day.
+- Work comes before needs, but a meal or an errand is always finished first, so he never goes back and forth. The cost is a lamp that can wait about half an hour when the owner selects Automatic during a meal.
+- With the kitchen blocked he has a cold meal at the bar instead of going hungry. Needs have no other effect yet: at the top they stop rising.
+- Allowed, wanted and done are three separate steps, so a local AI model can later choose from the allowed actions. The priorities stay the fallback.
+- He gets ready 45 minutes before the shift because the way from bed to the front door and the bar takes 39. The open kitchen door closes the aisle behind the bar, so he goes around through the storeroom.
 - The world data includes the position of named lamps, so moving the lamp also moves the spot where he stands. The cost is a re-export.
 - The page changes an automatic lamp when he is seen there, a moment after the status text. Owner switches show at once.
 - **Follow** is a local view of what the page draws, 1.5 s behind the server. Every other camera move ends it.
 - While following, walls between the camera and him sink to 1.2 m, so the door, partitions and porch work from every side without turning the camera. The town shaders carry one extra test for it. Pixels are unchanged while the walls stand.
 - Following turns panning off, because two fingers always slide a little while they zoom and would lose him. Zoom stays between 2 and 16 m.
+- **Show** looks steeply at him instead of at the whole house, and from the back when he is near the front wall. Partitions and the front wall hid him in the kitchen and at the door.
+- Walls also sink when they hide the table in front of him, because a meal without a table looks like sitting on the floor.
 - Switching Follow off inside closes the roof and steps back to the front of the house. Outside, the camera stays where it is.
 - With reduced motion the camera rests until he is 2.5 m from the middle, then cuts to him.
 - **Cutaway** hides the roof (and the upper floor for a ground-floor view). This needs per-building baking layers (`roof`, `up`).
@@ -93,7 +99,7 @@ Lodge 6, store 3, sheriff 2, doctor 2, school 1, livery 1, saloon 3, assay 1, sm
 - Stairs are steep (about 45 degrees).
 - The player can wade into the river.
 - Door leaves are fixed open. There are no door interactions yet.
-- The barman and the player walk through each other. He has no needs. In the **Show** cutaway the front wall hides him at the front door. **Follow** sinks it.
+- The barman and the player walk through each other. He always sits on the same kitchen chair. His legs have no knees, so they reach under the table.
 - Ideas not started: whole-town .glb export, residents besides the barman, interaction (talk, open, pick up), sound, day and night cycle, the mine interior, the inside of the antler circle story.
 
 ## Reference

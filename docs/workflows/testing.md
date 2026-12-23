@@ -11,8 +11,8 @@ upgrade run `npx playwright install --only-shell chromium`. On a fresh Linux
 runner add `--with-deps`.
 
 Run **`npm run qa`** locally. It runs the build (including TypeScript), lint,
-formatting, [workflow tests](../../tests/workflow.mjs), [resident](../../tests/residents.mjs)
-and [errand tests](../../tests/errands.mjs) and four browser scripts,
+formatting, [workflow tests](../../tests/workflow.mjs), [resident](../../tests/residents.mjs),
+[errand](../../tests/errands.mjs) and [needs tests](../../tests/needs.mjs) and four browser scripts,
 [QA](../../tests/qa.mjs), [porch](../../tests/porch.mjs),
 [barman](../../tests/barman.mjs) and [follow](../../tests/follow.mjs). No running preview,
 browser profile or credentials are needed. Vite uses a free loopback port

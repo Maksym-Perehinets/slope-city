@@ -259,15 +259,15 @@ try {
 
   // Up the stairs and in bed.
   await button(one).click();
-  until(25.65);
+  until(26 + 11 / 60);
   now = await settled(one, url);
   assert.equal(now.floor, 0);
   assert((await visible(one)) > 0.6);
-  until(25.7);
+  until(26 + 13.5 / 60);
   now = await settled(one, url);
   assert.deepEqual([now.floor, now.roof, now.upper], [1, false, true]);
   assert((await visible(one)) > 0.6);
-  until(26);
+  until(27);
   now = await settled(one, url);
   assert.equal(now.floor, 1);
   // The blanket covers the rest of him.
@@ -276,8 +276,30 @@ try {
   now = await ended(one, 'bed');
   assert.deepEqual([now.floor, now.roof, now.upper], [null, true, true]);
 
-  // With reduced motion the camera rests while he stays near the middle, and cuts when he leaves it.
   assert.equal((await look(still)).floor, 1);
+
+  // Show and Follow at every place of his morning.
+  for (const [name, hours, floor, least] of [
+    ['washstand', 34 + 28 / 60, 1, 0.5],
+    ['range', 34 + 57 / 60, 0, 0.5],
+    // The table covers his legs.
+    ['table', 35 + 12 / 60, 0, 0.3],
+    ['porch', 35 + 50 / 60, null, 0.6],
+    ['stove', 36 + 40 / 60, 0, 0.5],
+  ]) {
+    until(hours);
+    await button(one).click();
+    now = await settled(one, url);
+    const followed = await visible(one);
+    await one.locator('#residentShow').click();
+    await waitUntil(one, async () => !(await import('/src/app/state.ts')).state.tw);
+    const shown = await visible(one);
+    assert.equal(now.floor, floor, name);
+    assert.equal((await look(one)).floor, floor, name);
+    assert(followed > least && shown > least, `${name}: ${followed} followed, ${shown} shown`);
+  }
+
+  // With reduced motion the camera rests while he stays near the middle, and cuts when he leaves it.
   until(37.3);
   await still.waitForTimeout(1200);
   const cameras = new Set();
@@ -289,6 +311,13 @@ try {
     cameras.add(camera.join());
   }
   assert(cameras.size <= 2);
+
+  // Show looks from the back at the front door, so the front wall does not hide him.
+  until(37 + 22 / 60);
+  await one.waitForTimeout(1600);
+  await one.locator('#residentShow').click();
+  await waitUntil(one, async () => !(await import('/src/app/state.ts')).state.tw);
+  assert((await visible(one)) > 0.6);
 
   // Full screen on the phone has the same button.
   await still.locator('#fsb').click();
@@ -303,7 +332,9 @@ try {
   assert.deepEqual([other.floor, other.limits, other.sunk], [null, FREE, false]);
   assert.deepEqual(sent, []);
   assert.deepEqual(errors, []);
-  console.log('Follow at the bar, door, porch, stairs and bed, every way to end it passed');
+  console.log(
+    'Follow at the bar, door, porch, stairs, bed and every place of the morning, every way to end it passed',
+  );
 } finally {
   await browser.close();
   await world?.close();

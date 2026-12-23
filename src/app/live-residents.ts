@@ -18,25 +18,70 @@ interface Snapshot {
   residents: (ResidentView & { trail: Pose[] })[];
 }
 
-const LAMP = 'porch-lamp';
 const TEXT: Record<Exclude<Activity, 'toErrand' | 'atErrand'>, string> = {
   asleep: 'Asleep in bed',
   toWork: 'Walking to the bar',
   opening: 'Getting the bar ready',
   working: 'Behind the bar',
   toBed: 'Walking to bed',
+  idle: 'Taking a rest',
 };
-/** On the way to an errand and there. */
-const ERRANDS: Record<string, [string, string]> = {
-  'front-door': ['Walking to the front door', 'Checking the front door'],
-  [LAMP]: ['Walking to the porch lamp', 'At the porch lamp'],
+/** What someone does at one place of an errand. Arms are angles at the shoulders. */
+interface Task {
+  going: string;
+  there: string;
+  arms?: [left: number, right: number];
+  /** How far the arms move back and forth. */
+  sway?: number;
+  seated?: boolean;
+}
+const ERRANDS: Record<string, Task[]> = {
+  'front-door': [{ going: 'Walking to the front door', there: 'Checking the front door' }],
+  'porch-lamp': [
+    { going: 'Walking to the porch lamp', there: 'At the porch lamp', arms: [0, -2.7] },
+  ],
+  wash: [{ going: 'Going to wash', there: 'Washing', arms: [-1.3, -1.3], sway: 0.3 }],
+  'kitchen-meal': [
+    { going: 'Walking to the kitchen', there: 'Cooking', arms: [-0.2, -1.1], sway: 0.15 },
+    {
+      going: 'Sitting down to eat',
+      there: 'Eating in the kitchen',
+      arms: [-1.1, -1.55],
+      sway: 0.4,
+      seated: true,
+    },
+  ],
+  'bar-meal': [
+    {
+      going: 'Getting a cold meal',
+      there: 'Eating behind the bar',
+      arms: [-0.2, -1.7],
+      sway: 0.4,
+    },
+  ],
+  porch: [{ going: 'Walking to the porch', there: 'Getting some air on the porch' }],
+  stove: [{ going: 'Walking to the stove', there: 'Warming up at the stove', arms: [-1.1, -1.1] }],
 };
 
-function describe({ activity, errand, waiting }: ResidentView): string {
+function describe({ activity, errand, stop, waiting }: ResidentView): string {
   if (waiting) return 'Waiting. The way is blocked';
-  if (activity === 'toErrand') return ERRANDS[errand!][0];
-  if (activity === 'atErrand') return ERRANDS[errand!][1];
+  if (activity === 'toErrand') return ERRANDS[errand!][stop].going;
+  if (activity === 'atErrand') return ERRANDS[errand!][stop].there;
   return TEXT[activity];
+}
+
+/** Words for a need below 25, 75 and 100 percent and at its worst. He acts from 75. */
+const HUNGER = ['Full', 'A bit hungry', 'Hungry', 'Very hungry'];
+const TIREDNESS = ['Rested', 'A bit tired', 'Tired', 'Very tired'];
+
+function showNeed(id: string, words: string[], percent: number): void {
+  const word = words[percent < 25 ? 0 : percent < 75 ? 1 : percent < 100 ? 2 : 3];
+  const meter = $<HTMLElement>(id);
+  meter.setAttribute('aria-valuenow', String(percent));
+  meter.setAttribute('aria-valuetext', word);
+  meter.querySelector<HTMLElement>('i')!.style.setProperty('--level', percent + '%');
+  const label = meter.querySelector('span')!;
+  if (label.textContent !== word) label.textContent = word;
 }
 
 /** Fixed looks, so drawing him takes nothing from the seeded random numbers. */
@@ -66,13 +111,17 @@ const MOST_POSES = 400;
 /** Metres walked in one full swing of both legs. */
 const STRIDE = 1.3;
 const SWING = 0.55;
-/** Angle of an arm that reaches for the lamp. */
-const REACH_UP = -2.7;
+/** Radians per second of arms at work. */
+const SWAY = 3;
+/** The hips of someone on a chair are this much lower. The legs reach under the table. */
+const SEAT_DROP = 0.35;
+const SEATED_LEG = -1.25;
 /** Middle of a body that lies on the mattress. */
 const BED_HEIGHT = 0.74;
 const HALF_LENGTH = 0.92;
 /** The same cloth as on the beds. */
 const BLANKET = 'flat:#b8a888';
+const BOWL = 'flat:#8a5a34';
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -80,7 +129,9 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 function poseAt(poses: Pose[], time: number): Pose {
   while (poses.length > 1 && poses[1].time <= time) poses.shift();
   const [a, b] = poses;
-  if (!b || time <= a.time || a.activity === 'asleep' || b.activity === 'asleep') return a;
+  // People take a bed or leave a chair at once. Everything else is a walk.
+  const stays = a.activity === 'asleep' || a.activity === 'atErrand' || b?.activity === 'asleep';
+  if (!b || time <= a.time || stays) return a;
   const t = (time - a.time) / (b.time - a.time);
   const turn = Math.atan2(Math.sin(b.heading - a.heading), Math.cos(b.heading - a.heading));
   return {
@@ -109,6 +160,8 @@ function addResident(first: ResidentView) {
   });
   const blanket = E.add(root, E.bx(0.95, 0.34, 1.3, BLANKET), 0, 0.77, 0.32);
   blanket.receiveShadow = true;
+  const bowl = E.add(root, E.cyl(0.13, 0.08, 0.07, 8, BOWL), 0, 0.785, 0.5);
+  let working = 0;
   let phase = 0;
   let swing = 0;
   const floorAt = (y: number) =>
@@ -125,14 +178,20 @@ function addResident(first: ResidentView) {
     building,
     body,
     floor,
+    isSeated: () => bowl.visible,
     poses: [first] as Pose[],
-    /** Turn the camera to them: a cutaway of their floor, or the porch from the steps. */
+    /** Turn the camera to them: a cutaway around them, or the porch from the steps. */
     find() {
       const { group } = building.model;
       showB(building.no);
       const level = floor();
       if (level !== null) {
         setInside(st, building, 'cut', level);
+        // Steep enough to look over the inside walls. The front wall is too close for that.
+        const { z } = building.model.group.worldToLocal(root.position.clone());
+        const side = building.o.d / 2 - z < 3 ? Math.PI : 0;
+        const camera = new Vector3().setFromSphericalCoords(12, 0.45, building.ry + side - 0.3);
+        fly(camera.add(root.position), root.position.clone());
         return;
       }
       if (WK.on) walkStop();
@@ -141,21 +200,29 @@ function addResident(first: ResidentView) {
       const at = (x: number, y: number, z: number) => group.localToWorld(new Vector3(x, y, z));
       fly(at(1.2, 1.8, 12.5), at(0, 1.9, 7.5));
     },
-    show(pose: Pose, seconds: number) {
+    show(pose: Pose, seconds: number, paused: boolean) {
       const asleep = pose.activity === 'asleep';
+      const task = pose.activity === 'atErrand' ? ERRANDS[pose.errand!][pose.stop] : null;
+      const seated = !!task?.seated;
       const moved = Math.hypot(pose.x - root.position.x, pose.z - root.position.z);
       root.position.set(pose.x, pose.y, pose.z);
       root.rotation.y = pose.heading;
       blanket.visible = asleep;
+      bowl.visible = seated;
       body.rotation.x = asleep ? -Math.PI / 2 : 0;
-      body.position.set(0, asleep ? BED_HEIGHT : 0, asleep ? HALF_LENGTH : 0);
+      body.position.set(0, asleep ? BED_HEIGHT : seated ? -SEAT_DROP : 0, asleep ? HALF_LENGTH : 0);
       // Large moves are a fast clock or a jump. Keep the legs readable.
       phase += Math.min(0.6, (moved / STRIDE) * Math.PI * 2);
       swing = mix(swing, !asleep && !reduce && moved > 0 ? SWING : 0, Math.min(1, seconds * 8));
       const angle = Math.sin(phase) * swing;
-      legs.forEach((leg, i) => (leg.rotation.x = i ? -angle : angle));
-      arms.forEach((arm, i) => (arm.rotation.x = i ? angle : -angle));
-      if (pose.activity === 'atErrand' && pose.errand === LAMP) arms[1].rotation.x = REACH_UP;
+      if (!paused && !reduce) working += seconds * SWAY;
+      const sway = Math.sin(working) * (task?.sway ?? 0);
+      legs.forEach((leg, i) => (leg.rotation.x = seated ? SEATED_LEG : i ? -angle : angle));
+      arms.forEach((arm, i) => {
+        // The left hand of someone who eats stays on the table.
+        if (task?.arms) arm.rotation.x = task.arms[i] + (i || !seated ? sway : 0);
+        else arm.rotation.x = i ? angle : -angle;
+      });
       const cut = st.ins?.mode === 'cut' && st.ins.p === building ? st.ins.fl : Infinity;
       root.visible = floorAt(pose.y) <= cut;
     },
@@ -180,7 +247,11 @@ export function connectResidents(): void {
     // Never run past the known steps. The lamp would change before he gets there.
     state.shownTime = Math.min(latest.time, Math.max(state.shownTime, wanted));
     for (const person of people.values())
-      person.show(poseAt(person.poses, state.shownTime), Math.min(0.1, elapsed / 1000));
+      person.show(
+        poseAt(person.poses, state.shownTime),
+        Math.min(0.1, elapsed / 1000),
+        latest.paused,
+      );
   }
 
   function receive(data: Snapshot): void {
@@ -216,6 +287,8 @@ export function connectResidents(): void {
       status.textContent = line;
       if (following(people.get(first.id)!)) cap(first.name, text + '.');
     }
+    showNeed('residentHunger', HUNGER, first.hunger);
+    showNeed('residentTiredness', TIREDNESS, first.tiredness);
     $('resident').hidden = false;
     $('residentShow').onclick = () => {
       people.get(first.id)!.find();

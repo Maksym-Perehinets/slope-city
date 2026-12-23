@@ -48,7 +48,9 @@ const drawn = (page) =>
     const barman = town.scene.getObjectByName(id);
     const { x, y, z } = barman.position;
     const turn = barman.rotation.y;
-    return { x, y, z, turn, visible: barman.visible, lean: barman.children[0].rotation.x };
+    const [body] = barman.children;
+    const lean = body.rotation.x;
+    return { x, y, z, turn, visible: barman.visible, lean, drop: body.position.y };
   }, id);
 const near = (a, b, distance = 0.01) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < distance;
 /** Wait until both pages have replayed the last steps, then compare them with the server. */
@@ -146,11 +148,31 @@ try {
     null,
   );
 
+  // A meal on the chair. Both pages see how he feels.
+  until(18 + 37 / 60);
+  await Promise.all([one, two].map((page) => status(page, 'Barman · Cooking')));
+  const needs = (page) =>
+    page.getByRole('meter').evaluateAll((all) => all.map((meter) => meter.innerText.trim()));
+  assert.deepEqual(await needs(one), ['Hungry', 'A bit tired']);
+  until(18 + 50 / 60);
+  await Promise.all([one, two].map((page) => status(page, 'Barman · Eating in the kitchen')));
+  await agree([one, two], world.observer);
+  for (const page of [one, two]) {
+    const { visible, drop } = await drawn(page);
+    assert(visible && drop < -0.3, `not seated: ${drop}`);
+    assert.deepEqual(await needs(page), ['A bit hungry', 'A bit tired']);
+  }
+  until(19 + 10 / 60);
+  await status(one, 'Barman · Behind the bar');
+  await agree([one, two], world.observer);
+  assert.equal((await drawn(one)).drop, 0);
+  assert.deepEqual(await needs(one), ['Full', 'A bit tired']);
+
   // Closing and the way to bed, on both pages. The upper floor hides him until he is there.
   until(25);
   until(25 + 4 / 60);
   await Promise.all([one, two].map((page) => status(page, 'Barman · Walking to the porch lamp')));
-  until(25 + 24 / 60);
+  until(26 + 5 / 60);
   await Promise.all([one, two].map((page) => status(page, 'Barman · Walking to bed')));
   const inside = await agree([one, two], world.observer);
   assert(!near(inside, work, 1));
@@ -158,7 +180,7 @@ try {
   await one.getByRole('button', { name: 'Show' }).click();
   assert.equal(await one.locator('[data-fl="0"]').getAttribute('aria-pressed'), 'true');
   assert.equal((await drawn(one)).visible, true);
-  until(25 + 44 / 60);
+  until(26 + 14.5 / 60);
   const upstairs = await agree([one, two], world.observer);
   assert(upstairs.y - work.y > 3);
   assert.equal((await drawn(one)).visible, false);
@@ -175,7 +197,7 @@ try {
 
   // He walks on with every page closed, and a restart keeps his place.
   await Promise.all([one.close(), two.close()]);
-  until(25 + 46 / 60);
+  until(26 + 17.5 / 60);
   const alone = (await (await globalThis.fetch(api)).json()).residents[0];
   assert(!near(alone, upstairs, 1));
   assert.equal(alone.activity, 'toBed');
@@ -185,7 +207,7 @@ try {
   world = await start();
   const again = await open(world.observer);
   assert(near(await agree([again], world.observer), alone));
-  until(26);
+  until(27);
   await status(again, 'Barman · Asleep in bed');
   await waitUntil(
     again,
@@ -196,23 +218,34 @@ try {
     id,
   );
   assert.deepEqual((await again.locator('#porchHistory').textContent()).split('\n'), [
-    'Day 2 · 01:48 · After work · Barman went to bed',
+    'Day 2 · 02:19 · Tired · Barman went to bed',
+    'Day 2 · 01:42 · Hungry · Barman sat down to eat',
     'Day 2 · 01:20 · Closing · Barman put out the lamp',
     'Day 2 · 01:00 · Shift end · Barman finished work',
+    'Day 1 · 18:42 · Hungry · Barman sat down to eat',
     'Day 1 · 18:20 · Dusk · Barman lit the lamp',
   ]);
 
-  // The next morning starts at the front door.
-  until(37 + 30 / 60);
+  // The next morning.
+  until(34 + 28 / 60);
+  await status(again, 'Barman · Washing');
+  assert.deepEqual(await needs(again), ['Very hungry', 'Rested']);
+  until(35 + 50 / 60);
+  await status(again, 'Barman · Getting some air on the porch');
+  until(36 + 40 / 60);
+  await status(again, 'Barman · Warming up at the stove');
+  until(37 + 18 / 60);
   await status(again, 'Barman · Walking to the front door');
-  until(37 + 34 / 60);
+  until(37 + 22 / 60);
   await status(again, 'Barman · Checking the front door');
   await again.close();
   await world.close();
   world = undefined;
 
   assert.deepEqual(errors, []);
-  console.log('Barman and his errands on two pages, floors, no viewers and restart passed');
+  console.log(
+    'Barman, his needs and his errands on two pages, floors, no viewers and restart passed',
+  );
 } finally {
   await browser.close();
   await world?.close();

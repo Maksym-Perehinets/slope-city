@@ -53,12 +53,12 @@ function stairWalls({ stair, y, ...frame }: WalkBuilding): ColSeg[] {
 }
 
 /** The part of a map that matters around a point. */
-type MapAt = (x: number, z: number) => WalkMap;
+export type MapAt = (x: number, z: number) => WalkMap;
 
-/** Cut a map into squares, so a search does not check every wall of the town at every point. */
-function cut(map: WalkMap): MapAt {
+/** Cut a map into squares, so nobody checks every wall of the town at every point. */
+export function cut(map: WalkMap): MapAt {
   const cells = new Map<string, WalkMap>();
-  const walls = [...map.walls, ...map.buildings.flatMap(stairWalls)];
+  const { walls } = map;
   return (x, z) => {
     const cx = Math.floor(x / CELL),
       cz = Math.floor(z / CELL),
@@ -153,7 +153,7 @@ export function findRoute(
   from: Position,
   to: Position,
 ): Waypoint[] | null {
-  const mapAt = cut(map);
+  const mapAt = cut({ ...map, walls: [...map.walls, ...map.buildings.flatMap(stairWalls)] });
   const area = areaOf(map, [from, to]);
   return (
     search(mapAt, area, terrain, from, to, ELBOW_ROOM) ?? search(mapAt, area, terrain, from, to, 0)
