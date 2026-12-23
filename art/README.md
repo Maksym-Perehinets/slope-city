@@ -66,6 +66,22 @@ Export either one with the shared script.
 blender -b --factory-startup art/livery-sleigh.blend --python-exit-code 1 -P art/export-prop.py
 ```
 
+## Horses
+
+Edit [the horse](horse.blend). It stands on z = 0 and faces −Y. All four town
+horses share it. Keep the object names. [The game](../src/engine/figures.ts)
+picks one pose and removes the other.
+
+- Head, bridle and bit come as **up** and **low**. The low pose also uses
+  **Hind leg left resting**. Previews show the upright pose.
+- Legs, tail and head pivot at their joints for later animation.
+- Three materials change with the horse: `flat:#8a5a36` is the coat,
+  `flat:#d8d0c4` the blaze and `flat:#1e1610` the mane, tail and stockings.
+  Keep UVs at 2 m per tile for the hair texture.
+- The reins are built in the town from the **Bit** empties to the rail.
+
+Export with `art/export-prop.py` as above.
+
 ## Building scenes
 
 Each converted building has an editable scene in `art/buildings` and a matching
