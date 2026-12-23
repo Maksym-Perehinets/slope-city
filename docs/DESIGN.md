@@ -56,6 +56,7 @@ Read this before a big change. It records what the owner asked for, what was dec
 - Buildings and world data are [typed fields](../src/towns/types.ts) on places and the town context, with plain data apart from Three.js objects so a simulation can use it without rendering. Render flags and Blender `hp*` fields stay on `userData`.
 - The server reads the town from a [committed JSON file](architecture/interiors.md#world-data-for-the-server) exported by the real browser loader, so furniture is measured in one place. Ground heights come from shared [formulas](../src/towns/hollow-pine/ground.ts) and the exported pads, because a 2 m height grid is up to 1.1 m off at pad edges. The cost is a re-export after layout changes, which QA enforces.
 - Use TypeScript strict mode including `noImplicitAny` to catch missing parameter types across town code and tests.
+- Walking rules live in [src/sim](../src/sim/movement.ts) as plain functions with explicit state, so the player and server residents obey the same walls, stairs and bridge. Lint keeps that folder free of three.js, page and town code.
 - **Cutaway** hides the roof (and the upper floor for a ground-floor view). This needs per-building baking layers (`roof`, `up`).
 - **Two moods:** Frost morning (A) and Snowy evening (B). The owner likes the cozy evening look.
 - Snowy evening uses one repeating field of depth-tested points with its own seed. Conservative shelter bounds keep porches dry at the cost of a little clear air around roof edges.

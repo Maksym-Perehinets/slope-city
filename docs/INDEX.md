@@ -19,7 +19,7 @@ Use the [browser checklist](workflows/testing.md) for all game changes.
 | Building, door or stairs | [Blender scenes](../art/README.md#building-scenes), [structural layouts](../src/towns/hollow-pine/assets), [placement](../src/towns/hollow-pine/placements.ts) | [Interiors](architecture/interiors.md), [walking](architecture/walking.md) |
 | Furniture or room text | [Chair example](architecture/interiors.md#changing-a-chair), [fixture bounds](../src/towns/hollow-pine/buildings.ts), [room descriptions](../src/towns/hollow-pine/interiors.ts) | [Floor plan](../src/app/floorplan.ts), [collision](../src/interior/collision.ts), [walk test](../tests/walk.ts) |
 | Residents, beds or visitors | [Interior data](../src/towns/hollow-pine/interiors.ts), [residents](../src/app/residents.ts) | [Building specs](../src/towns/hollow-pine/placements.ts), [room data](architecture/interiors.md) |
-| Movement or collision | [walkTick](../src/app/walk.ts), [collision data](../src/interior/collision.ts) | [Walking](architecture/walking.md), [walk test](../tests/walk.ts) |
+| Movement or collision | [Walking rules](../src/sim/movement.ts), [player](../src/app/walk.ts), [collision data](../src/interior/collision.ts) | [Walking](architecture/walking.md), [walk test](../tests/walk.ts) |
 | Town map | [Plan](../src/app/plan.ts), [relief](../src/engine/relief.ts) | Building numbers, orientation and camera marker |
 
 For data shapes, see [building and room types](../src/engine/types.ts),

@@ -4,14 +4,16 @@ import { clearInside, lightRooms } from './buildings';
 import { debug } from './debug';
 import { $, reduce } from './dom';
 import { town, cam, oc, state } from './state';
-import type { ColSeg, Surf } from '../interior/collision';
+import { collide, groundAt, stepWalker } from '../sim/movement';
+import { buildWalkMap, startInside } from '../sim/walk-map';
 import type { Room } from '../engine';
+import type { WalkMap } from '../sim/walk-map';
 import type { BuildingPlace, Stair, ViewShot, WorldSurf } from '../towns';
 import type { TownState } from './types';
 
-/* Walk mode: first-person movement, collisions, stairs and room lights. */
+/* Walk mode: input, first-person camera, HUD and room lights. The walking rules are in src/sim. */
 
-/** A building as walk mode sees it: world placement, walkable surfaces, stairs and rooms. */
+/** A building with its walk frame, for the room lights and the walk test. */
 interface WalkBuilding {
   p: BuildingPlace;
   g: T.Group;
@@ -21,9 +23,6 @@ interface WalkBuilding {
   gx: number;
   gy: number;
   gz: number;
-  /** Radius to test against. */
-  r: number;
-  surf: Surf[];
   stair: Stair | null;
   h: number;
   fl: number;
@@ -32,12 +31,10 @@ interface WalkBuilding {
   d: number;
 }
 
-/** Collision and ground data of a town, built once on the first walk. */
+/** Walk data of a town, built once on the first walk. */
 export interface WalkData {
-  segs: ColSeg[];
+  map: WalkMap;
   blds: WalkBuilding[];
-  /** Round obstacles: [x, z, radius]. */
-  trees: number[][];
   wsurf: WorldSurf[];
 }
 
@@ -47,14 +44,20 @@ export interface Spawn {
   yaw: number;
 }
 
-/** The walker. `p` is the feet position. */
+const player = { position: new T.Vector3(), verticalSpeed: 0, onGround: true };
+
+/** Walk mode state. `p` is the feet position of the player. */
 export const WK = {
   on: false,
-  p: new T.Vector3(),
-  vy: 0,
+  p: player.position,
+  get vy() {
+    return player.verticalSpeed;
+  },
+  get ground() {
+    return player.onGround;
+  },
   yaw: 0,
   pitch: 0,
-  ground: true,
   keys: {} as Record<string, boolean>,
   joy: { x: 0, y: 0, id: null as number | null },
   lookId: null as number | null,
@@ -66,149 +69,31 @@ export const WK = {
 
 export function walkData(st: TownState): WalkData {
   if (st.walk) return st.walk;
-  const segs: ColSeg[] = [],
-    blds: WalkBuilding[] = [];
-  st.list.forEach((p) => {
-    const g = p.model.group;
-    const { col, surf, stair, rooms } = p.data;
-    const c = Math.cos(p.ry),
-      s = Math.sin(p.ry),
-      gx = g.position.x,
-      gy = g.position.y,
-      gz = g.position.z,
-      L2W = (lx: number, lz: number) => [gx + lx * c + lz * s, gz - lx * s + lz * c];
-    col.forEach(([ax, az, bx, bz, y0, y1]) => {
-      const A = L2W(ax, az),
-        B = L2W(bx, bz);
-      segs.push([A[0], A[1], B[0], B[1], gy + y0, gy + y1]);
-    });
-    blds.push({
+  const map = buildWalkMap(st.list, st.ctx);
+  const blds = st.list.map((p, i): WalkBuilding => {
+    const { x: gx, y: gy, z: gz, c, s, stair } = map.buildings[i];
+    return {
       p,
-      g,
+      g: p.model.group,
       c,
       s,
       gx,
       gy,
       gz,
-      r: Math.hypot(p.o.w, p.o.d) / 2 + 5,
-      surf,
       stair,
       h: p.o.h ?? E.HOUSE_DEFAULTS.h,
       fl: p.o.fl || 1,
-      rooms,
+      rooms: p.data.rooms,
       w: p.o.w,
       d: p.o.d,
-    });
+    };
   });
-  (st.ctx.wcol || []).forEach((q) => segs.push(q));
-  const trees = st.ctx.trees
-    .map(({ x, z, s }) => [x, z, 0.4 * s])
-    .concat(st.ctx.obst.map(([x, , z]) => [x, z, 0.7]));
-  return (st.walk = { segs, blds, trees, wsurf: st.ctx.wsurf || [] });
-}
-/** Highest ground, floor or stair under (x, z) that the feet can step onto. */
-export function groundAt(st: TownState, W: WalkData, x: number, z: number, feet: number): number {
-  const H = st.ctx.H;
-  let best = -1e9;
-  const th = H(x, z);
-  const cand = (y: number) => {
-    if (y <= feet + 0.55 && y > best) best = y;
-  };
-  cand(th);
-  for (const b of W.blds) {
-    const dx = x - b.gx,
-      dz = z - b.gz;
-    if (dx * dx + dz * dz > b.r * b.r) continue;
-    const lx = dx * b.c - dz * b.s,
-      lz = dx * b.s + dz * b.c;
-    for (const r of b.surf) {
-      if (lx >= r[0] && lx <= r[1] && lz >= r[2] && lz <= r[3]) {
-        if (r[5] && b.stair) {
-          const S = b.stair;
-          if (lx >= S.x0 && lx <= S.x1 && lz >= S.z0 && lz <= S.z1) continue;
-        }
-        cand(b.gy + r[4]);
-      }
-    }
-    const S = b.stair;
-    if (S && lx >= S.x0 && lx <= S.x1 && lz >= S.z0 && lz <= S.z1)
-      cand(b.gy + S.h * E.clamp((S.z1 - lz) / (S.z1 - S.z0), 0, 1));
-  }
-  for (const r of W.wsurf) {
-    const dx = x - r.x,
-      dz = z - r.z,
-      lx = dx * r.c - dz * r.s,
-      lz = dx * r.s + dz * r.c;
-    if (Math.abs(lx) <= r.w / 2 && Math.abs(lz) <= r.d / 2) cand(r.y);
-  }
-  return best > -1e8 ? best : th;
-}
-/** Push the walker out of walls and trees (radius 0.38 m). */
-export function collide(W: WalkData, p: T.Vector3): void {
-  const r = 0.38,
-    y0 = p.y + 0.3,
-    y1 = p.y + 1.75;
-  for (let it = 0; it < 2; it++) {
-    for (const q of W.segs) {
-      if (q[4] >= y1 || q[5] <= y0) continue;
-      const ax = q[0],
-        az = q[1],
-        bx = q[2],
-        bz = q[3];
-      if (
-        Math.min(ax, bx) - r > p.x ||
-        Math.max(ax, bx) + r < p.x ||
-        Math.min(az, bz) - r > p.z ||
-        Math.max(az, bz) + r < p.z
-      )
-        continue;
-      const vx = bx - ax,
-        vz = bz - az,
-        l2 = vx * vx + vz * vz || 1e-6;
-      let t = ((p.x - ax) * vx + (p.z - az) * vz) / l2;
-      t = t < 0 ? 0 : t > 1 ? 1 : t;
-      const qx = ax + vx * t,
-        qz = az + vz * t,
-        dx = p.x - qx,
-        dz = p.z - qz,
-        d = Math.hypot(dx, dz);
-      if (d < r) {
-        if (d < 1e-5) {
-          p.x += r;
-          continue;
-        }
-        p.x = qx + (dx / d) * r;
-        p.z = qz + (dz / d) * r;
-      }
-    }
-    for (const [tx, tz, tr] of W.trees) {
-      const dx = p.x - tx,
-        dz = p.z - tz;
-      if (Math.abs(dx) > 3 || Math.abs(dz) > 3) continue;
-      const d = Math.hypot(dx, dz),
-        m = tr + 0.3;
-      if (d < m && d > 1e-5) {
-        p.x = tx + (dx / d) * m;
-        p.z = tz + (dz / d) * m;
-      }
-    }
-  }
+  return (st.walk = { map, blds, wsurf: map.platforms });
 }
 /** Start point just inside the front door of a building. */
 export function spawnAt(p: BuildingPlace): Spawn {
-  const g = p.model.group,
-    c = Math.cos(p.ry),
-    s = Math.sin(p.ry),
-    lx = p.o.door || 0,
-    lz = p.o.d / 2 - 1.2;
-  return {
-    p: new T.Vector3(
-      g.position.x + lx * c + lz * s,
-      g.position.y + 0.05,
-      g.position.z - lx * s + lz * c,
-    ),
-    yaw: p.ry,
-  };
+  const { position, yaw } = startInside(p);
+  return { p: new T.Vector3(position.x, position.y, position.z), yaw };
 }
 export function walkStart(sp?: Spawn): void {
   const st = town;
@@ -220,7 +105,7 @@ export function walkStart(sp?: Spawn): void {
   cam.rotation.order = 'YXZ';
   cam.near = 0.06;
   cam.updateProjectionMatrix();
-  const W = walkData(st);
+  const { map } = walkData(st);
   if (sp) {
     WK.p.copy(sp.p);
     WK.yaw = sp.yaw;
@@ -228,7 +113,7 @@ export function walkStart(sp?: Spawn): void {
     const q = st.ctx.spawn;
     WK.p.set(q.x, 0, q.z);
     WK.yaw = q.yaw;
-    WK.p.y = groundAt(st, W, q.x, q.z, 1e4);
+    WK.p.y = groundAt(map, st.ctx.H, q.x, q.z, 1e4);
   } else {
     const s0 = st.ctx.shots.find((q): q is ViewShot => !q.ins) || {
       p: [0, 0, 0],
@@ -238,10 +123,10 @@ export function walkStart(sp?: Spawn): void {
     WK.yaw = Math.atan2(-(s0.g[0] - s0.p[0]), -(s0.g[2] - s0.p[2]));
     WK.p.y = st.ctx.H(s0.p[0], s0.p[2]);
   }
-  if (!sp) collide(W, WK.p);
+  if (!sp) collide(map, WK.p);
   WK.pitch = 0;
-  WK.vy = 0;
-  WK.ground = true;
+  player.verticalSpeed = 0;
+  player.onGround = true;
   WK.inB = undefined;
   $('hud').hidden = false;
   $('stage').classList.add('walking');
@@ -331,31 +216,8 @@ export function walkTick(dt: number): void {
   const sp = k.ShiftLeft || k.ShiftRight ? 6.2 : 3.2,
     sy = Math.sin(WK.yaw),
     cy = Math.cos(WK.yaw),
-    vx = (-sy * fz + cy * fx) * sp,
-    vz = (-cy * fz - sy * fx) * sp,
-    n = Math.max(1, Math.ceil((dt * sp) / 0.15));
-  for (let i = 0; i < n; i++) {
-    p.x += (vx * dt) / n;
-    p.z += (vz * dt) / n;
-    collide(W, p);
-    const g = groundAt(st, W, p.x, p.z, p.y);
-    if (WK.ground && g > p.y - 0.6 && g <= p.y + 0.55) p.y = g;
-  }
-  if (k.Space && WK.ground) {
-    WK.vy = 6.2;
-    WK.ground = false;
-  }
-  WK.vy -= 20 * dt;
-  p.y += WK.vy * dt;
-  const g = groundAt(st, W, p.x, p.z, p.y);
-  if (p.y <= g) {
-    p.y = g;
-    WK.vy = 0;
-    WK.ground = true;
-  } else if (WK.ground && WK.vy <= 0 && p.y - g < 0.6) {
-    p.y = g;
-    WK.vy = 0;
-  } else WK.ground = false;
+    intent = { x: -sy * fz + cy * fx, z: -cy * fz - sy * fx, speed: sp, jump: k.Space };
+  stepWalker(player, intent, dt, W.map, st.ctx.H);
   if (p.y < -50) {
     walkStart();
   }

@@ -15,4 +15,23 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     },
   },
+  {
+    // The Node server runs this folder too.
+    files: ['src/sim/**/*.ts'],
+    rules: {
+      'no-restricted-globals': ['error', 'window', 'document'],
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^three|/(app|engine|towns|interior)(/|$)',
+              allowTypeImports: true,
+              message: 'Keep src/sim free of rendering and page code. Type imports are fine.',
+            },
+          ],
+        },
+      ],
+    },
+  },
 );
