@@ -1,4 +1,5 @@
 /* Street dressing, yards, people, horses, trees and the distant ranges. */
+import { Vector3, type Group } from 'three';
 import * as E from '../../engine';
 import { R, rr } from '../../engine';
 import type { BuildingPlace, BuildingPlan, TownCtx } from '../types';
@@ -8,6 +9,7 @@ import { antlerCircle, bridgeZ, snowHeight } from './terrain';
 
 const PI = Math.PI;
 const darkTimber = 'plank:#3a2a1e';
+const reins = 'flat:#8a5630';
 
 /** Lamp posts and snowbanks along both sides of the street. */
 export function addStreetProps(ctx: TownCtx) {
@@ -145,12 +147,40 @@ export function addPeople(ctx: TownCtx, buildings: BuildingPlace[], count: numbe
   }
 }
 
-/** Two horses at a hitching rail in front of a building. */
+/** Reins from both ends of the bit, hanging slack to a turn around the rail. */
+function tieReins(ctx: TownCtx, horse: Group, rail: Group) {
+  horse.updateWorldMatrix(true, true);
+  rail.updateWorldMatrix(true, false);
+  const bit = horse.children.find((part) => part.name.startsWith('Bit'))!;
+  const start = rail.worldToLocal(bit.getWorldPosition(new Vector3()));
+  // Tie beside the head so the reins stay in view.
+  const knot = new Vector3(start.x + 0.3, 1.05, 0);
+  E.add(rail, E.bx(0.07, 0.15, 0.15, reins), knot.x, knot.y, knot.z);
+  knot.add(new Vector3(0, 0.07, -0.07));
+  rail.localToWorld(knot);
+  for (const side of [-0.1, 0.1]) {
+    const from = horse.localToWorld(bit.position.clone().setX(side));
+    const curve = [0, 0.3, 0.65, 1].map((t) => {
+      const point = from.clone().lerp(knot, t);
+      point.y -= 0.5 * t * (1 - t);
+      return point;
+    });
+    for (let i = 1; i < curve.length; i++) {
+      const length = curve[i].distanceTo(curve[i - 1]);
+      const strap = E.add(ctx.root, E.bx(0.03, 0.03, length + 0.01, reins));
+      strap.position.lerpVectors(curve[i - 1], curve[i], 0.5);
+      strap.lookAt(curve[i]);
+    }
+  }
+}
+
+/** Two horses tied to a hitching rail in front of a building. */
 export function addHorses(ctx: TownCtx, building: BuildingPlan) {
   const ground: E.HeightFn = (x, z) => snowHeight(ctx.H, x, z);
   const { w, d, porch } = building.o;
   // The saloon's street edge drops sharply toward the porch.
   const row = d / 2 + (porch?.d ?? 1.5) + (building.n === 'Pine Knot saloon' ? 1.9 : 3.6);
+  const horses: Group[] = [];
   for (let i = 0; i < 2; i++) {
     const [x, z] = toWorld(building, -w * 0.3 + i * 1.6, row);
     const yaw = building.ry + PI + rr(-0.25, 0.25);
@@ -159,16 +189,18 @@ export function addHorses(ctx: TownCtx, building: BuildingPlan) {
       back = ground(x - dx, z - dz);
     const y = (front + back) / 2 - 0.02;
     ctx.obst.push([x, y, z]);
-    const horse = E.horse(ctx.root, x, y, z, yaw, {
-      saddle: R() < 0.6,
-      graze: R() < 0.3,
-    });
+    const saddle = R() < 0.6;
+    // An unused draw from the old pose. The forest after the horses depends on it.
+    R();
+    const horse = E.horse(ctx.root, x, y, z, yaw, { saddle, low: i === 1, blaze: i === 0 });
     horse.rotation.set(Math.atan2(back - front, 1.24), yaw, 0, 'YXZ');
+    horses.push(horse);
   }
   const [railX, railZ] = toWorld(building, -w * 0.3 + 0.8, row - 1.2);
   const rail = E.grp(ctx.root, railX, ground(railX, railZ), railZ, building.ry);
   [-1.6, 1.6].forEach((x) => E.add(rail, E.bx(0.16, 1.3, 0.16, darkTimber), x, 0.45, 0));
   E.add(rail, E.bx(3.5, 0.12, 0.12, darkTimber), 0, 1.05, 0);
+  for (const horse of horses) tieReins(ctx, horse, rail);
 }
 
 /** Pines, stumps and rocks clear of the places, street, river and bridge. */
