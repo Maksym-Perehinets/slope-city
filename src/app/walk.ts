@@ -56,7 +56,8 @@ export const WK = {
   pitch: 0,
   ground: true,
   keys: {} as Record<string, boolean>,
-  joy: { x: 0, y: 0 },
+  joy: { x: 0, y: 0, id: null as number | null },
+  lookId: null as number | null,
   drag: false,
   /** Building and floor the walker is in, to switch the room lights only on change. */
   inB: undefined as string | undefined,
@@ -251,11 +252,23 @@ export function walkStart(sp?: Spawn): void {
   if (r.top < 0 || r.bottom > innerHeight)
     $('stage').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
 }
+export function resetJoystick(): void {
+  WK.joy.id = null;
+  WK.joy.x = WK.joy.y = 0;
+  $<HTMLElement>('joy').querySelector('span')!.style.transform = '';
+}
+
+export function resetWalkInput(): void {
+  WK.keys = {};
+  WK.drag = false;
+  WK.lookId = null;
+  resetJoystick();
+}
+
 export function walkStop(): void {
   if (!WK.on) return;
   WK.on = false;
-  WK.keys = {};
-  WK.joy.x = WK.joy.y = 0;
+  resetWalkInput();
   try {
     if (document.pointerLockElement) document.exitPointerLock();
   } catch {

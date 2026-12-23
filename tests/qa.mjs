@@ -135,15 +135,53 @@ try {
   const joy = await box('#joy');
   const x = joy.x + joy.width / 2;
   const y = joy.y + joy.height / 2;
-  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-  await session.send('Input.dispatchTouchEvent', {
-    type: 'touchMove',
-    touchPoints: [{ x, y: y - 40 }],
-  });
+  const touch = (type, touchPoints) =>
+    session.send('Input.dispatchTouchEvent', { type, touchPoints });
+  const pushForward = async () => {
+    await touch('touchStart', [{ x, y }]);
+    await touch('touchMove', [{ x, y: y - 40 }]);
+  };
   const forward = () => page.evaluate(async () => (await import('/src/app/walk.ts')).WK.joy.y);
-  assert((await forward()) > 0, 'Fullscreen joystick did not move');
-  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  assert.equal(await forward(), 0);
+  const knob = () => page.locator('#joy span').evaluate((el) => el.style.transform);
+  for (const action of ['blur', 'stop']) {
+    await pushForward();
+    assert((await forward()) > 0, 'Fullscreen joystick did not move');
+    assert(await knob());
+    await page.keyboard.down('w');
+    await page.locator('#cv').dispatchEvent('pointerdown', {
+      pointerType: 'touch',
+      pointerId: 99,
+      clientX: 300,
+      clientY: 400,
+    });
+    await page.evaluate(async (action) => {
+      const { WK, walkStop } = await import('/src/app/walk.ts');
+      if (!WK.keys.KeyW || WK.lookId !== 99) throw new Error('Walk inputs did not activate');
+      WK.drag = true;
+      if (action === 'blur') globalThis.dispatchEvent(new globalThis.Event('blur'));
+      else walkStop();
+    }, action);
+    assert.equal(await forward(), 0, action + ' left the joystick active');
+    assert.equal(await knob(), '');
+    assert(
+      await page.evaluate(async () => {
+        const { WK } = await import('/src/app/walk.ts');
+        return !WK.keys.KeyW && !WK.drag && WK.lookId === null;
+      }),
+      action + ' left keyboard, mouse or look input active',
+    );
+    await page.keyboard.up('w');
+    if (action === 'blur')
+      await page.evaluate(() => globalThis.dispatchEvent(new globalThis.Event('focus')));
+    else await page.locator('#fsWalk').evaluate((button) => button.click());
+    await touch('touchMove', [{ x, y: y - 20 }]);
+    assert.equal(await forward(), 0, 'Old touch resumed after ' + action);
+    await touch('touchEnd', []);
+    await pushForward();
+    assert((await forward()) > 0, 'Fresh touch failed after ' + action);
+    await touch('touchEnd', []);
+    assert.equal(await forward(), 0);
+  }
   console.log('Mobile caption and fullscreen joystick passed');
   assert.deepEqual(errors, []);
 } finally {
