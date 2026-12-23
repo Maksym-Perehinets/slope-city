@@ -3,6 +3,7 @@ import * as E from '../engine';
 import { clearInside, lightRooms } from './buildings';
 import { debug } from './debug';
 import { $, reduce } from './dom';
+import { endFollow } from './follow';
 import { town, cam, oc, state } from './state';
 import { collide, groundAt, stepWalker } from '../sim/movement';
 import { buildWalkMap, startInside } from '../sim/walk-map';
@@ -98,6 +99,7 @@ export function spawnAt(p: BuildingPlace): Spawn {
 export function walkStart(sp?: Spawn): void {
   const st = town;
   if (!st) return;
+  endFollow();
   clearInside(st);
   state.tw = null;
   WK.on = true;

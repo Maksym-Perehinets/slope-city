@@ -69,6 +69,11 @@ Read this before a big change. It records what the owner asked for, what was dec
 - He gets up at 13:15 because the way to the front door and the bar takes 39 minutes. The open kitchen door closes the aisle behind the bar, so he goes around through the storeroom.
 - The world data includes the position of named lamps, so moving the lamp also moves the spot where he stands. The cost is a re-export.
 - The page changes an automatic lamp when he is seen there, a moment after the status text. Owner switches show at once.
+- **Follow** is a local view of what the page draws, 1.5 s behind the server. Every other camera move ends it.
+- While following, walls between the camera and him sink to 1.2 m, so the door, partitions and porch work from every side without turning the camera. The town shaders carry one extra test for it. Pixels are unchanged while the walls stand.
+- Following turns panning off, because two fingers always slide a little while they zoom and would lose him. Zoom stays between 2 and 16 m.
+- Switching Follow off inside closes the roof and steps back to the front of the house. Outside, the camera stays where it is.
+- With reduced motion the camera rests until he is 2.5 m from the middle, then cuts to him.
 - **Cutaway** hides the roof (and the upper floor for a ground-floor view). This needs per-building baking layers (`roof`, `up`).
 - **Two moods:** Frost morning (A) and Snowy evening (B). The owner likes the cozy evening look.
 - Snowy evening uses one repeating field of depth-tested points with its own seed. Conservative shelter bounds keep porches dry at the cost of a little clear air around roof edges.
@@ -89,7 +94,7 @@ Lodge 6, store 3, sheriff 2, doctor 2, school 1, livery 1, saloon 3, assay 1, sm
 - Stairs are steep (about 45 degrees).
 - The player can wade into the river.
 - Door leaves are fixed open. There are no door interactions yet.
-- The barman and the player walk through each other. He has no needs. In the cutaway the front wall hides him at the front door. The camera does not follow him.
+- The barman and the player walk through each other. He has no needs. In the **Show** cutaway the front wall hides him at the front door. **Follow** sinks it.
 - Ideas not started: whole-town .glb export, residents besides the barman, interaction (talk, open, pick up), sound, day and night cycle, the mine interior, the inside of the antler circle story.
 
 ## Reference

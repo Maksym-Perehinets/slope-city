@@ -17,6 +17,10 @@ export const esc = (s: unknown): string => String(s).replace(/[&<>"']/g, (c) => 
 /** The user asks for less motion: no camera flights and no animation. */
 export const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** Slow start and end for a movement. `k` is the finished part. */
+export const ease = (k: number): number =>
+  k >= 1 ? 1 : k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+
 /** Show the caption over the 3D view. */
 export const cap = (n: string, t: string): void => {
   const c = $('cap');

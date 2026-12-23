@@ -106,8 +106,8 @@ server with no viewers continues normally.
 - [ ] Give him basic needs.
 - [x] Check that he can recover from a blocked route and resume his routine
       after a save.
-- [ ] Follow him on either device. Keep basic actions working when the local
-      model is offline.
+- [x] Follow him on either device.
+- [ ] Keep basic actions working when the local model is offline.
 
 ### 5. Experiments with local AI
 

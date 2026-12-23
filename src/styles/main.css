@@ -394,6 +394,10 @@ body.nofl {
   gap: 6px;
   align-items: center;
 }
+.pair {
+  display: flex;
+  gap: 6px;
+}
 .seg > span {
   font-size: 14px;
   color: var(--dim);

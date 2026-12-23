@@ -95,22 +95,39 @@ export function lightRooms(st: TownState, p: BuildingPlace | undefined, fl: numb
   });
   return rooms;
 }
-export function setInside(st: TownState, p: BuildingPlace, mode: string, fl?: number): void {
-  if (WK.on) walkStop();
+/** Look into a floor. The camera stays where it is. */
+function openInside(st: TownState, p: BuildingPlace, mode: string, fl: number): E.Room[] {
   clearInside(st);
-  const f = Math.min(fl || 0, (p.o.fl || 1) - 1);
-  fl = f;
-  const cut = mode === 'cut';
-  if (cut) {
+  if (mode === 'cut') {
     setLayer(p.model.roof, false);
     if (fl === 0) setLayer(p.model.up, false);
   }
-  st.ins = { p, mode, fl: f };
+  st.ins = { p, mode, fl };
   view.r.shadowMap.needsUpdate = true;
+  const ib = $<HTMLElement>('insbar');
+  if (ib && st.selB === p.no)
+    ib.querySelectorAll('button').forEach((b) =>
+      b.setAttribute(
+        'aria-pressed',
+        String(
+          (b.dataset.act === mode && !b.dataset.fl) ||
+            (b.dataset.fl !== undefined && +b.dataset.fl === fl),
+        ),
+      ),
+    );
+  return lightRooms(st, p, fl);
+}
+export function openCutaway(st: TownState, p: BuildingPlace, fl: number): void {
+  openInside(st, p, 'cut', fl);
+}
+export function setInside(st: TownState, p: BuildingPlace, mode: string, fl?: number): void {
+  if (WK.on) walkStop();
+  fl = Math.min(fl || 0, (p.o.fl || 1) - 1);
+  const cut = mode === 'cut';
+  const rooms = openInside(st, p, mode, fl);
   const g = p.model.group,
     o = p.o,
     h = o.h ?? E.HOUSE_DEFAULTS.h;
-  const rooms = lightRooms(st, p, fl);
   let P, G;
   if (cut) {
     const c = g.localToWorld(new T.Vector3(0, fl * h, 0)),
@@ -132,15 +149,4 @@ export function setInside(st: TownState, p: BuildingPlace, mode: string, fl?: nu
   }
   if (debug.DBG) console.log('INS', p.n, mode, fl, JSON.stringify(P), JSON.stringify(G));
   fly(P, G);
-  const ib = $<HTMLElement>('insbar');
-  if (ib)
-    ib.querySelectorAll('button').forEach((b) =>
-      b.setAttribute(
-        'aria-pressed',
-        String(
-          (b.dataset.act === mode && !b.dataset.fl) ||
-            (b.dataset.fl !== undefined && +b.dataset.fl === fl),
-        ),
-      ),
-    );
 }
