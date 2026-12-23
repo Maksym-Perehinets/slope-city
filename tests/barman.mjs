@@ -3,6 +3,7 @@ import console from 'node:console';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { setTimeout } from 'node:timers/promises';
 import { launchBrowser, waitUntil } from './browser.mjs';
 import { startWorld } from '../server/world.mjs';
 
@@ -126,8 +127,16 @@ try {
       });
     }, id),
   );
+  // On a slow connection the lamp's news comes before his.
+  for (const page of [one, two])
+    await page.route('**/api/residents', async (route) => {
+      await setTimeout(1200);
+      await route.continue();
+    });
+  await setTimeout(3000);
   until(18 + 21.5 / 60);
   for (const distance of await Promise.all(seen)) assert(distance < 0.6, `lit from ${distance} m`);
+  await Promise.all([one, two].map((page) => page.unrouteAll({ behavior: 'wait' })));
   await Promise.all([one, two].map((page) => status(page, 'Barman · At the porch lamp')));
   // From inside, the front wall would hide him.
   await one.getByRole('button', { name: 'Show' }).click();

@@ -159,10 +159,9 @@ export function connectResidents(): void {
     const rate = latest.paused ? 0 : latest.fast ? 600 : 60;
     const goal = latest.time + (rate && (now - received - DELAY) * rate);
     const next = state.shownTime + elapsed * rate;
-    state.shownTime = Math.max(
-      state.shownTime,
-      next + (goal - next) * Math.min(1, elapsed / CATCH_UP),
-    );
+    const wanted = next + (goal - next) * Math.min(1, elapsed / CATCH_UP);
+    // Never run past the known steps. The lamp would change before he gets there.
+    state.shownTime = Math.min(latest.time, Math.max(state.shownTime, wanted));
     for (const person of people.values())
       person.show(poseAt(person.poses, state.shownTime), Math.min(0.1, elapsed / 1000));
   }
