@@ -37,6 +37,73 @@ one copy of every template geometry within one metre of its centre. Extra
 meshes outside the sites also fail. This suits compact props with separate
 sites. For larger assets adjust the spatial check to fit the model.
 
+### Texture and fixture overlaps
+
+`npm run qa` runs [overlap checks](../../tests/overlaps.ts) on the visible
+town before baking. The [open contacts](../../tests/known-overlaps.txt) are
+unresolved findings. QA prints the count and fails on new, changed or stale
+entries. A passing run means the list still matches.
+
+Each row identifies the site, reason, mesh pair or fixture, first sampled
+world position in metres, triangle pair count and summed area in m². Areas
+can count the same patch more than once. Failures also give zero-based
+triangle indices for the first new sample. Use the site and mesh names in
+the GLB, or the world centres after `@` for procedural boxes. Inspect both
+moods and shift the camera slightly. Fix the source and remove the resolved
+rows. Review changes individually, including after a mesh reorder.
+
+- **Depth conflicts.** A 2 m grid narrows the search. Triangle clipping tests
+  shared area on the same plane within 0.05 mm, including faces in the same
+  mesh. At least one surface must have a texture. Duplicate faces require
+  1 cm². For partial contacts the centroid needs half a texel of clearance
+  from each edge at 16 px/m. Shared edges, opposite one-sided faces, depth
+  offsets and overlays without depth testing or writing do not compete.
+- **Exposure.** A ray must reach the sample from a room centre or one of
+  eight exterior positions per building. Elsewhere the sample must be above
+  ground with a metre clear along its normal. This samples the initial
+  scene. It can miss narrow, partly hidden, cutaway-only or moving contacts.
+  It skips instanced vegetation and rocks. Identical shading can make even
+  an exposed duplicate hard to see.
+- **Wall fixtures.** Project the facing triangles of hooks, pictures, pots,
+  rifles, notices, snowshoes, saddles, clocks and antlers onto nearby window
+  panes, curtains and shutters. The red inside panels are called `curt` in
+  the kit. The check allows 15 cm behind and 50 cm in front of the panel
+  for mounts and projecting parts. It assumes aligned walls and authored
+  fixture axes. Angled shutters and other furniture need manual inspection.
+
+#### Existing contacts
+
+At `87513ce` there are 77 groups, including 5 duplicate and 68 partial
+surface groups and 4 panel contacts involving 2 fixtures. These are
+geometry findings. Only some visibly flicker.
+
+- Check the 13 remaining washstand mirrors across 10 buildings in both
+  moods. An 8 cm camera shift exposed stripes on similar mirrors before
+  the lodge, store and Pine Knot fixes.
+- The assay rifles and Widow Carr’s `picture-02` reach panes and curtains.
+- The water wheel repeats full-diameter spokes at opposite angles.
+  [Fence construction](../../src/engine/props.ts) repeats posts at two
+  corners each in the livery yard and chapel graveyard.
+- Inspect the remaining joins before changing art. They include roof ends
+  on all 15 buildings, porch and stair trim, the lodge sign and racks,
+  Pine Knot card table seating, bridge ridge, grave crosses and livery sled.
+  The list gives the exact sites. Flicker has not been confirmed on every join.
+
+#### Regression evidence
+
+In a disposable Vite run, cloning the Bunkhouse `ground-Sign` in place
+failed as a duplicate (2 triangle pairs). Cloning the sheriff’s sign
+0.45 m along local x failed as a partial overlap (3 pairs). Moving both
+copies 2 mm along local +z passed. The permanent controls also cover
+adjacent faces, an opposed join, a depth-biased overlay and a hidden seam.
+
+Serving the seven pre-fix building GLBs from `9aa33ee` through Playwright
+added 26 failures, one pane and one curtain for each moved fixture in
+the lodge, store, sheriff, schoolhouse, livery, Olsens’ and Pete’s cabins.
+In both moods Pete’s old rack crossed the window and the current rack
+sat on solid logs. Current assets pass without those 26 contacts.
+Routine QA needs no Git history or test asset downloads.
+
 ## Every game change
 
 1. Run `npm run dev -- --host 127.0.0.1`. Open the printed URL in a fresh

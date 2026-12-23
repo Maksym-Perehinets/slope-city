@@ -32,6 +32,7 @@ try {
   let reported = false;
   page.on('pageerror', (error) => errors.push(error.stack));
   page.on('console', (msg) => {
+    if (msg.text().startsWith('Overlap QA:')) console.log(msg.text());
     if (msg.type() !== 'error') return;
     if (injected && !reported && msg.text().includes(asset)) {
       reported = true;

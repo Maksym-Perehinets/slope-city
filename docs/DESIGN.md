@@ -22,6 +22,7 @@ Read this before a big change. It records what the owner asked for, what was dec
 10. First-person walk mode: WASD, mouse look, Space to jump, walk inside.
 
 ## Decisions and the reasons
+- [Overlap QA](workflows/testing.md#texture-and-fixture-overlaps) clips placed triangles before baking and samples visibility to catch depth conflicts without tying tests to a GPU. It can miss contacts visible only from other angles.
 - One local service advances elapsed time without viewers. It saves every 30 seconds, on changes and at shutdown to limit disk writes. A crash can lose up to one checkpoint of clock progress. Downtime adds nothing.
 - Start at 17:00 and advance one or ten minutes per second so a fast test reaches dusk at 18:00 and dawn at 06:00 in 78 seconds. Moods remain local.
 - Keep old booleans as manual overrides. The lamp file atomically stores settings, time and the latest eight changes together so a restart cannot replay a saved transition. Older history expires.
@@ -61,6 +62,7 @@ Read this before a big change. It records what the owner asked for, what was dec
 Lodge 6, store 3, sheriff 2, doctor 2, school 1, livery 1, saloon 3, assay 1, smithy 2, bunkhouse 5, sawmill 0, Widow Carr 3, Olsens 4, Swede Pete 2, chapel 2.
 
 ## Known limits and open tasks
+- Fix [outstanding overlaps](workflows/testing.md#existing-contacts) in the art and prop builders, starting with the remaining washstand mirrors, duplicate posts and spokes, and two wall fixtures.
 - Furniture groups use rectangular collision footprints. Rugs and small decorations stay passable.
 - Stairs are steep (about 45 degrees).
 - The player can wade into the river.
