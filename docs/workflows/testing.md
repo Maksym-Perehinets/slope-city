@@ -151,3 +151,8 @@ Reload afterwards to reset the camera. The check covers display settings,
 foundations, furniture, 15 entrances, 55 accessible rooms, two locked cells,
 four climbs, eight rail edges, 37 sleeping places and both bridge approaches.
 It cannot tell whether a visible mesh matches its collision shape.
+
+## Speed
+
+`node scripts/speed.mjs [folder...]` compares builds in turns. `--idle` measures
+the open page and the server.
