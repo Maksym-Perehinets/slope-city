@@ -2,10 +2,27 @@ import process from 'node:process';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
-export function launchBrowser() {
+/** Pause between two frames of software WebGL, in milliseconds. */
+const PAUSE = 100;
+
+export async function launchBrowser() {
   const args = ['--enable-unsafe-swiftshader'];
-  if (process.platform === 'darwin' && !process.env.CI) args.push('--enable-gpu');
-  return chromium.launch({ args });
+  const gpu = process.platform === 'darwin' && !process.env.CI;
+  if (gpu) args.push('--enable-gpu');
+  const browser = await chromium.launch({ args });
+  if (gpu) return browser;
+  // Software frames follow each other without a gap, so every test step would wait for one.
+  // `browser.newPage` opens a context too.
+  const newContext = browser.newContext.bind(browser);
+  browser.newContext = async (options) => {
+    const context = await newContext(options);
+    await context.addInitScript((pause) => {
+      const next = globalThis.requestAnimationFrame.bind(globalThis);
+      globalThis.requestAnimationFrame = (draw) => globalThis.setTimeout(() => next(draw), pause);
+    }, PAUSE);
+    return context;
+  };
+  return browser;
 }
 
 /** Serve the viewer from the source on a free loopback port. */

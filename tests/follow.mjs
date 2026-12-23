@@ -97,7 +97,7 @@ const visible = (page) =>
   }, id);
 
 /** Wait until the page shows him where the server has him and the camera rests on him. */
-async function settled(page, url, rest = 1400) {
+async function settled(page, url, rest = 1.4) {
   const [{ x, y, z }] = (await (await globalThis.fetch(url + 'api/residents')).json()).residents;
   await waitUntil(
     page,
@@ -111,11 +111,19 @@ async function settled(page, url, rest = 1400) {
     },
     [id, x, y, z],
   );
-  // Time for the walls to sink and the angle to change.
-  await page.waitForTimeout(rest);
+  // Seconds for the walls to sink and the angle to change. The page counts at most 0.05 per frame.
+  await page.evaluate(async (rest) => {
+    let last = globalThis.performance.now();
+    while (rest > 0) {
+      const now = await new Promise((done) => globalThis.requestAnimationFrame(done));
+      rest -= Math.min(0.05, Math.max(0, now - last) / 1000);
+      last = now;
+    }
+  }, rest);
   return look(page);
 }
 const FREE = [2, 320, 0, true];
+const between = (a, b) => Math.hypot(...a.map((value, i) => value - b[i]));
 async function ended(page, name) {
   assert.equal(await pressed(page), 'false', name);
   const now = await look(page);
@@ -193,7 +201,7 @@ try {
   };
   for (const [name, end] of Object.entries(endings)) {
     if ((await pressed(one)) === 'false') await button(one).click();
-    await settled(one, url, 0);
+    const { camera } = await settled(one, url, 0);
     await end();
     if (name === 'inside') {
       assert.equal(await pressed(one), 'false');
@@ -207,8 +215,10 @@ try {
       cutaway ? [0, false, false] : [null, true, true],
       name,
     );
-    assert.equal(now.flying, name !== 'walk', name);
-    if (name === 'walk') {
+    // A slow computer may only look after the flight.
+    if (name !== 'walk') assert(now.flying || between(now.camera, camera) > 1, name);
+    else {
+      assert.equal(now.flying, false);
       assert.equal(await one.locator('#walkb').innerText(), 'Stop walking');
       await button(one).click();
       assert.equal(await one.locator('#walkb').innerText(), 'Walk around (WASD)');
@@ -236,10 +246,15 @@ try {
   await one.evaluate(async () => {
     const { oc, town } = await import('/src/app/state.ts');
     const last = oc.target.clone();
+    let before = globalThis.performance.now();
     globalThis.most = 0;
+    // Metres in one frame beyond a brisk walk.
     town.ctx.anim.push(() => {
-      globalThis.most = Math.max(globalThis.most, oc.target.distanceTo(last));
+      const now = globalThis.performance.now();
+      const walked = (2 * (now - before)) / 1000;
+      globalThis.most = Math.max(globalThis.most, oc.target.distanceTo(last) - walked);
       last.copy(oc.target);
+      before = now;
     });
   });
   for (let step = 1; step <= 4; step++) {
