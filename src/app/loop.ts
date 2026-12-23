@@ -1,4 +1,5 @@
-import { $, reduce } from './dom';
+import { $, ease, reduce } from './dom';
+import { followTick } from './follow';
 import { markCam } from './plan';
 import { draw, tick } from './scene';
 import { town, cam, oc, state } from './state';
@@ -21,14 +22,14 @@ export function startLoop(): void {
     const st = town;
     if (WK.on) walkTick(dt);
     else if (state.tw) {
-      const k = Math.min(1, (now - state.tw.s) / 1200),
-        e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+      const e = ease((now - state.tw.s) / 1200);
       cam.position.lerpVectors(state.tw.p0, state.tw.P, e);
       oc.target.lerpVectors(state.tw.t0, state.tw.G, e);
       oc.update();
-      if (k === 1) state.tw = null;
+      if (e === 1) state.tw = null;
     }
     if (!reduce) tick(st, now / 1000);
+    followTick(dt);
     st.snow(cam.position, now / 1000, st.mood === 'b' && !st.ins);
     draw(st);
     if (fr++ % 6 === 0) markCam();

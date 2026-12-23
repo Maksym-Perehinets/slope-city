@@ -1,8 +1,9 @@
-import { Vector3 } from 'three';
+import { Mesh, Vector3 } from 'three';
 import * as E from '../engine';
 import type { Activity, Pose, ResidentView } from '../sim/residents';
 import { clearInside, setInside, showB } from './buildings';
 import { $, cap, reduce, showStage } from './dom';
+import { following, startFollow, stopFollow } from './follow';
 import { fly } from './scene';
 import { oc, state, town } from './state';
 import { WK, walkStop } from './walk';
@@ -99,8 +100,13 @@ function addResident(first: ResidentView) {
   const root = E.grp(st.scene);
   root.name = first.id;
   const { group: body, legs, arms } = E.figure(root, 0, 0, 0, 0, BARMAN);
-  // Shadows are drawn once per view, so his would stay behind.
-  body.traverse((part) => (part.receiveShadow = true));
+  body.traverse((part) => {
+    if (!(part instanceof Mesh)) return;
+    // Shadows are drawn once per view, so his would stay behind.
+    part.receiveShadow = true;
+    // Walls sink to show him. The same colours on him must stay.
+    part.material = part.material.clone();
+  });
   const blanket = E.add(root, E.bx(0.95, 0.34, 1.3, BLANKET), 0, 0.77, 0.32);
   blanket.receiveShadow = true;
   let phase = 0;
@@ -108,14 +114,25 @@ function addResident(first: ResidentView) {
   const floorAt = (y: number) =>
     Math.min((building.o.fl ?? 1) - 1, Math.floor((y - building.y + 0.6) / building.o.h!));
 
+  /** Floor they are on, or null outside the walls. */
+  const floor = () => {
+    const { x, z } = building.model.group.worldToLocal(root.position.clone());
+    const { w, d } = building.o;
+    return Math.abs(x) < w / 2 && Math.abs(z) < d / 2 ? floorAt(root.position.y) : null;
+  };
+
   return {
+    building,
+    body,
+    floor,
     poses: [first] as Pose[],
     /** Turn the camera to them: a cutaway of their floor, or the porch from the steps. */
     find() {
       const { group } = building.model;
       showB(building.no);
-      if (group.worldToLocal(root.position.clone()).z < building.o.d / 2) {
-        setInside(st, building, 'cut', floorAt(root.position.y));
+      const level = floor();
+      if (level !== null) {
+        setInside(st, building, 'cut', level);
         return;
       }
       if (WK.on) walkStop();
@@ -195,10 +212,24 @@ export function connectResidents(): void {
     const text = describe(first);
     const line = first.name + ' · ' + text;
     const status = $('residentState');
-    if (status.textContent !== line) status.textContent = line;
+    if (status.textContent !== line) {
+      status.textContent = line;
+      if (following(people.get(first.id)!)) cap(first.name, text + '.');
+    }
     $('resident').hidden = false;
     $('residentShow').onclick = () => {
       people.get(first.id)!.find();
+      cap(first.name, text + '.');
+      showStage();
+    };
+    $('residentFollow').onclick = () => {
+      const person = people.get(first.id)!;
+      if (following(person)) {
+        stopFollow();
+        return;
+      }
+      showB(person.building.no);
+      startFollow(person);
       cap(first.name, text + '.');
       showStage();
     };

@@ -4,6 +4,8 @@ import * as T from 'three';
 import v from '../towns/hollow-pine/town';
 import { debug } from './debug';
 import { reduce } from './dom';
+import { endFollow } from './follow';
+import { allowSinking } from './see-through';
 import { cam, oc, state, view } from './state';
 import type { TownCtx, ViewShot } from '../towns';
 import type { TownState } from './types';
@@ -88,6 +90,7 @@ export function build(): TownState {
   );
   const snow = snowfall(ctx);
   E.bake(scene);
+  allowSinking(scene);
   const pool = [0, 1, 2].map(() => {
     const l = new T.PointLight(0xffc070, 0, 9, 1.2);
     scene.add(l);
@@ -169,6 +172,7 @@ export function place(st: TownState, sh: ViewShot): void {
   oc.update();
 }
 export function fly(P: T.Vector3, G: T.Vector3): void {
+  endFollow();
   if (reduce) {
     cam.position.copy(P);
     oc.target.copy(G);

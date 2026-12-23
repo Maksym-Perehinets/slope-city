@@ -37,7 +37,9 @@ Keep the command running. Ctrl+C discards this demo.
 
 The Pine Knot barman lives in this world too. The line under the clock says
 what he is doing. **Show** opens the saloon on his floor, or the porch when he
-is outside. He gets up at 13:15, checks the front door and works from 14:00 to
+is outside. **Follow** keeps the camera with him. Drag to turn around him and
+scroll or pinch to zoom. Press it again or choose another view to stop.
+He gets up at 13:15, checks the front door and works from 14:00 to
 01:00. At dusk he lights the porch lamp. After closing he puts it out and goes
 to bed. If you select **Automatic** while he sleeps, the lamp stays as it is
 until his next shift. He carries on when every window is closed.
@@ -52,4 +54,5 @@ Refreshing returns to observer mode.
 The standalone dev server and static build still show the original town.
 `node tests/porch.mjs` tests the shared world with temporary saves and a
 controlled clock, including a night without viewers and a failed write.
-`node tests/barman.mjs` does the same for the barman.
+`node tests/barman.mjs` does the same for the barman and
+`node tests/follow.mjs` for the camera that follows him.
