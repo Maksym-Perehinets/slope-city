@@ -25,6 +25,8 @@ export const state = {
   tw: null as Tween | null,
   /** Index of the last chosen shot. */
   curShot: 0,
+  /** Clock time of the shared world that the page shows now. It runs behind the server. */
+  shownTime: 0,
 };
 
 export let view: View;

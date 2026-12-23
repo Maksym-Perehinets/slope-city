@@ -28,10 +28,20 @@ export interface WorldBuilding extends Pick<BuildingPlace, 'n' | 'beds' | 'x' | 
   data: Pick<BuildingData, 'col' | 'surf' | 'stair' | 'fixtures'> & { rooms: WorldRoom[] };
 }
 
+/** The light of a lamp with a permanent ID, in world metres. */
+export interface WorldLamp {
+  id: string;
+  x: number;
+  y: number;
+  z: number;
+}
+
 export interface World {
   version: 1;
   town: string;
   buildings: WorldBuilding[];
+  /** Lamps that someone can switch. */
+  lamps: WorldLamp[];
   /** World metres. The ground height comes from `pads` and the formulas in ground.ts. */
   land: Required<Pick<WorldData, 'pads' | 'trees' | 'obst' | 'wcol' | 'wsurf' | 'spawn'>>;
 }
@@ -132,6 +142,7 @@ const world = record<World>({
   version: (value) => (value === 1 ? value : fail('version', `is ${value}, expected 1`)),
   town: text,
   buildings: list(building),
+  lamps: list(record<WorldLamp>({ id: text, x: num, y: num, z: num })),
   land: record<World['land']>({
     spawn: record({ x: num, z: num, yaw: num }),
     pads: list(
@@ -166,6 +177,7 @@ function checkUnique(items: { id: string }[], at: string) {
 export function parseWorld(value: unknown): World {
   const result = world(value, '');
   checkUnique(result.buildings, 'buildings');
+  checkUnique(result.lamps, 'lamps');
   for (const { id, beds, data } of result.buildings) {
     const at = `buildings.${id}`;
     checkUnique(data.fixtures, `${at}.data.fixtures`);

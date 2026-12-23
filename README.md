@@ -28,15 +28,19 @@ Keep the command running. Ctrl+C discards this demo.
 2. Select **Automatic** and **Fast** before 18:00. Look for **Saved**.
    Close every window for about 80 seconds.
 3. Open the printed observer URL. Expand **Recent changes**. The lamp is off.
-   Look for one **Dusk · Lamp on** at 18:00 and one **Dawn · Lamp off** at 06:00.
+   Look for one **Dusk · Barman lit the lamp** at 18:20 and one
+   **Closing · Barman put out the lamp** at 01:20.
 4. Reopen the owner link. **Pause** stops the clock. **Fast** switches between
-   one and ten simulated minutes per second. **On** and **Off** override the
-   schedule until you select **Automatic** again. Views and moods stay local.
+   one and ten simulated minutes per second. With **On** and **Off** the barman
+   leaves the lamp alone until you select **Automatic** again. Views and moods
+   stay local.
 
 The Pine Knot barman lives in this world too. The line under the clock says
-what he is doing. **Show** opens the saloon on his floor. He gets up at 13:40,
-works from 14:00 to 01:00 and goes back to bed. He carries on when every
-window is closed.
+what he is doing. **Show** opens the saloon on his floor, or the porch when he
+is outside. He gets up at 13:15, checks the front door and works from 14:00 to
+01:00. At dusk he lights the porch lamp. After closing he puts it out and goes
+to bed. If you select **Automatic** while he sleeps, the lamp stays as it is
+until his next shift. He carries on when every window is closed.
 
 Run `npm run world` for the persistent world at 127.0.0.1 port 5360.
 It reads old lamp booleans as manual settings and saves time, controls, the

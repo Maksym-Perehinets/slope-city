@@ -102,7 +102,8 @@ server with no viewers continues normally.
 ### 4. First autonomous resident
 
 - [x] Give the barman a bed, a shift and a route between the bedroom and bar.
-- [ ] Give him basic needs. Let him open up, use the lamp and close for the night.
+- [x] Let him open up, use the lamp and close for the night.
+- [ ] Give him basic needs.
 - [x] Check that he can recover from a blocked route and resume his routine
       after a save.
 - [ ] Follow him on either device. Keep basic actions working when the local

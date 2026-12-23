@@ -98,16 +98,58 @@ try {
   for (const method of ['put', 'post', 'delete'])
     assert.equal((await two.request[method](api, { data: '{}' })).status(), 405);
 
-  // The way to bed, on both pages. The upper floor hides him until he is there.
+  // Dusk. The lamp must not change before both pages show him under it.
+  const lamps = () =>
+    Promise.all(
+      [one, two].map((page) =>
+        page.evaluate(async () => {
+          const { town } = await import('/src/app/state.ts');
+          return town.ctx.lamps.find(({ l }) => l.name === 'pine-knot-porch-lamp').b > 0;
+        }),
+      ),
+    );
+  until(18);
+  until(18 + 19 / 60);
+  await Promise.all([one, two].map((page) => status(page, 'Barman · Walking to the porch lamp')));
+  await agree([one, two], world.observer);
+  assert.deepEqual(await lamps(), [false, false]);
+  const seen = [one, two].map((page) =>
+    page.evaluate(async (id) => {
+      const { town } = await import('/src/app/state.ts');
+      const lamp = town.ctx.lamps.find(({ l }) => l.name === 'pine-knot-porch-lamp');
+      const { position } = town.scene.getObjectByName(id);
+      return new Promise((resolve) => {
+        town.ctx.anim.push(() => {
+          if (lamp.b)
+            resolve(Math.hypot(position.x - lamp.l.position.x, position.z - lamp.l.position.z));
+        });
+      });
+    }, id),
+  );
+  until(18 + 21.5 / 60);
+  for (const distance of await Promise.all(seen)) assert(distance < 0.6, `lit from ${distance} m`);
+  await Promise.all([one, two].map((page) => status(page, 'Barman · At the porch lamp')));
+  // From inside, the front wall would hide him.
+  await one.getByRole('button', { name: 'Show' }).click();
+  assert.equal(await one.locator('#cap').innerText(), 'Barman\nAt the porch lamp.');
+  assert.equal(
+    await one.evaluate(async () => (await import('/src/app/state.ts')).town.ins ?? null),
+    null,
+  );
+
+  // Closing and the way to bed, on both pages. The upper floor hides him until he is there.
   until(25);
   until(25 + 4 / 60);
+  await Promise.all([one, two].map((page) => status(page, 'Barman · Walking to the porch lamp')));
+  until(25 + 24 / 60);
   await Promise.all([one, two].map((page) => status(page, 'Barman · Walking to bed')));
-  const kitchen = await agree([one, two], world.observer);
-  assert(!near(kitchen, work, 1));
+  const inside = await agree([one, two], world.observer);
+  assert(!near(inside, work, 1));
+  assert.deepEqual(await lamps(), [false, false]);
   await one.getByRole('button', { name: 'Show' }).click();
   assert.equal(await one.locator('[data-fl="0"]').getAttribute('aria-pressed'), 'true');
   assert.equal((await drawn(one)).visible, true);
-  until(25 + 14 / 60);
+  until(25 + 44 / 60);
   const upstairs = await agree([one, two], world.observer);
   assert(upstairs.y - work.y > 3);
   assert.equal((await drawn(one)).visible, false);
@@ -124,7 +166,7 @@ try {
 
   // He walks on with every page closed, and a restart keeps his place.
   await Promise.all([one.close(), two.close()]);
-  until(25 + 16 / 60);
+  until(25 + 46 / 60);
   const alone = (await (await globalThis.fetch(api)).json()).residents[0];
   assert(!near(alone, upstairs, 1));
   assert.equal(alone.activity, 'toBed');
@@ -144,16 +186,24 @@ try {
     },
     id,
   );
-  assert.match(
-    await again.locator('#porchHistory').textContent(),
-    /01:18 · After work · Barman went to bed\n.*01:00 · Shift end · Barman finished work\n.*Dusk/,
-  );
+  assert.deepEqual((await again.locator('#porchHistory').textContent()).split('\n'), [
+    'Day 2 · 01:48 · After work · Barman went to bed',
+    'Day 2 · 01:20 · Closing · Barman put out the lamp',
+    'Day 2 · 01:00 · Shift end · Barman finished work',
+    'Day 1 · 18:20 · Dusk · Barman lit the lamp',
+  ]);
+
+  // The next morning starts at the front door.
+  until(37 + 30 / 60);
+  await status(again, 'Barman · Walking to the front door');
+  until(37 + 34 / 60);
+  await status(again, 'Barman · Checking the front door');
   await again.close();
   await world.close();
   world = undefined;
 
   assert.deepEqual(errors, []);
-  console.log('Barman on two pages, floors, no viewers and restart passed');
+  console.log('Barman and his errands on two pages, floors, no viewers and restart passed');
 } finally {
   await browser.close();
   await world?.close();
