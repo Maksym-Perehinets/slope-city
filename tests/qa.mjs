@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { chromium } from 'playwright';
+import { launchBrowser } from './browser.mjs';
 import { createServer } from 'vite';
 import console from 'node:console';
 import { mkdtempSync } from 'node:fs';
@@ -28,7 +28,7 @@ let browser;
 const errors = [];
 try {
   await server.listen();
-  browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
+  browser = await launchBrowser();
   const page = await browser.newPage();
   page.setDefaultTimeout(45000);
   const asset = 'pine-knot-woodpile.glb';

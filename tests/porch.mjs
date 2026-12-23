@@ -3,12 +3,12 @@ import console from 'node:console';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { chromium } from 'playwright';
+import { launchBrowser } from './browser.mjs';
 import { startWorld } from '../server/world.mjs';
 
 const directory = mkdtempSync(join(tmpdir(), 'hollow-pine-'));
 const id = 'pine-knot-porch-lamp';
-const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
+const browser = await launchBrowser();
 const errors = [];
 async function open(url) {
   const page = await browser.newPage();

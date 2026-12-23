@@ -14,7 +14,8 @@ Run **`npm run qa`** locally. It runs the build (including TypeScript), lint,
 formatting, [workflow tests](../../tests/workflow.mjs) and both browser scripts, [QA](../../tests/qa.mjs) and
 [porch](../../tests/porch.mjs). No running preview,
 browser profile or credentials are needed. Vite uses a free loopback port
-and Playwright launches isolated headless Chromium with software WebGL.
+and Playwright launches isolated headless Chromium. Local macOS runs prefer
+the GPU with SwiftShader available as a fallback. CI keeps software WebGL.
 
 The first load checks rendering and placements. Reload serves one corrupt
 GLB, then Retry must fetch it again and open the town. Both mood controls
