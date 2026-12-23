@@ -5,6 +5,30 @@ import { tex } from './textures';
 
 const PI = Math.PI;
 
+/** Draw dark seas on a 16 × 16 grid. Only a cool colour is a moon, so the sun stays plain. */
+const moonFace = (material: T.MeshBasicMaterial, radius: number) => {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vDisk;')
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>\nvDisk = position.xy / ${radius.toFixed(1)};`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vDisk;')
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        if (diffuse.b > diffuse.r) {
+          vec2 p = (floor(vDisk * 8.) + .5) / 8.;
+          float sea = min(length(p - vec2(-.35, .3)) - .33, length(p - vec2(.2, .45)) - .2);
+          sea = min(sea, min(length(p - vec2(-.5, -.15)) - .25, length(p - vec2(.35, -.45)) - .2));
+          if (sea < 0.) diffuseColor.rgb *= vec3(.76, .8, .87);
+        }`,
+      );
+  };
+};
+
 /* ---------- sky, ranges, clouds, sprites ---------- */
 export const sky = (root: T.Object3D) => {
   const sg = new T.SphereGeometry(600, 20, 14),
@@ -26,7 +50,9 @@ export const sky = (root: T.Object3D) => {
     new T.CircleGeometry(18, 16),
     new T.MeshBasicMaterial({ color: 0xffffff, fog: false, depthWrite: false }),
   );
-  disk.renderOrder = -2;
+  moonFace(disk.material, 18);
+  // Above the stars, below the clouds.
+  disk.renderOrder = -1.5;
   disk.userData.keep = 1;
   root.add(disk);
   const st: number[] = [];
