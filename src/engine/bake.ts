@@ -58,6 +58,7 @@ interface Batch {
  * Merge compatible static meshes under `root` by material and layer.
  * Objects with `userData.keep` (or under one) stay as they are. A group with `userData.layer`
  * collects its baked meshes in `userData.baked`, so the cutaway can hide them.
+ * Emptied groups leave the tree but keep their place in the world. `root` must stand still.
  * Returns the number of merged parts.
  */
 export const bake = (root: T.Object3D): number => {
@@ -107,8 +108,21 @@ export const bake = (root: T.Object3D): number => {
     }
     if (merged) n += list.length;
   });
-  originals.forEach((o) => o.parent?.remove(o));
+  for (const o of originals) {
+    // Take the emptied groups out too. Three would visit them in every frame.
+    // Only groups: a lantern hangs on its light, which has to stay.
+    let parent = o.parent;
+    parent?.remove(o);
+    while (parent instanceof T.Group && parent !== root && !parent.children.length) {
+      const empty = parent;
+      parent = empty.parent;
+      parent?.remove(empty);
+    }
+  }
+  // Nothing baked moves, so its place needs no update in every frame.
+  root.matrixAutoUpdate = false;
   for (const { mesh, lay } of ready) {
+    mesh.matrixAutoUpdate = false;
     root.add(mesh);
     if (lay) (lay.userData.baked ??= []).push(mesh);
   }

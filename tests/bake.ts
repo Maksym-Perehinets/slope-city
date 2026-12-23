@@ -3,6 +3,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   PlaneGeometry,
+  PointLight,
   Uint16BufferAttribute,
   Vector3,
 } from 'three';
@@ -39,6 +40,10 @@ export function checkBake(): string[] {
   const floor = new Mesh(grouped, [material]);
   floor.layers.set(2);
   up.add(floor);
+  // A lantern hangs on its light. Only the lantern is merged.
+  const light = new PointLight();
+  light.add(new Mesh(plane, material));
+  root.add(light);
 
   root.updateMatrixWorld(true);
   const expected = [first, second].map((mesh) =>
@@ -49,8 +54,10 @@ export function checkBake(): string[] {
   const roofs: Mesh[] = roof.userData.baked ?? [];
   const floors: Mesh[] = up.userData.baked ?? [];
   const meshes = root.children.filter((child) => child instanceof Mesh);
-  if (parts !== 4 || meshes.length !== 3 || roofs.length !== 2 || floors.length !== 1)
+  if (parts !== 5 || meshes.length !== 4 || roofs.length !== 2 || floors.length !== 1)
     issues.push('bake lost or duplicated parts');
+  if (light.parent !== root) issues.push('bake removed a light');
+  if (roof.parent || up.parent) issues.push('bake kept emptied groups');
   for (const [i, source] of [plane, packed].entries()) {
     const uv = source.attributes.uv;
     const mesh = roofs.find((m) => m.geometry.attributes.uv.normalized === uv.normalized);
