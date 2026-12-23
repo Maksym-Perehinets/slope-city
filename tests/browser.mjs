@@ -25,3 +25,12 @@ export function readTown(page) {
     return exportWorld(town);
   });
 }
+
+/** Wait until `check(arg)` is true in the page. `waitForFunction` does not wait for async checks. */
+export async function waitUntil(page, check, arg) {
+  for (let tries = 0; tries < 300; tries++) {
+    if (await page.evaluate(check, arg)) return;
+    await page.waitForTimeout(50);
+  }
+  throw new Error('Never became true: ' + check);
+}

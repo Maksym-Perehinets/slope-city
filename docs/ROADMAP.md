@@ -101,11 +101,12 @@ server with no viewers continues normally.
 
 ### 4. First autonomous resident
 
-- [ ] Give the barman a bed, a shift, basic needs and a route between the
-      bedroom and bar. Let him open up, use the lamp and close for the night.
-- [ ] Follow him on either device. Check that he can recover from a blocked
-      route and resume his routine after a save. Keep basic actions working
-      when the local model is offline.
+- [x] Give the barman a bed, a shift and a route between the bedroom and bar.
+- [ ] Give him basic needs. Let him open up, use the lamp and close for the night.
+- [x] Check that he can recover from a blocked route and resume his routine
+      after a save.
+- [ ] Follow him on either device. Keep basic actions working when the local
+      model is offline.
 
 ### 5. Experiments with local AI
 

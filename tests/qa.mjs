@@ -58,6 +58,8 @@ try {
       return view.r.info.render.frame > 0 && !view.r.getContext().isContextLost();
     });
   }
+  const calls = [];
+  page.on('request', (req) => req.url().includes('/api/') && calls.push(req.url()));
   await page.goto(server.resolvedUrls.local[0]);
   await checkTown();
   const counts = await page.evaluate(async () => (await import('/tests/placements.ts')).siteCounts);
@@ -195,6 +197,16 @@ try {
     assert.equal(await forward(), 0);
   }
   console.log('Mobile caption and fullscreen joystick passed');
+  // Residents need the shared world. The plain town has none and never asks for them.
+  assert.deepEqual(calls, []);
+  assert(await page.locator('#resident').isHidden(), 'Resident line without a server');
+  assert(
+    await page.evaluate(async () => {
+      const { town } = await import('/src/app/state.ts');
+      return !town.scene.getObjectByName('pine-knot-barman');
+    }),
+    'Barman without a server',
+  );
   assert.deepEqual(errors, []);
 } finally {
   if (errors.length) console.error(errors);

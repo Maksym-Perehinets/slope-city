@@ -8,8 +8,12 @@ import { clearInterval, setInterval } from 'node:timers';
 import { createServer as createViewer } from 'vite';
 import porch from '../src/towns/hollow-pine/porch.json' with { type: 'json' };
 import { advance, commands, lampOn, loadClock } from './clock.mjs';
+import { loadResidents } from './town.mjs';
 
 const host = '127.0.0.1';
+/** Viewers ask every second. They get the steps of the last three, so nobody jumps on screen. */
+const trailTime = 3000;
+const trailLimit = 200;
 
 function everySecond(tick) {
   const timer = setInterval(tick, 1000);
@@ -29,14 +33,20 @@ export async function startWorld(
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
   }
+  const residents = await loadResidents();
   let clock = loadClock(saved);
+  clock = { ...clock, residents: residents.load(clock.residents, clock.time) };
+  let trail = [];
   let last = now();
   let checkpoint = last;
   let failed = false;
 
   function update(command, closing = false) {
     const time = now();
-    const next = advance(clock, time - last, command);
+    const poses = [];
+    const next = advance(clock, time - last, command, residents, (id, pose) =>
+      poses.push({ at: time, id, pose }),
+    );
     if (
       next.history !== clock.history ||
       (!clock.paused && (closing || time - checkpoint >= 30000))
@@ -47,13 +57,36 @@ export async function startWorld(
       checkpoint = time;
     }
     clock = next;
+    trail = [...trail, ...poses].filter(({ at }) => time - at < trailTime).slice(-trailLimit);
     last = time;
     failed = false;
+  }
+
+  function lampView(owner) {
+    const { time, mode, paused, fast, history } = clock;
+    return { time, mode, paused, fast, history, on: lampOn(clock), owner };
+  }
+
+  function residentsView() {
+    const { time, paused, fast } = clock;
+    const people = clock.residents.map((person) => ({
+      ...residents.view(person, time),
+      trail: trail.filter(({ id }) => id === person.id).map(({ pose }) => pose),
+    }));
+    return { time, paused, fast, residents: people };
   }
 
   const token = randomUUID();
   const api = createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
+    const send = (body) => {
+      if (failed) return res.writeHead(503).end();
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(body()));
+    };
+    if (req.url === '/api/residents') {
+      if (req.method !== 'GET') return res.writeHead(405).end();
+      return send(residentsView);
+    }
     if (req.url !== '/api/lamps/' + porch.id) return res.writeHead(404).end();
     const owner = req.headers.authorization === 'Bearer ' + token;
     if (req.method === 'PUT') {
@@ -71,10 +104,7 @@ export async function startWorld(
         return res.writeHead(500).end();
       }
     } else if (req.method !== 'GET') return res.writeHead(405).end();
-    if (failed) return res.writeHead(503).end();
-    res
-      .writeHead(200, { 'Content-Type': 'application/json' })
-      .end(JSON.stringify({ ...clock, on: lampOn(clock), owner }));
+    send(() => lampView(owner));
   });
   api.listen(0, host);
   await once(api, 'listening');

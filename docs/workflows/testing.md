@@ -11,8 +11,9 @@ upgrade run `npx playwright install --only-shell chromium`. On a fresh Linux
 runner add `--with-deps`.
 
 Run **`npm run qa`** locally. It runs the build (including TypeScript), lint,
-formatting, [workflow tests](../../tests/workflow.mjs) and both browser scripts, [QA](../../tests/qa.mjs) and
-[porch](../../tests/porch.mjs). No running preview,
+formatting, [workflow tests](../../tests/workflow.mjs), [resident tests](../../tests/residents.mjs) and
+three browser scripts, [QA](../../tests/qa.mjs), [porch](../../tests/porch.mjs) and
+[barman](../../tests/barman.mjs). No running preview,
 browser profile or credentials are needed. Vite uses a free loopback port
 and Playwright launches isolated headless Chromium. Local macOS runs prefer
 the GPU with SwiftShader available as a fallback. CI keeps software WebGL.
@@ -35,6 +36,10 @@ Skipped steps need verification. Fix the first failure before running again.
 The [Game QA workflow](../../.github/workflows/qa.yml) runs `npm run qa` with
 read-only repository access when a pull request within
 `Maksym-Perehinets/slope-city` is opened, reopened or updated with new commits.
+
+In browser tests use `waitUntil` from [browser.mjs](../../tests/browser.mjs) for
+checks that import a module. Playwright's `waitForFunction` accepts the promise
+of an async check as true and does not wait.
 
 ### Adding placement coverage
 

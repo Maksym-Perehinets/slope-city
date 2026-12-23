@@ -1,0 +1,161 @@
+import assert from 'node:assert/strict';
+import console from 'node:console';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { launchBrowser, waitUntil } from './browser.mjs';
+import { startWorld } from '../server/world.mjs';
+
+const directory = mkdtempSync(join(tmpdir(), 'hollow-pine-'));
+const file = join(directory, 'pine-knot-porch-lamp.json');
+const id = 'pine-knot-barman';
+const hour = 3600000;
+const errors = [];
+let elapsed = 0;
+let clock = 17 * hour;
+let tick;
+const start = () =>
+  startWorld(directory, 0, {
+    now: () => elapsed,
+    schedule(callback) {
+      tick = callback;
+      return () => {};
+    },
+  });
+/** Let the server run at normal speed until the town clock shows `hours`. */
+function until(hours) {
+  elapsed += (hours * hour - clock) / 60;
+  clock = hours * hour;
+  tick();
+}
+
+const browser = await launchBrowser();
+async function open(url) {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(45000);
+  page.on('pageerror', (error) => errors.push(error));
+  page.on('console', (msg) => msg.type() === 'error' && errors.push(msg.text()));
+  await page.goto(url);
+  await page.locator('#msg[hidden]').waitFor({ state: 'attached' });
+  return page;
+}
+const status = (page, text) => page.locator('#residentState').filter({ hasText: text }).waitFor();
+/** What a page draws: place, turn, visibility and how far the body leans back. */
+const drawn = (page) =>
+  page.evaluate(async (id) => {
+    const { town } = await import('/src/app/state.ts');
+    const barman = town.scene.getObjectByName(id);
+    const { x, y, z } = barman.position;
+    const turn = barman.rotation.y;
+    return { x, y, z, turn, visible: barman.visible, lean: barman.children[0].rotation.x };
+  }, id);
+const near = (a, b, distance = 0.01) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < distance;
+/** Wait until both pages have replayed the last steps, then compare them with the server. */
+async function agree(pages, url) {
+  const [barman] = (await (await globalThis.fetch(url + 'api/residents')).json()).residents;
+  for (const page of pages)
+    await waitUntil(
+      page,
+      async ([id, x, y, z]) => {
+        const { town } = await import('/src/app/state.ts');
+        const { position } = town.scene.getObjectByName(id);
+        return Math.hypot(position.x - x, position.y - y, position.z - z) < 0.01;
+      },
+      [id, barman.x, barman.y, barman.z],
+    );
+  return barman;
+}
+
+let world;
+try {
+  // A save from before the barman existed.
+  const old = { time: clock, mode: 'auto', paused: false, fast: false, history: [] };
+  writeFileSync(file, JSON.stringify(old));
+  world = await start();
+  const api = world.observer + 'api/residents';
+  const [one, two] = await Promise.all([open(world.observer), open(world.owner)]);
+  await Promise.all([one, two].map((page) => status(page, 'Barman · Behind the bar')));
+  const work = await agree([one, two], world.observer);
+  const first = await drawn(one);
+  assert(first.visible && near(first, work) && first.lean === 0);
+  assert(Math.abs(first.turn - work.heading) < 0.001);
+
+  // Drawing him takes nothing from the seeded random numbers.
+  assert(
+    await one.evaluate(async () => {
+      const { R, figure, grp, seed } = await import('/src/engine/index.ts');
+      const { BARMAN } = await import('/src/app/live-residents.ts');
+      const next = (draw) => {
+        seed(5);
+        draw();
+        return R();
+      };
+      return next(() => {}) === next(() => figure(grp(null), 0, 0, 0, 0, BARMAN));
+    }),
+  );
+
+  // Nobody can move him from outside.
+  for (const method of ['put', 'post', 'delete'])
+    assert.equal((await two.request[method](api, { data: '{}' })).status(), 405);
+
+  // The way to bed, on both pages. The upper floor hides him until he is there.
+  until(25);
+  until(25 + 4 / 60);
+  await Promise.all([one, two].map((page) => status(page, 'Barman · Walking to bed')));
+  const kitchen = await agree([one, two], world.observer);
+  assert(!near(kitchen, work, 1));
+  await one.getByRole('button', { name: 'Show' }).click();
+  assert.equal(await one.locator('[data-fl="0"]').getAttribute('aria-pressed'), 'true');
+  assert.equal((await drawn(one)).visible, true);
+  until(25 + 14 / 60);
+  const upstairs = await agree([one, two], world.observer);
+  assert(upstairs.y - work.y > 3);
+  assert.equal((await drawn(one)).visible, false);
+  assert.equal((await drawn(two)).visible, true);
+  await one.getByRole('button', { name: 'Show' }).click();
+  await waitUntil(
+    one,
+    async (id) => {
+      const { town } = await import('/src/app/state.ts');
+      return town.ins.fl === 1 && town.scene.getObjectByName(id).visible;
+    },
+    id,
+  );
+
+  // He walks on with every page closed, and a restart keeps his place.
+  await Promise.all([one.close(), two.close()]);
+  until(25 + 16 / 60);
+  const alone = (await (await globalThis.fetch(api)).json()).residents[0];
+  assert(!near(alone, upstairs, 1));
+  assert.equal(alone.activity, 'toBed');
+  await world.close();
+  assert.equal(JSON.parse(readFileSync(file, 'utf8')).residents[0].id, id);
+  elapsed += 24 * hour;
+  world = await start();
+  const again = await open(world.observer);
+  assert(near(await agree([again], world.observer), alone));
+  until(26);
+  await status(again, 'Barman · Asleep in bed');
+  await waitUntil(
+    again,
+    async (id) => {
+      const { town } = await import('/src/app/state.ts');
+      return town.scene.getObjectByName(id).children[0].rotation.x < -1.5;
+    },
+    id,
+  );
+  assert.match(
+    await again.locator('#porchHistory').textContent(),
+    /01:18 · After work · Barman went to bed\n.*01:00 · Shift end · Barman finished work\n.*Dusk/,
+  );
+  await again.close();
+  await world.close();
+  world = undefined;
+
+  assert.deepEqual(errors, []);
+  console.log('Barman on two pages, floors, no viewers and restart passed');
+} finally {
+  await browser.close();
+  await world?.close();
+  rmSync(directory, { recursive: true, force: true });
+}

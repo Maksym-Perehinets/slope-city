@@ -21,3 +21,10 @@ export async function loadTown(file = worldFile) {
   const { module } = await runnerImport(path('load.ts'));
   return module.loadWorld(saved);
 }
+
+/** The people of the town and the rules of their day. */
+export async function loadResidents(file = worldFile) {
+  const world = await loadTown(file);
+  const { module } = await runnerImport(path('residents.ts'));
+  return module.residentsOf(world);
+}

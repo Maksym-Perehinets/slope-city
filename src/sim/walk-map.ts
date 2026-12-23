@@ -1,4 +1,5 @@
 /* Walls, floors, stairs and obstacles of a town in world metres. Plain data for the browser and Node. */
+import type { Box, Room } from '../engine';
 import type { ColSeg, Surf } from '../interior/collision';
 import type { BuildingData, BuildingPlace, Stair, WorldData, WorldSurf } from '../towns';
 
@@ -60,12 +61,43 @@ const DOOR_INSET = 1.2;
 /** Start slightly above the floor so the first step finds it. */
 const START_LIFT = 0.05;
 
-const frameOf = ({ x, z, ry }: WalkPlace): Frame => ({ x, z, c: Math.cos(ry), s: Math.sin(ry) });
+export const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-const toWorld = ({ x, z, c, s }: Frame, lx: number, lz: number): [x: number, z: number] => [
+export const contains = (box: Box, x: number, z: number) =>
+  x >= box.x0 && x <= box.x1 && z >= box.z0 && z <= box.z1;
+
+export const frameOf = ({ x, z, ry }: Pick<WalkPlace, 'x' | 'z' | 'ry'>): Frame => ({
+  x,
+  z,
+  c: Math.cos(ry),
+  s: Math.sin(ry),
+});
+
+export const toLocal = ({ x, z, c, s }: Frame, px: number, pz: number): [x: number, z: number] => {
+  const dx = px - x,
+    dz = pz - z;
+  return [dx * c - dz * s, dx * s + dz * c];
+};
+
+export const toWorld = ({ x, z, c, s }: Frame, lx: number, lz: number): [x: number, z: number] => [
   x + lx * c + lz * s,
   z - lx * s + lz * c,
 ];
+
+/** Stairs are a ramp that climbs towards z0. The height is above the building floor. */
+export const climb = (stair: Stair, localZ: number) =>
+  stair.h * clamp01((stair.z1 - localZ) / (stair.z1 - stair.z0));
+
+/** World height of the stairs at (x, z), or null where there are none. */
+export function stairHeight(map: WalkMap, x: number, z: number): number | null {
+  for (const building of map.buildings) {
+    const { y, stair, reach } = building;
+    if (!stair || Math.hypot(x - building.x, z - building.z) > reach) continue;
+    const [lx, lz] = toLocal(building, x, z);
+    if (contains(stair, lx, lz)) return y + climb(stair, lz);
+  }
+  return null;
+}
 
 export function buildWalkMap(places: WalkPlace[], world: WalkWorld): WalkMap {
   const walls: ColSeg[] = [];
@@ -88,6 +120,35 @@ export function buildWalkMap(places: WalkPlace[], world: WalkWorld): WalkMap {
     ...world.obst.map(([x, , z]) => ({ x, z, radius: HORSE_RADIUS })),
   ];
   return { walls, buildings, obstacles, platforms: world.wsurf ?? [] };
+}
+
+/** An inside door reserves this much floor along its wall and across it. */
+const DOOR_ALONG = 1.3;
+const DOOR_ACROSS = 1.8;
+/** Height of a door leaf. */
+const LEAF = 2.02;
+
+/**
+ * Open leaves of the inside doors as world walls. The player may brush through them, residents may not.
+ * Every leaf hangs at the low end of its opening and stands almost square to the wall.
+ */
+export function doorLeaves(place: WalkPlace & { data: { rooms: Pick<Room, 'keep' | 'y'>[] } }) {
+  const frame = frameOf(place);
+  return place.data.rooms.flatMap(({ keep = [], y }) =>
+    keep.flatMap(({ x0, x1, z0, z1 }): ColSeg[] => {
+      const is = (width: number, depth: number) =>
+        Math.abs(x1 - x0 - width) < 0.01 && Math.abs(z1 - z0 - depth) < 0.01;
+      const x = (x0 + x1) / 2,
+        z = (z0 + z1) / 2,
+        floor = place.y + y;
+      const leaf = (ax: number, az: number, bx: number, bz: number): ColSeg[] => [
+        [...toWorld(frame, ax, az), ...toWorld(frame, bx, bz), floor, floor + LEAF],
+      ];
+      if (is(DOOR_ALONG, DOOR_ACROSS)) return leaf(x - 0.5, z + 0.08, x - 0.66, z + 1.03);
+      if (is(DOOR_ACROSS, DOOR_ALONG)) return leaf(x + 0.08, z - 0.5, x + 1.03, z - 0.66);
+      return [];
+    }),
+  );
 }
 
 /** Start point just inside the front door of a building. */
