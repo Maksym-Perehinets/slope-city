@@ -18,22 +18,28 @@ You need Node 20.19 or newer.
 
 See the [task index](docs/INDEX.md) for code and checks, and the [shared project rules](AGENTS.md) for agent guidance.
 
-## Local shared lamp
+## Local shared lamp and clock
 
-Run `npm run world`. Open the printed observer URL and private owner link in
-separate windows. Both use the local viewer on 127.0.0.1 port 5360. It forwards
-lamp requests to a second, automatically assigned loopback port.
+Run `npm run world -- --demo` for a temporary world on a free loopback port.
+Keep the command running. Ctrl+C discards this demo.
 
-Choose **Pine Knot porch lamp** under Concept shots in both windows. Use **Turn off** under
-the owner's view. Look for **Saved** and watch the other window update within
-a second or two. Change moods independently. Refresh to return as an observer.
-Reopen the private link to edit again.
+1. Open the private owner link. Choose **Pine Knot porch lamp** under Concept
+   shots. A new world starts at 17:00 with the original lamp lit.
+2. Select **Automatic** and **Fast** before 18:00. Look for **Saved**.
+   Close every window for about 80 seconds.
+3. Open the printed observer URL. Expand **Recent changes**. The lamp is off.
+   Look for one **Dusk · Lamp on** at 18:00 and one **Dawn · Lamp off** at 06:00.
+4. Reopen the owner link. **Pause** stops the clock. **Fast** switches between
+   one and ten simulated minutes per second. **On** and **Off** override the
+   schedule until you select **Automatic** again. Views and moods stay local.
 
-Close both windows, stop the command with Ctrl+C and run it again. The lamp
-stays off. Use the new owner link to switch it back on. The first run starts
-lit. The service saves one boolean in `~/.hollow-pine/pine-knot-porch-lamp.json`.
-Keep the owner link private. It grants edits until the service stops.
+Run `npm run world` for the persistent world at 127.0.0.1 port 5360.
+It reads old lamp booleans as manual settings and saves time, controls and
+the last eight changes in `~/.hollow-pine/pine-knot-porch-lamp.json`.
+Ctrl+C saves the clock. Restarting resumes from the save without counting
+downtime. Keep the owner link private. It grants edits for one server run.
+Refreshing returns to observer mode.
 
 The standalone dev server and static build still show the original town.
-`node tests/porch.mjs` runs the two-browser demo with a temporary save and
-forces a failed write to check the error message.
+`node tests/porch.mjs` tests the shared world with temporary saves and a
+controlled clock, including a night without viewers and a failed write.

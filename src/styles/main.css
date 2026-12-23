@@ -355,6 +355,31 @@ body.nofl {
 #porchSlot #porch {
   margin-top: 8px;
 }
+#porch [hidden] {
+  display: none;
+}
+#porch > .seg + .seg {
+  margin-top: 6px;
+}
+#porchTime,
+#porchHistory {
+  font-variant-numeric: tabular-nums;
+}
+#porch details {
+  font-size: 14px;
+  color: var(--dim);
+  pointer-events: auto;
+}
+#porch summary {
+  cursor: pointer;
+  padding: 6px 0;
+  color: var(--acc);
+}
+#porchHistory {
+  white-space: pre-line;
+  max-height: 9em;
+  overflow: auto;
+}
 #porch #porchStatus {
   color: #ffd79a;
 }
@@ -381,6 +406,7 @@ body.nofl {
   border: 1px solid var(--line);
   background: var(--panel);
 }
+#fst #porch button[aria-pressed='true'],
 .seg button[aria-pressed='true'] {
   background: var(--acc);
   border-color: var(--acc);

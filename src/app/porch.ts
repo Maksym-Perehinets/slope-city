@@ -1,6 +1,23 @@
 import porch from '../towns/hollow-pine/porch.json';
-import { $ } from './dom';
+import { $, pressed } from './dom';
 import { town } from './state';
+
+type Mode = boolean | 'auto';
+type Command = Mode | 'pause' | 'resume' | 'normal' | 'fast';
+interface Snapshot {
+  owner: boolean;
+  on: boolean;
+  mode: Mode;
+  time: number;
+  fast: boolean;
+  paused: boolean;
+  history: { time: number; text: string }[];
+}
+
+function stamp(time: number): string {
+  const day = Math.floor(time / 86400000) + 1;
+  return 'Day ' + day + ' · ' + new Date(time).toISOString().slice(11, 16);
+}
 
 export function connectPorch(): void {
   const token = new URLSearchParams(location.hash.slice(1)).get('owner');
@@ -9,31 +26,34 @@ export function connectPorch(): void {
   const glass = lamp.glass!;
   const amber = glass.color.clone();
   const brightness = lamp.b;
-  const label = $('porchState');
   const status = $('porchStatus');
-  const button = $<HTMLButtonElement>('porchSwitch');
+  const log = $('porchHistory');
+  const pause = $<HTMLButtonElement>('porchPause');
+  const fast = $<HTMLButtonElement>('porchFast');
+  const buttons = document.querySelectorAll<HTMLButtonElement>('#porch button');
   $('porch').hidden = false;
 
   let on: boolean;
   let timer: number;
   let latest = 0;
   let notice = '';
-  async function sync(save = false): Promise<void> {
+  async function sync(command?: Command): Promise<void> {
     clearTimeout(timer);
     const request = ++latest;
+    const save = command !== undefined;
     if (save) {
-      button.disabled = true;
+      buttons.forEach((button) => (button.disabled = true));
       status.textContent = 'Saving…';
     }
     try {
       const response = await fetch('/api/lamps/' + porch.id, {
         method: save ? 'PUT' : 'GET',
         headers: token ? { Authorization: 'Bearer ' + token } : {},
-        body: save ? JSON.stringify(!on) : undefined,
+        body: JSON.stringify(command),
         signal: AbortSignal.timeout(4000),
       });
       if (!response.ok) throw new Error();
-      const data: { on: boolean; owner: boolean } = await response.json();
+      const data: Snapshot = await response.json();
       // A slow poll may finish after the owner has pressed the switch.
       if (request !== latest) return;
       if (data.on !== on) {
@@ -42,11 +62,22 @@ export function connectPorch(): void {
         lamp.l.intensity = lamp.b * (town.pl ?? 1);
         if (on) glass.color.copy(amber);
         else glass.color.set(0x392c22);
-        label.textContent = 'Pine Knot porch lamp · ' + (on ? 'On' : 'Off');
-        button.textContent = on ? 'Turn off' : 'Turn on';
       }
-      button.hidden = !data.owner;
-      button.disabled = false;
+      const mode = data.mode === 'auto' ? ' · Automatic' : ' · Manual';
+      $('porchState').textContent =
+        'Pine Knot porch lamp · ' + (on ? 'On' : 'Off') + (data.owner ? '' : mode);
+      $('porchTime').textContent =
+        stamp(data.time) + (data.paused ? ' · Paused' : data.fast && !data.owner ? ' · Fast' : '');
+      $('porchMode').hidden = $('porchClock').hidden = !data.owner;
+      pressed('porchMode', String(data.mode));
+      pause.textContent = data.paused ? 'Resume' : 'Pause';
+      pause.onclick = () => void sync(data.paused ? 'resume' : 'pause');
+      fast.setAttribute('aria-pressed', String(data.fast));
+      fast.onclick = () => void sync(data.fast ? 'normal' : 'fast');
+      const entries =
+        data.history.map((event) => stamp(event.time) + ' · ' + event.text).join('\n') ||
+        'No changes yet.';
+      if (log.textContent !== entries) log.textContent = entries;
       if (save) notice = 'Saved.';
       const role = data.owner ? 'Owner.' : token ? 'Observer. Owner link expired.' : 'Observer.';
       const message = (role + ' ' + notice).trim();
@@ -54,11 +85,14 @@ export function connectPorch(): void {
     } catch {
       if (request !== latest) return;
       if (save) notice = 'Save failed. Try again.';
-      button.disabled = false;
       status.textContent = save ? notice : 'Offline. ' + notice;
     }
+    buttons.forEach((button) => (button.disabled = false));
     timer = window.setTimeout(sync, 1000);
   }
-  button.onclick = () => void sync(true);
+  document.querySelectorAll<HTMLButtonElement>('#porchMode button').forEach((button) => {
+    const value = button.dataset.v;
+    button.onclick = () => void sync(value === 'auto' ? 'auto' : value === 'true');
+  });
   void sync();
 }
