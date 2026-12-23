@@ -8,6 +8,8 @@ import type { TownCtx } from '../src/towns';
 // Approximate world centres in metres. Labels are only for diagnostics.
 type Site = [label: string, x: number, y: number, z: number];
 const sites: Record<string, Site[]> = {
+  'livery-sleigh': [['livery', -23.2, 4, 27]],
+  'livery-trough': [['livery', -25.2, 3.7, 15.4]],
   outhouse: [
     ['store', -54.05, 6.6, -33.98],
     ['doctor', -45.43, 5.6, -6.68],
@@ -68,8 +70,8 @@ function checkSites({ root }: TownCtx, id: string, expected: Site[]) {
       parts.set(part.geometry, (parts.get(part.geometry) ?? 0) + 1);
   });
   if (!parts.size) throw new Error(id + ' has no geometry');
-  // Allow for the separate sill and snow meshes on the 2.4 m shed.
-  const radius = id === 'outhouse' ? 1.5 : 1;
+  // Allow for separate meshes on the 2.4 m shed and the 5 m sleigh with its shafts.
+  const radius = { outhouse: 1.5, 'livery-sleigh': 2.5 }[id] ?? 1;
   const remaining = expected.map(() => new Map(parts));
   root.traverseVisible((part) => {
     if (!(part instanceof Mesh) || !parts.has(part.geometry)) return;
