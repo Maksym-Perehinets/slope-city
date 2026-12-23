@@ -37,7 +37,7 @@ Read this before a big change. It records what the owner asked for, what was dec
 - The [Pine Knot lamp](../art/README.md) keeps its identity and flicker on the point light while its GLB joins the normal static bake for shadows.
 - Each stove uses the Pine Knot GLB at its building transform. Only the flue and its joints adapt to the original pipe height so the hearth and collision stay aligned.
 - Town GLBs load together before building so missing props can be retried. The first shot waits for the slowest model.
-- Pine Knot reserves each table and chairs together for doorway clearance, then measures each piece separately so the walker lands on the tabletop at its actual height.
+- Measure Pine Knot tables and chairs separately so the walker lands on the tabletop at its actual height.
 - Resolve Blender material names to town shaders at placement so network order cannot change seeded textures.
 - **Agent guidance** lives in one shared [guide](../AGENTS.md) to avoid duplicate instructions. The [task index](INDEX.md) needs updates when code or checks move.
 - **Two rows along one street**, 12 m of clear street between the porches, about 5 m between buildings. The rows follow the curve of the river.
@@ -50,11 +50,13 @@ Read this before a big change. It records what the owner asked for, what was dec
 - The six outhouses share a sloped roof and fitted snow. They sit closer to the houses on level pads, with Pete’s door turned across the slope to clear the snow.
 - **The mine** is up the west slope. **The antler circle** is in the pines on the east slope.
 - **Visitors** keep the saloon, store and lodge busy: miners on Saturdays, the mail sled weekly, loggers in winter, a fur buyer and a circuit judge. They have no beds in town.
-- **Building GLBs** supply the shell and furniture transforms so visible objects, collision and plans agree after a Blender edit. Structural collision stays in the matching JSON. The old builders cover unconverted buildings only.
+- All 15 buildings require a [GLB and matching layout](architecture/interiors.md) so missing art cannot silently change collision or floor plans. Replay the recorded draws and texture order to preserve the landscape and palette.
+- [Static meshes](../src/engine/bake.ts) batch by material, layer and attribute layout. Keep unmergeable parts in their layer to preserve visibility at the cost of more draw calls.
+- Use TypeScript strict mode including `noImplicitAny` to catch missing parameter types across town code and tests.
 - **Cutaway** hides the roof (and the upper floor for a ground-floor view). This needs per-building baking layers (`roof`, `up`).
 - **Two moods:** Frost morning (A) and Snowy evening (B). The owner likes the cozy evening look.
 - Snowy evening uses one repeating field of depth-tested points with its own seed. Conservative shelter bounds keep porches dry at the cost of a little clear air around roof edges.
-- **Doorways stay clear:** a door never opens onto a wall end or the stairs. Doorways, the front door and the stair foot and landing are kept free; furniture slides along the wall or is left out (beds are always placed). Interior doors have open leaves. Jail cells have solid side walls.
+- **Doorways stay clear:** a door never opens onto a wall end or the stairs. Check furniture against the clearances in the layout for entrances, stair feet and landings. Interior doors have open leaves. Jail cells have solid side walls.
 - **Stairs and ladders:** stairs stand against a side wall without a door, with a clear foot and a landing at the top. A ladder leans into its hatch, not through the wall.
 - **TypeScript and Vite:** the five global scripts became ES modules in `src/engine`, `src/interior`, `src/towns`, `src/app`. three.js comes from npm, not the CDN. Behaviour did not change.
 
@@ -69,7 +71,6 @@ Lodge 6, store 3, sheriff 2, doctor 2, school 1, livery 1, saloon 3, assay 1, sm
 - Stairs are steep (about 45 degrees).
 - The player can wade into the river.
 - Door leaves are fixed open. There are no door interactions yet.
-- Turn on `noImplicitAny` and type the remaining parameters (about 270 places, spread over every folder; `town.ts`, `props.ts` and `building.ts` have the most).
 - Ideas not started: whole-town .glb export, NPCs with schedules, interaction (talk, open, pick up), sound, day and night cycle, the mine interior, the inside of the antler circle story.
 
 ## Reference

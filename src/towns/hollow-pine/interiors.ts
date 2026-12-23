@@ -2,7 +2,7 @@ import type { TownInteriors } from '../types';
 
 /* Hollow Pine interiors: rooms, contents, beds and the reason for each building's place.
    Room: [name, width share, what is inside, beds]. Rows run from the front (street side) to the back.
-   Blender layouts fix furniture placement for converted buildings. See docs/architecture/interiors.md. */
+   Blender scenes define furniture placement. See docs/architecture/interiors.md. */
 export const interiors: TownInteriors = {
   visitors: [
     [

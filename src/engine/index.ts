@@ -1,4 +1,4 @@
-/* The pixel-3D engine: seeded random, pixel textures, materials, geometry, terrain, building kit, props, sky and renderer. */
+/* The pixel-3D engine: seeded random, pixel textures, materials, geometry, terrain, building placement, props, sky and renderer. */
 export { R, clamp, lerp, rr, seed, sm } from './random';
 export { tex } from './textures';
 export { loadModels, model } from './model';
@@ -16,7 +16,7 @@ export type { TreeOpts, TreeSpot } from './vegetation';
 export { clouds, puffs, range, sky } from './sky';
 export { view } from './renderer';
 export { relief } from './relief';
-export { addDoor, addWindow, house, HOUSE_DEFAULTS, put } from './building';
+export { HOUSE_DEFAULTS, put } from './building';
 export type { MatKey } from './materials';
 export type { Vec2 } from './geometry';
 export type { Pad, Path } from './heights';

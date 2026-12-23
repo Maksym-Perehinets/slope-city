@@ -45,7 +45,7 @@ low-poly silhouettes, pixel textures and deterministic world generation.
 - Preserve 560 × 315 rendering, dithering, nearest filtering and 16 pixels
   per metre. Check foundations against terrain and water. Keep building
   names, interior data and bed totals in sync.
-- Room text can change furniture. Check placement, collision, walking
-  surfaces and the floor plan together when geometry changes.
+- Blender scenes set furniture placement. Check collision, walking surfaces
+  and the floor plan together when geometry changes.
 - Report checks run, failures and anything unverified. Compare failures
   with the baseline when the working tree is changing.

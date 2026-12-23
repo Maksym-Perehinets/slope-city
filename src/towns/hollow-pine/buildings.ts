@@ -71,14 +71,24 @@ function solid({ col, surf }: Collector, room: Room, box: Box3) {
   );
 }
 
-export function authoredBuilding(interior: Interior): Group | undefined {
+export function authoredBuilding(interior: Interior): Group {
   const id = interior.building;
   const layout = layouts['./assets/' + id + '.json'];
-  if (!layout) {
-    if (hasModel(id)) throw new Error('Missing layout for ' + id);
-    return;
-  }
-  // Preserve the existing forest and texture sequence while buildings migrate independently.
+  if (!layout) throw new Error('Missing layout for ' + id + '.json');
+  if (
+    !layout.rooms?.length ||
+    !layout.structural?.col?.length ||
+    !layout.structural?.surf?.length ||
+    !Array.isArray(layout.smoke) ||
+    !Number.isFinite(layout.top) ||
+    layout.stair === undefined ||
+    (interior.fl.length > 1 && !layout.stair) ||
+    !Number.isSafeInteger(layout.draws) ||
+    layout.draws < 0 ||
+    !Array.isArray(layout.textures)
+  )
+    throw new Error('Incomplete building layout for ' + id + '.json');
+  // Replay these in placement order so edits do not move the forest or recolour later buildings.
   for (let i = 0; i < layout.draws; i++) R();
   layout.textures.forEach((key) => material(key));
   const root = new Group(),
@@ -88,7 +98,9 @@ export function authoredBuilding(interior: Interior): Group | undefined {
   roof.userData.layer = 'roof';
   up.userData.layer = 'up';
   const rooms: Room[] = layout.rooms.map((room) => {
-    const [n, , t, beds = 0] = interior.fl[room.fi].rows[room.ri].r[room.ci];
+    const spec = interior.fl[room.fi]?.rows?.[room.ri]?.r?.[room.ci];
+    if (!spec) throw new Error(`Missing room ${room.fi}-${room.ri}-${room.ci} in ${id}`);
+    const [n, , t, beds = 0] = spec;
     return { ...room, n, t, beds };
   });
   const fixtures: Fixture[] = [];
@@ -109,7 +121,7 @@ export function authoredBuilding(interior: Interior): Group | undefined {
       hpModel,
       hpPlacement,
     } = node.userData;
-    if (!hpId || seen.has(hpId) || !['ground', 'roof', 'up'].includes(hpLayer))
+    if (!hpId || !hpKind || seen.has(hpId) || !['ground', 'roof', 'up'].includes(hpLayer))
       throw new Error('Invalid building node in ' + id + ': ' + node.name);
     seen.add(hpId);
     const target = hpLayer === 'up' ? up : hpLayer === 'roof' ? roof : root;
@@ -123,9 +135,9 @@ export function authoredBuilding(interior: Interior): Group | undefined {
     target.add(part);
     if (!hpRoom) continue;
     const room = rooms.find((r) => [r.fi, r.ri, r.ci].join('-') === hpRoom);
-    if (!room) throw new Error('Unknown room for ' + hpId);
+    if (!room) throw new Error(`Unknown room ${hpRoom} for ${hpId} in ${id}`);
     const box = bounds(part);
-    if (box.isEmpty()) throw new Error('Empty fixture ' + hpId);
+    if (box.isEmpty()) throw new Error(`Empty fixture ${hpId} in ${id}`);
     fixtures.push({
       kind: hpKind,
       id: hpId,
@@ -145,6 +157,7 @@ export function authoredBuilding(interior: Interior): Group | undefined {
       else stacks.set(hpPlacement, { room, box });
     } else solid(collision, room, box);
   }
+  if (!fixtures.length) throw new Error('Missing fixtures in ' + id + '.glb');
   for (const { room, box } of stacks.values()) solid(collision, room, box);
   const { top, smoke, stair } = layout;
   Object.assign(root.userData, {

@@ -14,9 +14,9 @@ Use the [browser checklist](workflows/testing.md) for all game changes.
 | Pine Knot porch lamp | [Blender export and preview](../art/README.md), [GLB loader](../src/engine/model.ts) | [Town placement](../src/towns/hollow-pine/town.ts), both moods |
 | Trees, people or street props | [Vegetation](../src/engine/vegetation.ts), [figures](../src/engine/figures.ts), [props](../src/engine/props.ts) | [Town placement](../src/towns/hollow-pine/town.ts), paths and seed |
 | Blender building or interior | [Edit and export](../art/README.md#building-scenes), [load the layout](../src/towns/hollow-pine/buildings.ts) | [Floor plan](../src/app/floorplan.ts), [walk test](../tests/walk.ts) |
-| Building, door or stairs | [house](../src/engine/building.ts), [fitout](../src/interior/fitout.ts) | [Interiors](architecture/interiors.md), [walking](architecture/walking.md) |
-| Furniture or room text | [Chair example](architecture/interiors.md#changing-a-chair), [models](../src/interior/furniture.ts), [fill](../src/interior/fill.ts), [placement](../src/interior/rooms.ts) | [Floor plan](../src/app/floorplan.ts), [collision](../src/interior/collision.ts), [walk test](../tests/walk.ts) |
-| Residents, beds or visitors | [Interior data](../src/towns/hollow-pine/interiors.ts), [residents](../src/app/residents.ts) | [Building specs](../src/towns/hollow-pine/town.ts), [room rules](architecture/interiors.md) |
+| Building, door or stairs | [Blender scenes](../art/README.md#building-scenes), [structural layouts](../src/towns/hollow-pine/assets), [placement](../src/engine/building.ts) | [Interiors](architecture/interiors.md), [walking](architecture/walking.md) |
+| Furniture or room text | [Chair example](architecture/interiors.md#changing-a-chair), [fixture bounds](../src/towns/hollow-pine/buildings.ts), [room descriptions](../src/towns/hollow-pine/interiors.ts) | [Floor plan](../src/app/floorplan.ts), [collision](../src/interior/collision.ts), [walk test](../tests/walk.ts) |
+| Residents, beds or visitors | [Interior data](../src/towns/hollow-pine/interiors.ts), [residents](../src/app/residents.ts) | [Building specs](../src/towns/hollow-pine/town.ts), [room data](architecture/interiors.md) |
 | Movement or collision | [walkTick](../src/app/walk.ts), [collision data](../src/interior/collision.ts) | [Walking](architecture/walking.md), [walk test](../tests/walk.ts) |
 | Town map | [Plan](../src/app/plan.ts), [relief](../src/engine/relief.ts) | Building numbers, orientation and camera marker |
 

@@ -45,9 +45,6 @@ export interface WorldSurf {
   s: number;
 }
 
-/** Building options of a place: `w` and `d` are always set, the rest falls back to `house()` defaults. */
-export type PlaceOpts = Partial<HouseOpts> & Pick<HouseOpts, 'w' | 'd'>;
-
 /**
  * A place on the plan: a building (from the town spec) or a marked spot (`mark`).
  * `build` adds `y`, `top` and `g`; the page numbers the buildings in `no`.
@@ -59,7 +56,7 @@ export interface Place {
   x: number;
   z: number;
   ry: number;
-  o: PlaceOpts;
+  o: HouseOpts;
   /** Pad height. */
   gy?: number;
   /** Pad falloff in metres. */
