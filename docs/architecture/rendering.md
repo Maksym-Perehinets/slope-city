@@ -19,7 +19,7 @@ random stream can shift later objects.
 
 ## Lighting and cutaways
 
-[The town](../../src/towns/hollow-pine/town.ts) defines moods, shots and lamps.
+[The town](../../src/towns/hollow-pine/town.ts) defines moods and shots. [Placements](../../src/towns/hollow-pine/placements.ts) hold the door lamps.
 `setMood` updates [sky](../../src/engine/sky.ts), light and shader settings.
 Check Frost morning and Snowy evening from the same camera.
 
