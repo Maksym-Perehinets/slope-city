@@ -1,3 +1,5 @@
+import type { MatKey } from './materials';
+import type { HeightFn, ColorFn } from '../towns';
 import * as T from 'three';
 import { add as ad, bx } from './geometry';
 import { material, ph } from './materials';
@@ -6,7 +8,18 @@ import { tex } from './textures';
 const PI = Math.PI;
 
 /* ---------- terrain mesh with vertex colours ---------- */
-export const terrain = (root, o) => {
+export const terrain = (
+  root: T.Object3D,
+  o: {
+    size: number;
+    seg: number;
+    cx?: number;
+    cz?: number;
+    H: HeightFn;
+    C: ColorFn;
+    cast?: boolean;
+  },
+) => {
   const g = new T.PlaneGeometry(o.size, o.size, o.seg, o.seg);
   g.rotateX(-PI / 2);
   g.translate(o.cx || 0, 0, o.cz || 0);
@@ -38,7 +51,15 @@ export const terrain = (root, o) => {
 };
 
 /* stone facing that follows a bank: edge = list of [x,z] on top, n = outward normal [nx,nz], drop width */
-export const facing = (root, H, edge, n, fall, m, lift = 0.25) => {
+export const facing = (
+  root: T.Object3D,
+  H: HeightFn,
+  edge: number[][],
+  n: number[],
+  fall: number,
+  m: MatKey,
+  lift = 0.25,
+) => {
   const pos: number[] = [],
     uv: number[] = [];
   let acc = 0;

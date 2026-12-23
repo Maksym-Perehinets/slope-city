@@ -9,19 +9,19 @@ export type HeightFn = (x: number, z: number) => number;
 const PI = Math.PI;
 
 /* ---------- props ---------- */
-export const barrel = (p, x, y, z) => {
+export const barrel = (p: T.Object3D, x: number, y: number, z: number) => {
   const g = grp(p, x, y, z);
   ad(g, cy(0.36, 0.36, 0.9, 8, 'plank:#6a4a30'), 0, 0.45, 0);
   [0.18, 0.72].forEach((h) => ad(g, cy(0.38, 0.38, 0.06, 8, 'col:#2e2e32'), 0, h, 0));
   return g;
 };
-export const crate = (p, x, y, z, s = 0.8) => {
+export const crate = (p: T.Object3D, x: number, y: number, z: number, s = 0.8) => {
   const g = grp(p, x, y, z, R() * 0.6);
   ad(g, bx(s, s, s, 'plank:#7a5a38'), 0, s / 2, 0);
   ad(g, bx(s + 0.04, 0.12, s + 0.04, 'plank:#3a2a1e'), 0, s - 0.08, 0);
   return g;
 };
-export const lantern = (p, x, y, z, glow = 'glow:#ffb347') => {
+export const lantern = (p: T.Object3D, x: number, y: number, z: number, glow = 'glow:#ffb347') => {
   ad(p, bx(0.22, 0.3, 0.22, glow), x, y, z);
   ad(p, bx(0.28, 0.06, 0.28, 'col:#2e2e32'), x, y + 0.18, z);
 };
@@ -105,7 +105,7 @@ export const grave = (
   }
   return g;
 };
-export const wagon = (p, x, y, z, ry, cover = true) => {
+export const wagon = (p: T.Object3D, x: number, y: number, z: number, ry: number, cover = true) => {
   const g = grp(p, x, y, z, ry);
   ad(g, bx(1.7, 0.55, 3.4, 'plank:#6a4a30'), 0, 1.05, 0);
   ad(g, bx(1.75, 0.12, 3.45, 'plank:#3a2a1e'), 0, 1.3, 0);
@@ -128,7 +128,15 @@ export const wagon = (p, x, y, z, ry, cover = true) => {
   ad(g, bx(0.12, 0.12, 2.4, 'plank:#3a2a1e'), 0, 0.6, 2.6, 0.2, 0, 0);
   return g;
 };
-export const wheel = (p, x, y, z, ry, r, anim) => {
+export const wheel = (
+  p: T.Object3D,
+  x: number,
+  y: number,
+  z: number,
+  ry: number,
+  r: number,
+  anim?: ((t: number) => void)[],
+) => {
   const g = grp(p, x, y, z, ry),
     wh = grp(g);
   wh.userData.keep = 1;

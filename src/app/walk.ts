@@ -1,3 +1,4 @@
+import type { PinePlacement } from '../engine/vegetation';
 import * as T from 'three';
 import * as E from '../engine';
 import { clearInside, lightRooms } from './buildings';
@@ -76,8 +77,8 @@ export function walkData(st: TownState): WalkData {
       gx = g.position.x,
       gy = g.position.y,
       gz = g.position.z,
-      L2W = (lx, lz) => [gx + lx * c + lz * s, gz - lx * s + lz * c];
-    (g.userData.col || []).forEach(([ax, az, bx, bz, y0, y1]) => {
+      L2W = (lx: number, lz: number) => [gx + lx * c + lz * s, gz - lx * s + lz * c];
+    (g.userData.col || []).forEach(([ax, az, bx, bz, y0, y1]: ColSeg) => {
       const A = L2W(ax, az),
         B = L2W(bx, bz);
       segs.push([A[0], A[1], B[0], B[1], gy + y0, gy + y1]);
@@ -102,8 +103,8 @@ export function walkData(st: TownState): WalkData {
   });
   (st.ctx.wcol || []).forEach((q) => segs.push(q));
   const trees = (st.scene.userData.trees || [])
-    .map(([, x, z, s]) => [x, z, 0.4 * s])
-    .concat((st.scene.userData.obst || []).map(([x, , z]) => [x, z, 0.7]));
+    .map(([, x, z, s]: PinePlacement) => [x, z, 0.4 * s])
+    .concat((st.scene.userData.obst || []).map(([x, , z]: number[]) => [x, z, 0.7]));
   return (st.walk = { segs, blds, trees, wsurf: st.ctx.wsurf || [] });
 }
 /** Highest ground, floor or stair under (x, z) that the feet can step onto. */
@@ -111,7 +112,7 @@ export function groundAt(st: TownState, W: WalkData, x: number, z: number, feet:
   const H = st.ctx.H;
   let best = -1e9;
   const th = H(x, z);
-  const cand = (y) => {
+  const cand = (y: number) => {
     if (y <= feet + 0.55 && y > best) best = y;
   };
   cand(th);

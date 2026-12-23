@@ -1,8 +1,9 @@
+import type { TownState } from './types';
 import { $, esc } from './dom';
 
 /* The residents table and the beds bar. */
-export function people(st) {
-  const L = st.list,
+export function people(st: TownState) {
+  const L = st.list!,
     tot = L.reduce((a, p) => a + (p.beds || 0), 0);
   $('beds').innerHTML = `${tot}<small>beds in town, for ${tot} people</small>`;
   $('ppl').querySelector('tbody').innerHTML = L.map(
@@ -24,7 +25,7 @@ export function people(st) {
   $('bar').innerHTML = L.filter((p) => p.beds)
     .map(
       (p, i) =>
-        `<span style="width:${(p.beds / tot) * 100}%;background:${cols[i % cols.length]}" title="${esc(p.n)}"></span>`,
+        `<span style="width:${(p.beds! / tot) * 100}%;background:${cols[i % cols.length]}" title="${esc(p.n)}"></span>`,
     )
     .join('');
 }

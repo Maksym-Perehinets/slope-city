@@ -34,7 +34,7 @@ export const view = (canvas: HTMLCanvasElement) => {
     r,
     rt,
     post,
-    draw(scene, cam) {
+    draw(scene: T.Scene, cam: T.Camera) {
       r.setRenderTarget(rt);
       r.render(scene, cam);
       r.setRenderTarget(null);

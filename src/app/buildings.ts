@@ -60,20 +60,22 @@ export function inside(st: TownState): void {
 export function clearInside(st: TownState | undefined): void {
   if (!st || !st.ins) return;
   const L = st.ins.L;
-  [L.roof, L.up].forEach((G) => (G.userData.baked || []).forEach((m) => (m.visible = true)));
+  [L.roof, L.up].forEach((G) =>
+    (G.userData.baked || []).forEach((m: T.Mesh) => (m.visible = true)),
+  );
   st.pool.forEach((l) => (l.intensity = 0));
   st.ins = null;
   oc.minDistance = 2;
   view.r.shadowMap.needsUpdate = true;
-  const ib = $('insbar');
+  const ib = $<HTMLElement>('insbar');
   if (ib) ib.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', 'false'));
 }
 export function lightRooms(st: TownState, p: Place | undefined, fl: number): E.Room[] {
   const g = p?.g,
     h = p?.o.h ?? E.HOUSE_DEFAULTS.h;
   const rooms = (g?.userData.rooms || [])
-    .filter((r) => r.fi === fl)
-    .sort((a, b) => (b.x1 - b.x0) * (b.z1 - b.z0) - (a.x1 - a.x0) * (a.z1 - a.z0));
+    .filter((r: E.Room) => r.fi === fl)
+    .sort((a: E.Room, b: E.Room) => (b.x1 - b.x0) * (b.z1 - b.z0) - (a.x1 - a.x0) * (a.z1 - a.z0));
   st.pool.forEach((l, i) => {
     const r = rooms[i];
     if (!g || !r) {
@@ -98,8 +100,8 @@ export function setInside(st: TownState, p: Place, mode: string, fl?: number): b
   fl = f;
   const cut = mode === 'cut';
   if (cut) {
-    (L.roof.userData.baked || []).forEach((m) => (m.visible = false));
-    if (fl === 0) (L.up.userData.baked || []).forEach((m) => (m.visible = false));
+    (L.roof.userData.baked || []).forEach((m: T.Mesh) => (m.visible = false));
+    if (fl === 0) (L.up.userData.baked || []).forEach((m: T.Mesh) => (m.visible = false));
   }
   st.ins = { p, mode, fl: f, L };
   view.r.shadowMap.needsUpdate = true;
@@ -128,7 +130,7 @@ export function setInside(st: TownState, p: Place, mode: string, fl?: number): b
   }
   if (debug.DBG) console.log('INS', p.n, mode, fl, JSON.stringify(P), JSON.stringify(G));
   fly(P, G);
-  const ib = $('insbar');
+  const ib = $<HTMLElement>('insbar');
   if (ib)
     ib.querySelectorAll('button').forEach((b) =>
       b.setAttribute(

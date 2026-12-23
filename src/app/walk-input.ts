@@ -81,7 +81,7 @@ export function initWalkInput(): void {
   };
   addEventListener('pointerup', pend);
   addEventListener('pointercancel', pend);
-  $('jumpb').addEventListener('pointerdown', (e) => {
+  $<HTMLElement>('jumpb').addEventListener('pointerdown', (e) => {
     e.stopPropagation();
     WK.keys.Space = true;
     setTimeout(() => (WK.keys.Space = false), 120);
