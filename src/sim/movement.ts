@@ -1,7 +1,6 @@
 /* Walking rules shared by the player and residents. Runs in the browser and Node. */
-import type { Box } from '../engine';
 import type { HeightFn } from '../towns';
-import type { Frame, WalkMap } from './walk-map';
+import { clamp01, climb, contains, toLocal, type WalkMap } from './walk-map';
 
 /** One moving person. `position` is at the feet. */
 export interface Walker {
@@ -44,17 +43,6 @@ const COLLISION_PASSES = 2;
 /** Below this distance there is no usable push direction. */
 const TOUCHING = 1e-5;
 
-const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
-
-const toLocal = ({ x, z, c, s }: Frame, px: number, pz: number): [x: number, z: number] => {
-  const dx = px - x,
-    dz = pz - z;
-  return [dx * c - dz * s, dx * s + dz * c];
-};
-
-const contains = (box: Box, x: number, z: number) =>
-  x >= box.x0 && x <= box.x1 && z >= box.z0 && z <= box.z1;
-
 /** Highest ground, floor or stair under (x, z) that the feet can step onto. */
 export function groundAt(
   map: WalkMap,
@@ -81,8 +69,7 @@ export function groundAt(
       if (upper && onStair) continue;
       if (lx >= x0 && lx <= x1 && lz >= z0 && lz <= z1) consider(y + height);
     }
-    // Stairs are a ramp that climbs towards z0.
-    if (onStair) consider(y + stair.h * clamp01((stair.z1 - lz) / (stair.z1 - stair.z0)));
+    if (onStair) consider(y + climb(stair, lz));
   }
   for (const platform of map.platforms) {
     const [lx, lz] = toLocal(platform, x, z);
@@ -92,18 +79,18 @@ export function groundAt(
   return best > -Infinity ? best : land;
 }
 
-/** Push a body with its feet at `position` out of walls, trees and horses. */
-export function collide(map: WalkMap, position: Walker['position']): void {
+/** Push a body with its feet at `position` out of walls, trees and horses. Routes ask for more room. */
+export function collide(map: WalkMap, position: Walker['position'], radius = BODY_RADIUS): void {
   const bottom = position.y + BODY_BOTTOM,
     top = position.y + BODY_TOP;
   for (let pass = 0; pass < COLLISION_PASSES; pass++) {
     for (const [ax, az, bx, bz, y0, y1] of map.walls) {
       if (y0 >= top || y1 <= bottom) continue;
       if (
-        Math.min(ax, bx) - BODY_RADIUS > position.x ||
-        Math.max(ax, bx) + BODY_RADIUS < position.x ||
-        Math.min(az, bz) - BODY_RADIUS > position.z ||
-        Math.max(az, bz) + BODY_RADIUS < position.z
+        Math.min(ax, bx) - radius > position.x ||
+        Math.max(ax, bx) + radius < position.x ||
+        Math.min(az, bz) - radius > position.z ||
+        Math.max(az, bz) + radius < position.z
       )
         continue;
       const wallX = bx - ax,
@@ -115,20 +102,20 @@ export function collide(map: WalkMap, position: Walker['position']): void {
         dx = position.x - nearX,
         dz = position.z - nearZ,
         distance = Math.hypot(dx, dz);
-      if (distance >= BODY_RADIUS) continue;
+      if (distance >= radius) continue;
       if (distance < TOUCHING) {
-        position.x += BODY_RADIUS;
+        position.x += radius;
         continue;
       }
-      position.x = nearX + (dx / distance) * BODY_RADIUS;
-      position.z = nearZ + (dz / distance) * BODY_RADIUS;
+      position.x = nearX + (dx / distance) * radius;
+      position.z = nearZ + (dz / distance) * radius;
     }
-    for (const { x, z, radius } of map.obstacles) {
+    for (const { x, z, radius: trunk } of map.obstacles) {
       const dx = position.x - x,
         dz = position.z - z;
       if (Math.abs(dx) > OBSTACLE_RANGE || Math.abs(dz) > OBSTACLE_RANGE) continue;
       const distance = Math.hypot(dx, dz),
-        clearance = radius + OBSTACLE_CLEARANCE;
+        clearance = trunk + OBSTACLE_CLEARANCE;
       if (distance < clearance && distance > TOUCHING) {
         position.x = x + (dx / distance) * clearance;
         position.z = z + (dz / distance) * clearance;

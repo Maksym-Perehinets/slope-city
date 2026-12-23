@@ -10,6 +10,28 @@ camera and room lights. The body radius is 0.38 m and the step limit is 0.55 m.
 Walking and running speeds are 3.2 and 6.2 m/s. Jump speed is 6.2 m/s and
 gravity is 20 m/s².
 
+## Residents
+
+The [server](../../server/world.mjs) moves residents with the same `stepWalker`.
+The [records](../../src/world/residents.ts) link each one to a bed, a workplace
+and a shift by permanent IDs.
+
+- [residents.ts](../../src/sim/residents.ts) advances everyone in fixed steps of
+  3 clock seconds. Ticks only decide how many steps run, so tick size, speed and
+  viewers never change the result. Someone who stands still skips to the next
+  change. After a very long gap most whole days are skipped.
+- [findRoute](../../src/sim/route.ts) searches a 10 cm grid with `groundAt` and
+  `collide`, then keeps the corners. It closes the sides of stairs, because the
+  walking rules let a player step under or onto them there. Residents also stay clear of
+  the open leaves of inside doors. `doorLeaves` in [walk-map.ts](../../src/sim/walk-map.ts)
+  derives them from the 1.3 × 1.8 m clearance around each doorway in `room.keep`.
+- Someone without progress for one second on screen looks for another way. With
+  no way free, they wait and try again every 5 clock minutes. A resident that
+  cannot reach home when a save loads starts again from the schedule.
+- `GET /api/residents` returns the clock, pose, activity and the poses of the last
+  three seconds. The [page](../../src/app/live-residents.ts) replays them 1.5 s
+  late. It never decides anything.
+
 ## Trace a blocked route
 
 - The [building loader](../../src/towns/hollow-pine/buildings.ts) copies local

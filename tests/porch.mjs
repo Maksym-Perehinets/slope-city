@@ -39,6 +39,8 @@ async function check(page, on) {
 
 const file = join(directory, id + '.json');
 const saved = () => JSON.parse(readFileSync(file, 'utf8'));
+// The barman writes to the same history. See barman.mjs and residents.mjs.
+const lampEvents = ({ history }) => history.filter(({ text }) => !text.includes('Barman'));
 const hour = 3600000;
 let elapsed = 0;
 let tick;
@@ -73,7 +75,7 @@ try {
   const observer = await open(world.observer);
   await check(owner, true);
   await check(observer, true);
-  assert.equal(await observer.locator('#porch button:visible').count(), 0);
+  assert.equal(await observer.locator('#porch .seg .seg button:visible').count(), 0);
   const api = world.observer + 'api/lamps/' + id;
   const read = async () => (await globalThis.fetch(world.observer + 'api/lamps/' + id)).json();
   const initial = await read();
@@ -138,7 +140,7 @@ try {
   pass(72);
   const morning = saved();
   assert.equal(morning.time - evening.time, 13 * hour);
-  assert.deepEqual(morning.history, [dawn, dusk, ...evening.history].slice(0, 8));
+  assert.deepEqual(lampEvents(morning), [dawn, dusk, ...evening.history]);
   await world.close();
   elapsed += 24 * hour;
   world = await start();
@@ -149,9 +151,11 @@ try {
   await viewer.locator('#porch summary').click();
   assert.match(
     await viewer.locator('#porchHistory').innerText(),
-    /06:00 · Dawn · Lamp off\n.*18:00 · Dusk · Lamp on/,
+    /06:00 · Dawn · Lamp off\n[^]*18:00 · Dusk · Lamp on/,
   );
-  assert.deepEqual(await read(), { ...morning, on: false, owner: false });
+  const town = { ...morning };
+  delete town.residents;
+  assert.deepEqual(await read(), { ...town, on: false, owner: false });
 
   // Two actual viewers, the same 78 seconds, and a delayed tick across two boundaries.
   pass(78);
@@ -163,7 +167,7 @@ try {
   rmSync(obstacle, { recursive: true });
   assert.equal(saved().time, morning.time + 13 * hour);
   pass(0); // Retry both transitions after a failed automatic save.
-  assert.deepEqual((await read()).history.slice(0, 3), [
+  assert.deepEqual(lampEvents(await read()).slice(0, 3), [
     { ...dusk, time: 66 * hour },
     { ...dawn, time: 54 * hour },
     { ...dusk, time: 42 * hour },
@@ -171,7 +175,7 @@ try {
   const manual = await press(host, 'On');
   pass(72);
   assert.equal((await read()).on, true);
-  assert.deepEqual((await read()).history, manual.history);
+  assert.deepEqual(lampEvents(await read()), lampEvents(manual));
   assert.equal((await press(host, 'Automatic')).on, false);
   await press(host, 'Off');
   pass(72);
@@ -197,7 +201,7 @@ try {
     await world.close();
     world = undefined;
     assert.equal(saved().mode, value);
-    assert.deepEqual(saved().history, []);
+    assert.deepEqual(lampEvents(saved()), []);
   }
   assert.deepEqual(errors, []);
   console.log(

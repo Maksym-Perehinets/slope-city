@@ -27,7 +27,7 @@ Read this before a big change. It records what the owner asked for, what was dec
 - [Overlap QA](workflows/testing.md#texture-and-fixture-overlaps) clips placed triangles before baking and samples visibility to catch depth conflicts without tying tests to a GPU. It can miss contacts visible only from other angles.
 - One local service advances elapsed time without viewers. It saves every 30 seconds, on changes and at shutdown to limit disk writes. A crash can lose up to one checkpoint of clock progress. Downtime adds nothing.
 - Start at 17:00 and advance one or ten minutes per second so a fast test reaches dusk at 18:00 and dawn at 06:00 in 78 seconds. Moods remain local.
-- Keep old booleans as manual overrides. The lamp file atomically stores settings, time and the latest eight changes together so a restart cannot replay a saved transition. Older history expires.
+- Keep old booleans as manual overrides. The lamp file atomically stores settings, time, residents and the latest 24 changes together so a restart cannot replay a saved transition. That covers about four days. Older history expires.
 - A private link grants edits for one server run. The viewer removes its fragment and keeps the token in memory so refresh returns to observer mode. Remote sign-in is still open.
 - Pine Knot glass gets one extra baked material so the switch can darken it without changing other lanterns. Zero base intensity keeps flicker and mood changes in sync.
 - The mine rails and cart share a graded snow pad to keep the track grounded across the 2 m terrain grid. The grade follows the existing downhill run.
@@ -57,6 +57,10 @@ Read this before a big change. It records what the owner asked for, what was dec
 - The server reads the town from a [committed JSON file](architecture/interiors.md#world-data-for-the-server) exported by the real browser loader, so furniture is measured in one place. Ground heights come from shared [formulas](../src/towns/hollow-pine/ground.ts) and the exported pads, because a 2 m height grid is up to 1.1 m off at pad edges. The cost is a re-export after layout changes, which QA enforces.
 - Use TypeScript strict mode including `noImplicitAny` to catch missing parameter types across town code and tests.
 - Walking rules live in [src/sim](../src/sim/movement.ts) as plain functions with explicit state, so the player and server residents obey the same walls, stairs and bridge. Lint keeps that folder free of three.js, page and town code.
+- Residents move on the server in [fixed steps of clock time](architecture/walking.md#residents), so ticks and viewers cannot change a day. Long gaps skip whole days because every day is the same. Needs or random choices will require another limit.
+- Routes come from a grid search over the real collision data, so moved furniture needs no hand-made paths. A search takes about 0.2 s and is remembered for the current walls.
+- The page replays the server's last steps 1.5 s late instead of predicting. That stays correct when residents make their own choices. The cost is a small delay after Pause and Fast.
+- The barman works 14:00 to 01:00, so a new world at 17:00 opens with him behind the bar. He stands near the end of the bottle shelf because the gap in front of it is 2 cm too narrow for a body.
 - **Cutaway** hides the roof (and the upper floor for a ground-floor view). This needs per-building baking layers (`roof`, `up`).
 - **Two moods:** Frost morning (A) and Snowy evening (B). The owner likes the cozy evening look.
 - Snowy evening uses one repeating field of depth-tested points with its own seed. Conservative shelter bounds keep porches dry at the cost of a little clear air around roof edges.
@@ -75,7 +79,8 @@ Lodge 6, store 3, sheriff 2, doctor 2, school 1, livery 1, saloon 3, assay 1, sm
 - Stairs are steep (about 45 degrees).
 - The player can wade into the river.
 - Door leaves are fixed open. There are no door interactions yet.
-- Ideas not started: whole-town .glb export, NPCs with schedules, interaction (talk, open, pick up), sound, day and night cycle, the mine interior, the inside of the antler circle story.
+- The barman and the player walk through each other. He has no needs and leaves the lamp alone. The camera does not follow him.
+- Ideas not started: whole-town .glb export, residents besides the barman, interaction (talk, open, pick up), sound, day and night cycle, the mine interior, the inside of the antler circle story.
 
 ## Reference
 The original online page (all four towns: Black Bayou, Red Gate, Hollow Pine, Sulfur Springs) stays on claude.ai as an artifact. This repo is now the main copy of Hollow Pine only.

@@ -33,9 +33,14 @@ Keep the command running. Ctrl+C discards this demo.
    one and ten simulated minutes per second. **On** and **Off** override the
    schedule until you select **Automatic** again. Views and moods stay local.
 
+The Pine Knot barman lives in this world too. The line under the clock says
+what he is doing. **Show** opens the saloon on his floor. He gets up at 13:40,
+works from 14:00 to 01:00 and goes back to bed. He carries on when every
+window is closed.
+
 Run `npm run world` for the persistent world at 127.0.0.1 port 5360.
-It reads old lamp booleans as manual settings and saves time, controls and
-the last eight changes in `~/.hollow-pine/pine-knot-porch-lamp.json`.
+It reads old lamp booleans as manual settings and saves time, controls, the
+barman and the last 24 changes in `~/.hollow-pine/pine-knot-porch-lamp.json`.
 Ctrl+C saves the clock. Restarting resumes from the save without counting
 downtime. Keep the owner link private. It grants edits for one server run.
 Refreshing returns to observer mode.
@@ -43,3 +48,4 @@ Refreshing returns to observer mode.
 The standalone dev server and static build still show the original town.
 `node tests/porch.mjs` tests the shared world with temporary saves and a
 controlled clock, including a night without viewers and a failed write.
+`node tests/barman.mjs` does the same for the barman.
