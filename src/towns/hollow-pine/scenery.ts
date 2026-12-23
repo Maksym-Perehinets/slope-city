@@ -89,26 +89,25 @@ export function addLiveryYard(ctx: TownCtx, livery: BuildingPlan) {
     { h: 1.4, m: 'bark:#5a4a3a' },
   );
 
-  const [troughX, troughZ] = toWorld(livery, 4, livery.o.d / 2 + 3);
-  const trough = E.grp(ctx.root, troughX, ground(troughX, troughZ) - 0.08, troughZ, livery.ry);
-  E.add(trough, E.bx(2.4, 0.6, 0.7, 'plank:#5a4430'), 0, 0.3, 0);
-  E.add(trough, E.bx(2.2, 0.04, 0.5, 'col:#d8e4ee'), 0, 0.59, 0);
+  // Keep the water level. The sleepers take up the slope.
+  const [troughX, troughZ] = toWorld(livery, 4.15, livery.o.d / 2 + 3);
+  const troughY = ground(troughX, troughZ) - 0.04;
+  E.add(ctx.root, E.model('livery-trough'), troughX, troughY, troughZ, 0, livery.ry);
 
+  // The shafts point away from the door and rest where the yard starts to fall.
   const [sleighX, sleighZ] = toWorld(livery, -6.8, livery.o.d / 2 + 1.8);
-  const sleigh = E.grp(
-    ctx.root,
-    sleighX,
-    ground(sleighX, sleighZ) - 0.09,
-    sleighZ,
-    livery.ry + PI / 2,
-  );
-  E.add(sleigh, E.bx(1.4, 0.5, 2.6, 'plank:#7a2a22'), 0, 0.7, 0);
-  E.add(sleigh, E.bx(1.4, 0.6, 0.1, 'plank:#7a2a22'), 0, 1.1, -1.25);
-  [-0.65, 0.65].forEach((x) => {
-    E.add(sleigh, E.bx(0.08, 0.08, 3.2, 'col:#3a3a3e'), x, 0.1, 0.1);
-    for (const end of [-1, 1])
-      E.add(sleigh, E.bx(0.08, 0.5, 0.08, 'col:#3a3a3e'), x, 0.29, end * 1.32, -end * 0.6, 0, 0);
-  });
+  const yaw = livery.ry - PI / 2;
+  const under = (x: number, z: number) => {
+    const [dx, dz] = E.rot2(x, z, yaw);
+    return ground(sleighX + dx, sleighZ + dz);
+  };
+  const nose = under(0, 1),
+    tail = under(0, -1),
+    near = under(-0.53, 0),
+    far = under(0.53, 0);
+  const sleighY = (nose + tail + near + far) / 4 - 0.045;
+  const sleigh = E.add(ctx.root, E.model('livery-sleigh'), sleighX, sleighY, sleighZ);
+  sleigh.rotation.set(Math.atan2(tail - nose, 2), yaw, Math.atan2(far - near, 1.06), 'YXZ');
 }
 
 /** Stand people outside randomly chosen buildings. */

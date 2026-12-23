@@ -91,7 +91,7 @@ rows. Review changes individually, including after a mesh reorder.
 
 #### Existing contacts
 
-There are 55 partial surface groups. No duplicates or panel contacts remain.
+There are 54 partial surface groups. No duplicates or panel contacts remain.
 These are geometry findings. Only some visibly flicker.
 
 - Washstand mirrors are fixed in every building. Cut the wooden backing away
@@ -99,7 +99,7 @@ These are geometry findings. Only some visibly flicker.
   whether a surface still flickers.
 - Inspect the remaining joins before changing art. They include roof ends
   on all 15 buildings, porch and stair trim, the lodge sign and racks,
-  Pine Knot card table seating, bridge ridge, grave crosses and livery sled.
+  Pine Knot card table seating, bridge ridge and grave crosses.
   The list gives the exact sites. Flicker has not been confirmed on every join.
 
 #### Regression evidence

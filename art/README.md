@@ -55,6 +55,17 @@ cam.position.copy(local(-0.78, 1.72, 9.13))
 cam.lookAt(local(0, 2.61, 8))
 ```
 
+## Livery sleigh and trough
+
+Edit [the sleigh](livery-sleigh.blend) or [the trough](livery-trough.blend).
+Keep the meshes in **Model** with the snow surface at z = 0. The sleigh's dash
+faces −Y. Its shafts reach 22 cm below zero because the yard falls away there.
+Export either one with the shared script.
+
+```sh
+blender -b --factory-startup art/livery-sleigh.blend --python-exit-code 1 -P art/export-prop.py
+```
+
 ## Building scenes
 
 Each converted building has an editable scene in `art/buildings` and a matching

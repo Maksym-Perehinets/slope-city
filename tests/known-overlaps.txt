@@ -50,7 +50,7 @@ Cabin of Swede Pete | coplanar | ground-Structure_5 | ground-Structure_5 | -73.8
 Chapel | coplanar | roof-Structure_4 | roof-Structure_2 | 35.51,13.31,19.29 | 4 | 0.0506
 Chapel | coplanar | roof-Structure_4 | roof-Structure_4 | 48.27,13.12,22.64 | 2 | 0.0568
 
-# Wheel, bridge, graves, fence corners and sled
+# Wheel, bridge, graves and fence corners
 Town | coplanar | BoxGeometry@11.83,6.04,11.80 | BoxGeometry@11.83,6.04,14.20 | 23.13,6.85,12.99 | 2 | 0.0782
 Town | coplanar | BoxGeometry@51.38,6.45,19.98 | BoxGeometry@51.38,6.10,19.97 | 51.33,6.49,19.95 | 2 | 0.0164
 Town | coplanar | BoxGeometry@50.72,6.38,22.56 | BoxGeometry@50.73,6.04,22.52 | 50.67,6.42,22.52 | 4 | 0.0329
@@ -58,6 +58,5 @@ Town | coplanar | BoxGeometry@49.48,6.27,27.42 | BoxGeometry@49.47,5.92,27.45 | 
 Town | coplanar | BoxGeometry@54.96,10.46,18.11 | BoxGeometry@54.95,10.11,18.12 | 54.90,10.50,18.07 | 4 | 0.0329
 Town | coplanar | BoxGeometry@53.64,8.61,23.27 | BoxGeometry@53.64,8.26,23.25 | 53.58,8.64,23.24 | 4 | 0.0329
 Town | coplanar | BoxGeometry@53.02,8.39,25.67 | BoxGeometry@53.02,8.04,25.68 | 52.97,8.42,25.63 | 4 | 0.0329
-Town | coplanar | BoxGeometry@-23.15,4.48,27.52 | BoxGeometry@-23.48,4.08,26.31 | -23.82,4.25,27.71 | 5 | 0.2357
 
 # Wall fixtures

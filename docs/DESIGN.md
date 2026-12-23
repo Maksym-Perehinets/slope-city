@@ -48,6 +48,7 @@ Read this before a big change. It records what the owner asked for, what was dec
 - **The chapel is across the river** with the graveyard. The founders wanted the dead on the far side of the water.
 - **Cabins (Olsens, Swede Pete) are up the west slope** on their own pads, near the mine path.
 - The six outhouses share a sloped roof and fitted snow. They sit closer to the houses on level pads, with Pete’s door turned across the slope to clear the snow.
+- The livery sleigh tilts with the snow but the trough stays level so its water looks right. The sleepers hide the gap on the low side.
 - **The mine** is up the west slope. **The antler circle** is in the pines on the east slope.
 - **Visitors** keep the saloon, store and lodge busy: miners on Saturdays, the mail sled weekly, loggers in winter, a fur buyer and a circuit judge. They have no beds in town.
 - All 15 buildings require a [GLB and matching layout](architecture/interiors.md) so missing art cannot silently change collision or floor plans. Replay the recorded draws and texture order to preserve the landscape and palette.
@@ -70,6 +71,8 @@ Read this before a big change. It records what the owner asked for, what was dec
 - **Cutaway** hides the roof (and the upper floor for a ground-floor view). This needs per-building baking layers (`roof`, `up`).
 - **Two moods:** Frost morning (A) and Snowy evening (B). The owner likes the cozy evening look.
 - Snowy evening uses one repeating field of depth-tested points with its own seed. Conservative shelter bounds keep porches dry at the cost of a little clear air around roof edges.
+- Snowy evening has a pale moon to the north, above the river, so its light path shows from the bridge and both banks. Its light is weak to keep the evening dark.
+- River glints are computed in the water shader from the moon and camera directions, without a reflection pass. A main light with more blue than red counts as the moon.
 - **Doorways stay clear:** a door never opens onto a wall end or the stairs. Check furniture against the clearances in the layout for entrances, stair feet and landings. Interior doors have open leaves. Jail cells have solid side walls.
 - **Stairs and ladders:** stairs stand against a side wall without a door, with a clear foot and a landing at the top. A ladder leans into its hatch, not through the wall.
 - **TypeScript and Vite:** the five global scripts became ES modules in `src/engine`, `src/interior`, `src/towns`, `src/app`. three.js comes from npm, not the CDN. Behaviour did not change.
