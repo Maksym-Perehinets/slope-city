@@ -9,7 +9,8 @@ After `npm ci`, run `npx playwright install --only-shell chromium` once and
 again after Playwright upgrades. On a fresh Linux runner add `--with-deps`.
 
 Run **`npm run qa`** locally. It runs the build (including TypeScript), lint,
-formatting and [browser checks](../../tests/qa.mjs). No running preview,
+formatting and both browser scripts, [QA](../../tests/qa.mjs) and
+[porch](../../tests/porch.mjs). No running preview,
 browser profile or credentials are needed. Vite uses a free loopback port
 and Playwright launches isolated headless Chromium with software WebGL.
 
@@ -20,9 +21,9 @@ requests fail the run. Keep manual checks for appearance and changed controls.
 
 ### Pull request CI
 
-The [workflow template](qa.yml) runs the same command with read-only
-repository access for same-repository pull requests. To activate it, move
-the file to `.github/workflows/qa.yml` in a workflow-authorized commit.
+The [Game QA workflow](../../.github/workflows/qa.yml) runs `npm run qa` with
+read-only repository access when a pull request within
+`Maksym-Perehinets/slope-city` is opened, reopened or updated with new commits.
 
 ### Adding placement coverage
 
