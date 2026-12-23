@@ -13,6 +13,7 @@ const steps = [
   ['town', 'node', 'tests/qa.mjs'],
   ['porch', 'node', 'tests/porch.mjs'],
   ['barman', 'node', 'tests/barman.mjs'],
+  ['follow', 'node', 'tests/follow.mjs'],
 ];
 
 const results = Object.fromEntries(steps.map(([name]) => [name, 'skipped']));

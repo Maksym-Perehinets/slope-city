@@ -8,6 +8,7 @@ Use the [browser checklist](workflows/testing.md) for all game changes.
 | Startup or loading | [Entry](../src/main.ts) → [loadModels](../src/engine/model.ts) → [openTown](../src/app/town-view.ts) → [build](../src/app/scene.ts) | [Viewer state](../src/app/state.ts), first shot and console |
 | UI, fullscreen or input | [Markup](../index.html), [CSS](../src/styles/main.css), [controls](../src/app/controls.ts) | [Walk input](../src/app/walk-input.ts), keyboard and touch |
 | Camera or cutaway | [Shots](../src/app/town-view.ts), [framing](../src/app/framing.ts), [setInside](../src/app/buildings.ts) | [Baked layers](architecture/rendering.md), both floors |
+| Following a resident | [Camera](../src/app/follow.ts), [sinking walls](../src/app/see-through.ts), [buttons](../src/app/live-residents.ts) | [Follow test](../tests/follow.mjs), both moods and a phone page |
 | Light, mood or pixels | [setMood](../src/app/scene.ts), [renderer](../src/engine/renderer.ts) | [Rendering](architecture/rendering.md), both moods |
 | Road, river, bridge or foundation | [Valley layout](../src/towns/hollow-pine/terrain.ts), [ground heights](../src/towns/hollow-pine/ground.ts), [covered bridge](../src/towns/hollow-pine/landmarks.ts), [heights](../src/engine/heights.ts) | [Terrain](architecture/terrain.md), bridge approaches and floor heights |
 | Shared clock and lamp | [Local service](../server/world.mjs), [clock](../server/clock.mjs), [controls](../src/app/porch.ts) | [World tests](../tests/porch.mjs), [local demo](../README.md#local-shared-lamp-and-clock) |
