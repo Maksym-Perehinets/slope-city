@@ -12,7 +12,8 @@ runner add `--with-deps`.
 
 Run **`npm run qa`** locally. It runs the build (including TypeScript), lint,
 formatting, [workflow tests](../../tests/workflow.mjs), [resident](../../tests/residents.mjs)
-and [errand tests](../../tests/errands.mjs) and three browser scripts, [QA](../../tests/qa.mjs), [porch](../../tests/porch.mjs) and
+and [errand tests](../../tests/errands.mjs) and three browser scripts,
+[QA](../../tests/qa.mjs), [porch](../../tests/porch.mjs) and
 [barman](../../tests/barman.mjs). No running preview,
 browser profile or credentials are needed. Vite uses a free loopback port
 and Playwright launches isolated headless Chromium. Local macOS runs prefer

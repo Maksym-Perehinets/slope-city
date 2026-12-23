@@ -48,12 +48,12 @@ merge stay in their cutaway layer.
 
 [hollow-pine.json](../../src/world/hollow-pine.json) holds the plain town data
 that Node needs: buildings, rooms, fixtures, collision, stairs, ground pads,
-the bridge, trees, horses and the spawn point. Never edit it by hand.
+the bridge, trees, horses, named lamps and the spawn point. Never edit it by hand.
 
 - Run `npm run world:export` after changing a building GLB or layout JSON,
-  a placement, a room name or bed count, the bridge, trees, horses or pads.
-  Review the diff and commit it with the change. Descriptions, textures and
-  lamps are not in the file.
+  a placement, a room name or bed count, the bridge, trees, horses, pads
+  or a lamp with an ID. Review the diff and commit it with the change.
+  Descriptions, textures and other lamps are not in the file.
 - [format.ts](../../src/world/format.ts) defines and checks the fields. Names
   match the [town types](../../src/towns/types.ts). A fixture's `id` is its
   Blender `hpId`, unique within the building. Keep it when moving the item,
