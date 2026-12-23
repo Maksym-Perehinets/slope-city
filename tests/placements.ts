@@ -1,5 +1,6 @@
 import { Box3, Group, Mesh, Vector3, type BufferGeometry, type Object3D } from 'three';
 import { checkOverlaps } from './overlaps';
+import { figure, poseFigure, type FigurePose } from '../src/engine/figures';
 import { fence } from '../src/engine/props';
 import { model } from '../src/engine/model';
 import { snowHeight } from '../src/towns/hollow-pine/terrain';
@@ -166,7 +167,7 @@ const people: [label: string, x: number, y: number, z: number, woman: boolean][]
   ['bunkhouse', -26.06, 3.95, -14.49, true],
 ];
 
-/** Everyone in place, dressed from the kit, with both soles or the hem in the snow. */
+/** Everyone in place, dressed from the kit, with both soles in the snow. */
 function checkPeople({ root, H }: TownCtx) {
   const found = root.children.filter((part) => part.name === 'person');
   if (found.length !== people.length) issues.push(found.length + ' people in town');
@@ -178,13 +179,34 @@ function checkPeople({ root, H }: TownCtx) {
     }
     const names = person.children.map((part) => part.name);
     if (names.includes('Dress') !== woman) issues.push(label + ' person wears ' + names.join(', '));
-    const feet = woman
-      ? [person.getObjectByName('Dress')!]
-      : ['Leg_left', 'Leg_right'].map((name) => person.getObjectByName(name)!);
+    const feet = ['left', 'right'].map((side) =>
+      person.getObjectByName((woman ? 'Boot_' : 'Shin_') + side)!,
+    );
     for (const foot of feet) {
       const gap = snowGap(foot, H);
       if (gap > 0 || gap < -0.15)
         issues.push(`${label} person ${foot.name} is ${gap.toFixed(3)} m off the snow`);
+    }
+  }
+}
+
+/** Feet of a living man and woman stay on the floor when they walk or sit. */
+function checkPoses() {
+  const poses: FigurePose[] = [{}, { seat: 0.5 }];
+  for (let phase = 0; phase < 6; phase += 0.5) poses.push({ phase, stride: 1 });
+  for (const dress of [false, true]) {
+    const floor = new Group();
+    const looks = { coat: '#5a2a24', skin: '#c89a7a', hat: '#000000', pants: '#2a2a30' };
+    const person = figure(floor, 0, 0, 0, 0, { ...looks, s: 0.96, arms: 0, long: false, dress });
+    const lowest = () => {
+      floor.updateMatrixWorld(true);
+      return person.knees.map((knee) => new Box3().setFromObject(knee).min.y);
+    };
+    for (const pose of poses) {
+      poseFigure(person, pose);
+      const soles = lowest();
+      const off = pose.seat ? Math.max(...soles.map(Math.abs)) : Math.abs(Math.min(...soles));
+      if (off > 0.03) issues.push(`Feet ${off.toFixed(3)} m off in ${JSON.stringify(pose)}`);
     }
   }
 }
@@ -218,6 +240,7 @@ town.build = function (ctx) {
   checkSlopingRails();
   checkHorses(ctx);
   checkPeople(ctx);
+  checkPoses();
   issues.push(...checkOverlaps(ctx));
   for (const [id, expected] of Object.entries(sites)) checkSites(ctx, id, expected);
 };
