@@ -73,17 +73,14 @@ rows. Review changes individually, including after a mesh reorder.
 
 #### Existing contacts
 
-At `e605dbd` there are 97 groups, including 5 duplicate and 79 partial
-surface groups and 13 panel contacts involving 7 fixtures. These are
+At `87513ce` there are 77 groups, including 5 duplicate and 68 partial
+surface groups and 4 panel contacts involving 2 fixtures. These are
 geometry findings. Only some visibly flicker.
 
-- An 8 cm camera shift in both moods exposed stripes on the Pine Knot bar
-  mirror, a lodge washstand mirror and the upstairs `rug-02` borders
-  in both the store and Pine Knot. Check the backing on `bottles-01`
-  and all 21 `wash` mirrors across 13 buildings.
-- Pine Knot's upstairs hooks, antlers, kitchen pots and `picture-04`,
-  the assay rifles, Widow Carr’s `picture-02` and the schoolhouse hook rail
-  reach a pane or curtain. The schoolhouse rail just clips the curtain.
+- Check the 13 remaining washstand mirrors across 10 buildings in both
+  moods. An 8 cm camera shift exposed stripes on similar mirrors before
+  the lodge, store and Pine Knot fixes.
+- The assay rifles and Widow Carr’s `picture-02` reach panes and curtains.
 - The water wheel repeats full-diameter spokes at opposite angles.
   [Fence construction](../../src/engine/props.ts) repeats posts at two
   corners each in the livery yard and chapel graveyard.

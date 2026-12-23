@@ -3,20 +3,52 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { once } from 'node:events';
+import { performance } from 'node:perf_hooks';
+import { clearInterval, setInterval } from 'node:timers';
 import { createServer as createViewer } from 'vite';
 import porch from '../src/towns/hollow-pine/porch.json' with { type: 'json' };
+import { advance, commands, lampOn, loadClock } from './clock.mjs';
 
 const host = '127.0.0.1';
 
-export async function startWorld(directory, port) {
+function everySecond(tick) {
+  const timer = setInterval(tick, 1000);
+  return () => clearInterval(timer);
+}
+
+export async function startWorld(
+  directory,
+  port,
+  { now = () => Math.floor(performance.now()), schedule = everySecond } = {},
+) {
   mkdirSync(directory, { recursive: true });
   const file = join(directory, porch.id + '.json');
-  let on = porch.on;
+  let saved = porch.on;
   try {
-    on = JSON.parse(readFileSync(file, 'utf8'));
-    if (typeof on !== 'boolean') throw new Error('Invalid lamp save');
+    saved = JSON.parse(readFileSync(file, 'utf8'));
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
+  }
+  let clock = loadClock(saved);
+  let last = now();
+  let checkpoint = last;
+  let failed = false;
+
+  function update(command, closing = false) {
+    const time = now();
+    const next = advance(clock, time - last, command);
+    if (
+      next.history !== clock.history ||
+      (!clock.paused && (closing || time - checkpoint >= 30000))
+    ) {
+      // Only publish transitions once the clock, setting and history are saved together.
+      writeFileSync(file + '.tmp', JSON.stringify(next));
+      renameSync(file + '.tmp', file);
+      checkpoint = time;
+    }
+    clock = next;
+    last = time;
+    failed = false;
   }
 
   const token = randomUUID();
@@ -30,18 +62,19 @@ export async function startWorld(directory, port) {
       try {
         for await (const chunk of req) {
           value += chunk;
-          if (value.length > 5) return res.writeHead(400).end();
+          if (value.length > 16) return res.writeHead(400).end();
         }
-        if (value !== 'true' && value !== 'false') return res.writeHead(400).end();
-        // One tiny synchronous replace keeps simultaneous writes in commit order.
-        writeFileSync(file + '.tmp', value);
-        renameSync(file + '.tmp', file);
-        on = value === 'true';
+        const command = commands.find((item) => JSON.stringify(item) === value.trim());
+        if (command === undefined) return res.writeHead(400).end();
+        update(command);
       } catch {
         return res.writeHead(500).end();
       }
     } else if (req.method !== 'GET') return res.writeHead(405).end();
-    res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ on, owner }));
+    if (failed) return res.writeHead(503).end();
+    res
+      .writeHead(200, { 'Content-Type': 'application/json' })
+      .end(JSON.stringify({ ...clock, on: lampOn(clock), owner }));
   });
   api.listen(0, host);
   await once(api, 'listening');
@@ -64,13 +97,25 @@ export async function startWorld(directory, port) {
     api.close();
     throw error;
   }
+  const stop = schedule(() => {
+    try {
+      update();
+    } catch {
+      failed = true;
+    }
+  });
   const observer = viewer.resolvedUrls.local[0];
   return {
     observer,
     owner: observer + '#owner=' + token,
     async close() {
+      stop();
       api.close();
-      await viewer.close();
+      try {
+        update(undefined, true);
+      } finally {
+        await viewer.close();
+      }
     },
   };
 }
