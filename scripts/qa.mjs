@@ -8,6 +8,7 @@ const steps = [
   ['lint', 'npm', 'run', 'lint'],
   ['format', 'npm', 'run', 'format:check'],
   ['workflow', 'node', '--test', 'tests/workflow.mjs'],
+  ['world', 'node', '--test', 'tests/world.mjs'],
   ['town', 'node', 'tests/qa.mjs'],
   ['porch', 'node', 'tests/porch.mjs'],
 ];

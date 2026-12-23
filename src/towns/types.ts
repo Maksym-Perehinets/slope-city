@@ -89,6 +89,8 @@ export interface Fixture extends Box {
   kind: string;
   id: string;
   fi: number;
+  /** Floor, row and column of its room, such as `0-1-0`. */
+  room: string;
   sleeps: number;
 }
 

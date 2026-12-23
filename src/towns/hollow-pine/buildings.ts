@@ -176,6 +176,7 @@ export function authoredBuilding(interior: Interior): {
       kind: info.kind,
       id: info.id,
       fi: room.fi,
+      room: roomId,
       sleeps,
       x0: box.min.x,
       x1: box.max.x,

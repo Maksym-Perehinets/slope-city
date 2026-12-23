@@ -19,16 +19,8 @@ import {
   addVegetation,
   addYards,
 } from './scenery';
-import {
-  addGround,
-  addRiver,
-  addRoads,
-  antlerCircle,
-  bridgeZ,
-  minePad,
-  riverCenterX,
-  streetCenterX,
-} from './terrain';
+import { riverCenterX, streetCenterX } from './ground';
+import { addGround, addRiver, addRoads, antlerCircle, bridgeZ, minePad } from './terrain';
 
 export const assets = import.meta.glob<string>('./assets/*.glb', {
   eager: true,

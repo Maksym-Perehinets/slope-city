@@ -1,47 +1,24 @@
-/* The valley: river and street lines, ground heights, snow, roads and water. */
+/* The valley on screen: roads, snow and water. The heights live in ground.ts. */
 import * as T from 'three';
 import * as E from '../../engine';
-import { clamp, lerp, sm } from '../../engine';
+import { clamp, sm } from '../../engine';
 import type { BuildingPlan, ColorFn, TownCtx } from '../types';
+import {
+  groundHeight,
+  groundNoise,
+  naturalHeight,
+  riverCenterX,
+  street,
+  streetCenterX,
+  waterHeight,
+} from './ground';
 
-/* ---------- layout ---------- */
-export const riverCenterX = (z: number) => 12 * Math.sin(z * 0.025) + 8;
-export const streetCenterX = (z: number) => riverCenterX(z) - 32;
-/** Change in the street's x per metre of z. */
-export const streetBend = (z: number) => 0.3 * Math.cos(z * 0.025);
-/** Height of the flat bench beside the river. */
-export const valleyHeight = (z: number) => 2 - z * 0.035;
-export const waterHeight = (z: number) => valleyHeight(z) - 1.3;
-
-const groundNoise = (x: number, z: number) =>
-  Math.sin(x * 0.07 + 1.3) * Math.cos(z * 0.06 - 0.7) +
-  0.5 * Math.sin(x * 0.17 - z * 0.13 + 2) +
-  0.25 * Math.sin(x * 0.41 + z * 0.37);
-
-/** Height before the street and building pads are levelled. */
-export const naturalHeight: E.HeightFn = (x, z) => {
-  const offset = x - riverCenterX(z),
-    fromRiver = Math.abs(offset),
-    bench = valleyHeight(z);
-  if (fromRiver < 5) return waterHeight(z) - 1.2 + (fromRiver / 5) ** 2 * 0.6;
-  if (fromRiver < 9) return lerp(waterHeight(z) - 0.6, bench, sm((fromRiver - 5) / 4));
-  const pastBank = fromRiver - 9;
-  if (offset < 0)
-    return (
-      bench +
-      pastBank * 0.07 +
-      Math.max(0, pastBank - 52) * 0.75 +
-      groundNoise(x, z) * 0.5 * sm(clamp(pastBank / 20, 0, 1))
-    );
-  return bench + pastBank * 0.22 + Math.max(0, pastBank - 30) * 0.55 + groundNoise(x, z) * 0.8;
-};
-
+/* ---------- sites ---------- */
 export const bridgeZ = 13;
 /** Half of the bridge span. */
 export const bridgeReach = 11;
 export const antlerCircle = { x: riverCenterX(-48) + 40, z: -48 };
 export const mine = mineSite();
-export const street = E.path([-68, -50, -30, -10, 10, 30].map((z) => [streetCenterX(z), z]));
 
 function mineSite() {
   const x = streetCenterX(-56) - 52,
@@ -159,15 +136,7 @@ const groundColor: ColorFn = (x, _y, z, normalY) => {
 
 /** Level the street and `ctx.pads`, set the town's height functions and add the snow mesh. */
 export function addGround(ctx: TownCtx) {
-  ctx.H = (x, z) => {
-    let height = naturalHeight(x, z);
-    const nearest = E.near(street, x, z);
-    if (nearest.d < 8) {
-      const t = sm(clamp((nearest.d - 5) / 3, 0, 1));
-      height = lerp(naturalHeight(nearest.x, nearest.z), height, t);
-    }
-    return E.pads(x, z, height, ctx.pads ?? []);
-  };
+  ctx.H = groundHeight(ctx.pads ?? []);
   ctx.W = (_x, z) => waterHeight(z);
   ctx.C = groundColor;
   const size = 440;

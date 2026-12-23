@@ -1,33 +1,30 @@
 import assert from 'node:assert/strict';
-import { launchBrowser } from './browser.mjs';
-import { createServer } from 'vite';
+import { launchBrowser, readTown, serveTown } from './browser.mjs';
+import { assertCurrent } from '../scripts/world-file.mjs';
+import { loadTown, worldFile } from '../server/town.mjs';
 import console from 'node:console';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
 
-const server = await createServer({
-  server: { host: '127.0.0.1', port: 0, hmr: false, watch: null, forwardConsole: false },
-  plugins: [
-    {
-      name: 'observe-town',
-      transformIndexHtml() {
-        return [
-          {
-            tag: 'script',
-            attrs: { type: 'module', src: '/tests/placements.ts' },
-            injectTo: 'head-prepend',
-          },
-        ];
-      },
+const server = await serveTown([
+  {
+    name: 'observe-town',
+    transformIndexHtml() {
+      return [
+        {
+          tag: 'script',
+          attrs: { type: 'module', src: '/tests/placements.ts' },
+          injectTo: 'head-prepend',
+        },
+      ];
     },
-  ],
-});
+  },
+]);
 let browser;
 const errors = [];
 try {
-  await server.listen();
   browser = await launchBrowser();
   const page = await browser.newPage();
   page.setDefaultTimeout(45000);
@@ -65,6 +62,21 @@ try {
   await checkTown();
   const counts = await page.evaluate(async () => (await import('/tests/placements.ts')).siteCounts);
   console.log(JSON.stringify({ verifiedSites: counts }));
+  const saved = await loadTown();
+  assertCurrent(JSON.parse(readFileSync(worldFile, 'utf8')), await readTown(page));
+  const spots = [];
+  for (let x = -110; x <= 110; x += 1.3) for (let z = -110; z <= 110; z += 1.3) spots.push([x, z]);
+  const heights = await page.evaluate(async (spots) => {
+    const { town } = await import('/src/app/state.ts');
+    return spots.map(([x, z]) => town.ctx.H(x, z));
+  }, spots);
+  spots.forEach(([x, z], i) =>
+    assert(
+      Math.abs(saved.land.H(x, z) - heights[i]) < 0.001,
+      `Server ground at ${x}, ${z} is ${saved.land.H(x, z)}, the town has ${heights[i]}`,
+    ),
+  );
+  console.log('Saved world data matches the town');
   // Vite also serves a JavaScript wrapper at the same path with ?import&url.
   const isModel = (url) => !url.search && url.pathname.endsWith('/' + asset);
   await page.route(

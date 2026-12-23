@@ -2,15 +2,8 @@
 import * as E from '../../engine';
 import type { BuildingPlan, TownCtx } from '../types';
 import { addLamp, addLantern, toWorld } from './kit';
-import {
-  antlerCircle,
-  bridgeReach,
-  bridgeZ,
-  mine,
-  riverCenterX,
-  valleyHeight,
-  waterHeight,
-} from './terrain';
+import { riverCenterX, valleyHeight, waterHeight } from './ground';
+import { antlerCircle, bridgeReach, bridgeZ, mine } from './terrain';
 
 const PI = Math.PI;
 
