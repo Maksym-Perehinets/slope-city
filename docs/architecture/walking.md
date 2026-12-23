@@ -1,11 +1,14 @@
 # Walking and collision
 
-[walkTick](../../src/app/walk.ts) moves the walker, resolves obstacles with
-`collide` and finds the highest reachable surface with `groundAt`.
-[Input](../../src/app/walk-input.ts) and the [render loop](../../src/app/loop.ts)
-drive it. The player radius is 0.38 m and the step limit is 0.55 m. Walking
-and running speeds are 3.2 and 6.2 m/s. Jump speed is 6.2 m/s and gravity
-is 20 m/s².
+[stepWalker](../../src/sim/movement.ts) moves one walker, resolves obstacles with
+`collide` and finds the highest reachable surface with `groundAt`. The browser
+and Node share these rules. Each walker keeps its own state.
+
+[walkTick](../../src/app/walk.ts) turns [input](../../src/app/walk-input.ts) into
+a direction and speed on each [frame](../../src/app/loop.ts), then sets the
+camera and room lights. The body radius is 0.38 m and the step limit is 0.55 m.
+Walking and running speeds are 3.2 and 6.2 m/s. Jump speed is 6.2 m/s and
+gravity is 20 m/s².
 
 ## Trace a blocked route
 
@@ -18,8 +21,8 @@ is 20 m/s².
 - Pines and horses are round obstacles from `ctx.trees` and `ctx.obst`.
 - The [covered bridge](../../src/towns/hollow-pine/landmarks.ts) supplies world barriers
   in `ctx.wcol` and surfaces in `ctx.wsurf`. Bridge rails and deck need both.
-- `walkData` transforms local barriers and caches the result in `st.walk`.
-  Reload after edits. Check the [local axes](terrain.md#coordinates) if the
+- [buildWalkMap](../../src/sim/walk-map.ts) transforms local barriers to world
+  metres. `walkData` caches the result in `st.walk`. Reload after edits. Check the [local axes](terrain.md#coordinates) if the
   rendered doorway and the walkable opening disagree.
 - Check both approaches to a doorway and both directions on a stair. Verify
   that a player jumping onto low furniture can get off again.
