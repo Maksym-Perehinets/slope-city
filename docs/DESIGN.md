@@ -70,7 +70,7 @@ Read this before a big change. It records what the owner asked for, what was dec
 Lodge 6, store 3, sheriff 2, doctor 2, school 1, livery 1, saloon 3, assay 1, smithy 2, bunkhouse 5, sawmill 0, Widow Carr 3, Olsens 4, Swede Pete 2, chapel 2.
 
 ## Known limits and open tasks
-- Fix [outstanding overlaps](workflows/testing.md#existing-contacts) in the art and prop builders, starting with the remaining washstand mirrors, duplicate posts and spokes, and two wall fixtures.
+- Fix [outstanding overlaps](workflows/testing.md#existing-contacts) in the art and prop builders. Only partial joins remain, such as roof ends and trim.
 - Furniture groups use rectangular collision footprints. Rugs and small decorations stay passable.
 - Stairs are steep (about 45 degrees).
 - The player can wade into the river.
