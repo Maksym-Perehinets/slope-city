@@ -1,5 +1,7 @@
 import * as T from 'three';
 import { add as ad, bx, cyl as cy, grp, mesh as ms } from './geometry';
+import { material } from './materials';
+import { model } from './model';
 import { lantern } from './props';
 import { R, rr } from './random';
 
@@ -31,9 +33,11 @@ export interface Figure {
 
 export interface HorseOpts {
   c?: string;
-  s?: number;
-  graze?: boolean;
   saddle?: boolean;
+  /** Doze with the head low and one hind leg resting. */
+  low?: boolean;
+  /** White stripe down the face. */
+  blaze?: boolean;
 }
 
 /* ---------- people and animals (low-poly, flat colours) ---------- */
@@ -98,6 +102,45 @@ export const figure = (
   return { group: g, legs, arms };
 };
 export const person = (...args: Parameters<typeof figure>): T.Group => figure(...args).group;
+
+/** Hair of 32 x 32 px over 2 m. It has its own noise, so the seeded textures stay the same. */
+let hair: T.DataTexture | undefined;
+const hairMap = () => {
+  if (hair) return hair;
+  const size = 32,
+    data = new Uint8Array(size * size * 4);
+  const noise = (x: number, y: number) => {
+    const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+    return n - Math.floor(n);
+  };
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      // Short strokes down the coat with a few darker flecks.
+      const stroke = noise(x, (y + (x % 2)) >> 1);
+      const shade = stroke < 0.12 ? 170 : 205 + 50 * stroke;
+      data.set([shade, shade, shade, 255], (y * size + x) * 4);
+    }
+  hair = new T.DataTexture(data, size, size, T.RGBAFormat);
+  hair.wrapS = hair.wrapT = T.RepeatWrapping;
+  return hair;
+};
+const coats: Record<string, T.Material> = {};
+/** The hair texture averages 0.9, so lift the tint to keep the given colour. */
+const hide = (c: string) =>
+  (coats[c] ??= new T.MeshPhongMaterial({
+    color: new T.Color(c).multiplyScalar(1.1),
+    map: hairMap(),
+    flatShading: true,
+    specular: 0,
+    shininess: 0,
+  }));
+
+/* Colours in the Blender source that change with the horse. */
+const COAT = 'flat:#8a5a36',
+  MARK = 'flat:#d8d0c4',
+  POINTS = 'flat:#1e1610';
+
+/** A bridled horse from `horse.glb`. Draws one random number when `c` is not set. */
 export const horse = (
   p: T.Object3D,
   x: number,
@@ -106,38 +149,22 @@ export const horse = (
   ry: number,
   o: HorseOpts = {},
 ) => {
-  const g = grp(p, x, y, z, ry),
-    c =
-      o.c ||
-      ['#5a3a24', '#3a2a1e', '#8a6a4a', '#2a2420', '#c8b8a0', '#6a4a34'][Math.floor(R() * 6)],
-    m = 'flat:' + c,
-    dk = 'flat:#1e1610',
-    s = o.s || 1;
-  g.scale.setScalar(s);
-  ad(g, bx(0.62, 0.72, 1.6, m), 0, 1.32, 0);
-  ad(g, bx(0.58, 0.6, 0.5, m), 0, 1.28, 0.7);
-  [
-    [-1, 1],
-    [1, 1],
-    [-1, -1],
-    [1, -1],
-  ].forEach(([a, b]) => {
-    ad(g, bx(0.16, 0.95, 0.18, m), a * 0.21, 0.5, b * 0.62);
-    ad(g, bx(0.17, 0.12, 0.2, dk), a * 0.21, 0.06, b * 0.62);
+  const c =
+    o.c || ['#5a3a24', '#3a2a1e', '#8a6a4a', '#2a2420', '#c8b8a0', '#6a4a34'][Math.floor(R() * 6)];
+  const g = model('horse');
+  g.name = 'horse';
+  const unused = o.low
+    ? ['Head_up', 'Bridle_up', 'Bit_up', 'Hind_leg_left']
+    : ['Head_low', 'Bridle_low', 'Bit_low', 'Hind_leg_left_resting'];
+  if (!o.saddle) unused.push('Saddle');
+  for (const name of unused) g.remove(g.getObjectByName(name)!);
+  const skins = new Map([
+    [material(COAT), hide(c)],
+    [material(MARK), o.blaze ? material(MARK) : hide(c)],
+    [material(POINTS), hide(POINTS.slice(5))],
+  ]);
+  g.traverse((part) => {
+    if (part instanceof T.Mesh) part.material = skins.get(part.material) ?? part.material;
   });
-  const n = grp(g, 0, 1.55, 0.85);
-  n.rotation.x = o.graze ? 1.6 : 0.65;
-  ad(n, bx(0.3, 0.85, 0.36, m), 0, 0.38, 0);
-  ad(n, bx(0.08, 0.7, 0.1, dk), 0, 0.4, -0.18);
-  const h = grp(n, 0, 0.85, 0.06);
-  h.rotation.x = o.graze ? 0.1 : -1.1;
-  ad(h, bx(0.26, 0.3, 0.62, m), 0, 0, 0.22);
-  ad(h, bx(0.06, 0.14, 0.06, m), -0.08, 0.2, -0.02);
-  ad(h, bx(0.06, 0.14, 0.06, m), 0.08, 0.2, -0.02);
-  ad(g, bx(0.12, 0.75, 0.12, dk), 0, 1.25, -0.85, -0.35, 0, 0);
-  if (o.saddle) {
-    ad(g, bx(0.66, 0.14, 0.6, 'col:#4a2a1a'), 0, 1.72, 0.1);
-    ad(g, bx(0.7, 0.3, 0.08, 'col:#6a2a20'), 0, 1.5, 0.1);
-  }
-  return g;
+  return ad(p, g, x, y, z, 0, ry, 0);
 };
