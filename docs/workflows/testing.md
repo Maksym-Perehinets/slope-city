@@ -17,6 +17,12 @@ browser profile or credentials are needed. Vite uses a free loopback port
 and Playwright launches isolated headless Chromium. Local macOS runs prefer
 the GPU with SwiftShader available as a fallback. CI keeps software WebGL.
 
+The [world data](../architecture/interiors.md#world-data-for-the-server) must
+match the town within 0.1 mm. When QA says it is out of date, run
+`npm run world:export`, review the diff and commit it. QA lists the changed
+buildings and fields. It also compares the server's ground heights with the
+browser's. [Node tests](../../tests/world.mjs) check the saved totals.
+
 The first load checks rendering and placements. Reload serves one corrupt
 GLB, then Retry must fetch it again and open the town. Both mood controls
 run the route check below. Unexpected console errors, exceptions and failed

@@ -16,7 +16,9 @@ z = originZ - lx * sin(ry) + lz * cos(ry)
 [placements.ts](../../src/towns/hollow-pine/placements.ts) lists every building.
 `streetBuilding(name, beds, who, side, z, house, extra)` places one on the street.
 The `WEST` row faces east and the `EAST` row faces west.
-[terrain.ts](../../src/towns/hollow-pine/terrain.ts) holds the river, street and heights.
+[ground.ts](../../src/towns/hollow-pine/ground.ts) holds the river and street lines and the heights.
+[terrain.ts](../../src/towns/hollow-pine/terrain.ts) draws the snow, roads and water.
+Re-export the [world data](interiors.md#world-data-for-the-server) after moving a building or pad.
 
 - `naturalHeight` is the base height. `ctx.H` includes street levelling and
   [building pads](../../src/engine/heights.ts). Use it to place ground props.

@@ -6,7 +6,8 @@ import { authoredBuilding } from './buildings';
 import { interiors } from './interiors';
 import { addLamp, toWorld } from './kit';
 import porch from './porch.json';
-import { bridgeZ, naturalHeight, riverCenterX, streetBend, streetCenterX } from './terrain';
+import { naturalHeight, riverCenterX, streetBend, streetCenterX } from './ground';
+import { bridgeZ } from './terrain';
 
 const PI = Math.PI;
 const WEST = -1,

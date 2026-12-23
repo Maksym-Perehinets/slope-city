@@ -3,7 +3,8 @@ import * as E from '../../engine';
 import { R, rr } from '../../engine';
 import type { BuildingPlace, BuildingPlan, TownCtx } from '../types';
 import { addLantern, toWorld } from './kit';
-import { antlerCircle, bridgeZ, riverCenterX, snowHeight, street, streetCenterX } from './terrain';
+import { riverCenterX, street, streetCenterX } from './ground';
+import { antlerCircle, bridgeZ, snowHeight } from './terrain';
 
 const PI = Math.PI;
 const darkTimber = 'plank:#3a2a1e';

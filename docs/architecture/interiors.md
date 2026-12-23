@@ -42,3 +42,23 @@ merge stay in their cutaway layer.
 - Compare the plan and cutaway. Check [walking](walking.md) around the chair
   and run the [route check](../workflows/testing.md#route-check). For intentional
   fixture count changes, update the expected total in [walk.ts](../../tests/walk.ts).
+- Run `npm run world:export` and commit the updated world data.
+
+## World data for the server
+
+[hollow-pine.json](../../src/world/hollow-pine.json) holds the plain town data
+that Node needs: buildings, rooms, fixtures, collision, stairs, ground pads,
+the bridge, trees, horses and the spawn point. Never edit it by hand.
+
+- Run `npm run world:export` after changing a building GLB or layout JSON,
+  a placement, a room name or bed count, the bridge, trees, horses or pads.
+  Review the diff and commit it with the change. Descriptions, textures and
+  lamps are not in the file.
+- [format.ts](../../src/world/format.ts) defines and checks the fields. Names
+  match the [town types](../../src/towns/types.ts). A fixture's `id` is its
+  Blender `hpId`, unique within the building. Keep it when moving the item,
+  because the simulation will refer to it.
+- `loadTown()` in [town.mjs](../../server/town.mjs) reads the file in Node.
+  Vite compiles the shared TypeScript. `land.H(x, z)` gives the ground height
+  from the same [formulas](../../src/towns/hollow-pine/ground.ts) as the
+  browser. Keep Three.js out of the files it imports.

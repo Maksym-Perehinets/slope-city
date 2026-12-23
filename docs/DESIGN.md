@@ -54,6 +54,7 @@ Read this before a big change. It records what the owner asked for, what was dec
 - [Static meshes](../src/engine/bake.ts) batch by material, layer and attribute layout. Keep unmergeable parts in their layer to preserve visibility at the cost of more draw calls.
 - The [town](../src/towns/hollow-pine/town.ts) calls its terrain, placement, landmark and scenery modules in a fixed order so each part is easy to change. Reordering the calls shifts the random sequence and textures.
 - Buildings and world data are [typed fields](../src/towns/types.ts) on places and the town context, with plain data apart from Three.js objects so a simulation can use it without rendering. Render flags and Blender `hp*` fields stay on `userData`.
+- The server reads the town from a [committed JSON file](architecture/interiors.md#world-data-for-the-server) exported by the real browser loader, so furniture is measured in one place. Ground heights come from shared [formulas](../src/towns/hollow-pine/ground.ts) and the exported pads, because a 2 m height grid is up to 1.1 m off at pad edges. The cost is a re-export after layout changes, which QA enforces.
 - Use TypeScript strict mode including `noImplicitAny` to catch missing parameter types across town code and tests.
 - **Cutaway** hides the roof (and the upper floor for a ground-floor view). This needs per-building baking layers (`roof`, `up`).
 - **Two moods:** Frost morning (A) and Snowy evening (B). The owner likes the cozy evening look.
