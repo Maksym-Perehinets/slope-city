@@ -9,7 +9,7 @@ const steps = [
   ['format', 'npm', 'run', 'format:check'],
   ['workflow', 'node', '--test', 'tests/workflow.mjs'],
   ['world', 'node', '--test', 'tests/world.mjs'],
-  ['residents', 'node', '--test', 'tests/residents.mjs', 'tests/errands.mjs'],
+  ['residents', 'node', '--test', 'tests/residents.mjs', 'tests/errands.mjs', 'tests/needs.mjs'],
   ['town', 'node', 'tests/qa.mjs'],
   ['porch', 'node', 'tests/porch.mjs'],
   ['barman', 'node', 'tests/barman.mjs'],

@@ -398,6 +398,23 @@ body.nofl {
   display: flex;
   gap: 6px;
 }
+.needs {
+  display: flex;
+  gap: 14px;
+  font-size: 14px;
+  color: var(--dim);
+}
+.needs span {
+  display: inline-block;
+  min-width: 6em;
+}
+.needs i {
+  display: block;
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(var(--acc), var(--acc)) 0 / var(--level, 0%) 100% no-repeat
+    var(--line);
+}
 .seg > span {
   font-size: 14px;
   color: var(--dim);

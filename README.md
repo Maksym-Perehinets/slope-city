@@ -36,17 +36,20 @@ Keep the command running. Ctrl+C discards this demo.
    stay local.
 
 The Pine Knot barman lives in this world too. The line under the clock says
-what he is doing. **Show** opens the saloon on his floor, or the porch when he
-is outside. **Follow** keeps the camera with him. Drag to turn around him and
-scroll or pinch to zoom. Press it again or choose another view to stop.
-He gets up at 13:15, checks the front door and works from 14:00 to
-01:00. At dusk he lights the porch lamp. After closing he puts it out and goes
-to bed. If you select **Automatic** while he sleeps, the lamp stays as it is
-until his next shift. He carries on when every window is closed.
+what he is doing and how hungry and tired he is. **Show** opens the saloon
+around him, or the porch when he is outside. **Follow** keeps the camera with
+him. Drag to turn around him and scroll or pinch to zoom. Press it again or
+choose another view to stop. He gets hungry six hours after a meal and tired
+after twelve hours awake. He works from 14:00 to 01:00. At dusk he lights the
+porch lamp and then eats in the kitchen. After closing he puts the lamp out,
+has supper and sleeps for about eight hours. Before the shift he washes, has
+breakfast, stands on the porch and warms up at the stove. If you select
+**Automatic** while he sleeps, the lamp stays as it is until his next shift. He
+carries on when every window is closed.
 
 Run `npm run world` for the persistent world at 127.0.0.1 port 5360.
 It reads old lamp booleans as manual settings and saves time, controls, the
-barman and the last 24 changes in `~/.hollow-pine/pine-knot-porch-lamp.json`.
+barman and the last 40 changes in `~/.hollow-pine/pine-knot-porch-lamp.json`.
 Ctrl+C saves the clock. Restarting resumes from the save without counting
 downtime. Keep the owner link private. It grants edits for one server run.
 Refreshing returns to observer mode.

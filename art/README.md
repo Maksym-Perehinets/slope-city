@@ -90,8 +90,15 @@ one body that stands on z = 0 and faces −Y. Keep the object names.
 wears coats or dresses. The barman wears the shirt and apron.
 
 - Only one example outfit is visible at first. Show the parts you need.
-- Arms and legs pivot at the shoulders and hips. The apron skirt pivots at the
-  waist and follows the leading leg. Women use slimmer arms set closer in.
+- Arms and legs pivot at the shoulders and hips. **Forearm**, **Shin** and
+  **Boot** pivot at the elbows and knees. A round cap inside the joint fills the
+  gap when it bends. Women use slimmer arms set closer in.
+- **Apron skirt**, **Skirt** and **Coat tails** pivot at the waist. The apron
+  follows the leading leg. **Skirt seated** replaces the skirt on a chair.
+  Under a dress only the boots exist. They stand in front of the hips.
+- **Eyes** pivot at the lower lid and flatten to a line in sleep.
+- `poseFigure` in the game sets walking, sitting and lying from plain values.
+  Check a changed part in all three.
 - These materials change with the person. `flat:#4a3a2c` is the coat or dress,
   `flat:#3a3430` the trousers, `flat:#c89a7a` skin, `flat:#3a2416` hair, beard
   and fur, `flat:#5a4a36` the hat, `flat:#7a2a20` the scarf or shawl and
