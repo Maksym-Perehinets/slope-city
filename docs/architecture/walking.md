@@ -66,7 +66,11 @@ stand, sit and lie from the furniture in the world data.
   Stacked goods share a footprint. Check `place.data.col` for barriers,
   `surf` for walkable rectangles and `stair` for the climb.
   See [building data](../../src/towns/types.ts) and [tuple definitions](../../src/interior/collision.ts).
-- Pines and horses are round obstacles from `ctx.trees` and `ctx.obst`.
+- Outdoors, pines and horses are round obstacles from `ctx.trees` and `ctx.obst`.
+  Other large things add barriers to `ctx.wcol` through `solidLine`, `solidPost`,
+  `solidBox` and `addFence` in [kit.ts](../../src/towns/hollow-pine/kit.ts), from the same
+  numbers that place the model. Things below half a metre stay passable. Run
+  `npm run world:export` after moving one.
 - The [covered bridge](../../src/towns/hollow-pine/landmarks.ts) supplies world barriers
   in `ctx.wcol` and surfaces in `ctx.wsurf`. Bridge rails and deck need both.
 - [buildWalkMap](../../src/sim/walk-map.ts) transforms local barriers to world
