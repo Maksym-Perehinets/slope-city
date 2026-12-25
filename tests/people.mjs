@@ -1,4 +1,4 @@
-/* The barman and the Pine Knot in Node, for residents.mjs and errands.mjs. */
+/* The barman and the Pine Knot in Node, for residents.mjs, errands.mjs and needs.mjs. */
 import { loadResidents, loadTown } from '../server/town.mjs';
 
 export const minute = 60000;
@@ -31,6 +31,9 @@ export const blockedBy = (...walls) => ({ ...openTown, walls: [...openTown.walls
 /** A wall between the front door and the lamp. */
 export const porchClosed = blockedBy(wall(-5.5, 6.6, 5.5, 6.6, 0, 3));
 
+/** A wall in front of the range and the chair. The way through the kitchen stays free. */
+export const kitchenClosed = blockedBy(wall(-5.3, -4.3, 0, -4.3, 0, 3));
+
 /** A lamp in automatic mode. */
 export const auto = (on) => ({ on, auto: true, changedAt: 0 });
 /** Everyone and the lamp from one time to another. Off and automatic is the usual afternoon. */
@@ -54,6 +57,7 @@ export function run(people, from, to, tick = to - from, lamp = auto(false)) {
 }
 
 export const texts = ({ events }) => events.map(({ text }) => text);
+export const lampTexts = (result) => texts(result).filter((text) => text.includes('lamp'));
 /** A new world at `time` with its one resident and the lamp. */
 export function worldAt(time, lamp) {
   const { people, lamp: now } = run(residents.start(17 * hour), 17 * hour, time, undefined, lamp);

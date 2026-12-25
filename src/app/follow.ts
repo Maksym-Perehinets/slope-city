@@ -15,6 +15,8 @@ export interface Followed {
   body: T.Object3D;
   /** Floor of the building they are on, or null outside. */
   floor(): number | null;
+  /** On a chair at a table. */
+  isSeated(): boolean;
 }
 
 /** Angle from straight up. High over the open rooms, low under the porch roof. */
@@ -58,7 +60,7 @@ const push = new T.Vector3();
 
 export const following = (person: Followed): boolean => current?.body === person.body;
 
-export function startFollow({ building, body, floor }: Followed): void {
+export function startFollow({ building, body, floor, isSeated }: Followed): void {
   if (WK.on) walkStop();
   endFollow();
   clearInside(town);
@@ -68,6 +70,7 @@ export function startFollow({ building, body, floor }: Followed): void {
     building,
     body,
     floor,
+    isSeated,
     triangles: trianglesNear(town.scene, new T.Vector3(x, y, z)),
     around: new T.Spherical(DISTANCE, floor() === null ? OUTSIDE : INSIDE, ry + SIDE),
     start: { camera: cam.position.clone(), target: oc.target.clone(), age: 0 },
@@ -167,5 +170,5 @@ export function followTick(seconds: number): void {
   oc.maxDistance = FURTHEST;
   oc.minPolarAngle = STEEPEST;
   oc.update();
-  seeThrough(now.triangles, body, seconds);
+  seeThrough(now.triangles, body, now.isSeated(), seconds);
 }

@@ -18,7 +18,7 @@ test('Node loads every building, room and sleeping place', async () => {
   assert.deepEqual([rooms.length - cells.length, cells.length], [55, 2]);
   const sleeps = (building) => sum(building.data.fixtures, (fixture) => fixture.sleeps);
   assert.equal(sum(buildings, sleeps), 37);
-  assert.deepEqual([land.wsurf.length, land.wcol.length, land.obst.length], [1, 2, 4]);
+  assert.deepEqual([land.wsurf.length, land.wcol.length, land.obst.length], [1, 442, 4]);
   assert(land.trees.length > 300);
 });
 

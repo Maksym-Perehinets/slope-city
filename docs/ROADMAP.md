@@ -97,13 +97,29 @@ same speed. Restart the service and check that recorded events stay intact.
 For the first test, resume from the last saved time after a shutdown. A running
 server with no viewers continues normally.
 
+## Five days in the saloon
+
+One step after another. Each is merged before the next starts.
+
+- [x] **Day 1, Dec 25.** The barman has needs and people have jointed bodies.
+      Large things outdoors are solid.
+- [ ] **Day 2, Dec 26.** Day and night follow the town clock, with sunrise, daylight,
+      dusk, the moon and warm windows.
+- [ ] **Day 3, Dec 27.** The cook gets a room in the saloon and a kitchen
+      shift, and cooks what others eat. Two people share doors and furniture.
+- [ ] **Day 4, Dec 28.** Big Nils, the owner, moves in. People greet each other, talk
+      and pass on news.
+- [ ] **Day 5, Dec 29.** Food supplies come from the store and can run out. A morning
+      report tells what happened overnight. Show a fast week without faults, then
+      a fresh demo.
+
 ## Later phases · To do
 
 ### 4. First autonomous resident
 
 - [x] Give the barman a bed, a shift and a route between the bedroom and bar.
 - [x] Let him open up, use the lamp and close for the night.
-- [ ] Give him basic needs.
+- [x] Give him basic needs.
 - [x] Check that he can recover from a blocked route and resume his routine
       after a save.
 - [x] Follow him on either device.

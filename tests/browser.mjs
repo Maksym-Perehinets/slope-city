@@ -2,10 +2,8 @@ import process from 'node:process';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
-/** Pause between two frames of software WebGL, in milliseconds. */
-const PAUSE = 100;
-
-export async function launchBrowser() {
+/** `pause` is the time between two frames of software WebGL, in milliseconds. */
+export async function launchBrowser(pause = 100) {
   const args = ['--enable-unsafe-swiftshader'];
   const gpu = process.platform === 'darwin' && !process.env.CI;
   if (gpu) args.push('--enable-gpu');
@@ -19,7 +17,7 @@ export async function launchBrowser() {
     await context.addInitScript((pause) => {
       const next = globalThis.requestAnimationFrame.bind(globalThis);
       globalThis.requestAnimationFrame = (draw) => globalThis.setTimeout(() => next(draw), pause);
-    }, PAUSE);
+    }, pause);
     return context;
   };
   return browser;

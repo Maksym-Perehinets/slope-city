@@ -3,13 +3,15 @@ import { Vector3, type Group } from 'three';
 import * as E from '../../engine';
 import { R, rr } from '../../engine';
 import type { BuildingPlace, BuildingPlan, TownCtx } from '../types';
-import { addLantern, toWorld } from './kit';
+import { addFence, addLantern, around, solidBox, solidLine, solidPost, toWorld } from './kit';
 import { riverCenterX, street, streetCenterX } from './ground';
 import { antlerCircle, bridgeZ, snowHeight } from './terrain';
 
 const PI = Math.PI;
 const darkTimber = 'plank:#3a2a1e';
 const reins = 'flat:#8a5630';
+/** Lower things can be stepped over. */
+const LOW = 0.5;
 
 /** Lamp posts and snowbanks along both sides of the street. */
 export function addStreetProps(ctx: TownCtx) {
@@ -19,6 +21,8 @@ export function addStreetProps(ctx: TownCtx) {
       const x = streetCenterX(z) + side * 6.2,
         y = ctx.H(x, z);
       E.add(ctx.root, E.bx(0.18, 3.65, 0.18, darkTimber), x, y + 1.575, z);
+      // At the edge of the post, or the one at the school would close the way to the door.
+      solidPost(ctx, { x, z, ry: 0 }, 0, 0.09);
       E.add(ctx.root, E.bx(0.7, 0.1, 0.1, darkTimber), x - side * 0.3, y + 3.3, z);
       addLantern(ctx.root, x - side * 0.53, y + 3.25 - 0.17, z, (-side * PI) / 2);
     });
@@ -59,10 +63,13 @@ export function addYards(ctx: TownCtx, buildings: BuildingPlan[]) {
         building.ry,
         tilt,
       );
+      solidBox(ctx, { x, z, ry: building.ry }, around(1.3, 1.6));
       if (i % 2 !== 0) return;
       // Keep the footprint on the level pad, inside the steep rear falloff.
       const uphill = building.n === 'Cabin of Swede Pete';
       const [outhouseX, outhouseZ] = toWorld(building, w / 2 - 1, -d / 2 - (uphill ? 1 : 1.15));
+      const yaw = building.ry + (uphill ? PI / 2 : PI);
+      solidBox(ctx, { x: outhouseX, z: outhouseZ, ry: yaw }, around(1.2, 1.3));
       E.add(
         ctx.root,
         E.model('outhouse'),
@@ -70,7 +77,7 @@ export function addYards(ctx: TownCtx, buildings: BuildingPlan[]) {
         snowHeight(ctx.H, outhouseX, outhouseZ) - 0.06,
         outhouseZ,
         0,
-        building.ry + (uphill ? PI / 2 : PI),
+        yaw,
       );
     });
 }
@@ -82,10 +89,10 @@ export function addLiveryYard(ctx: TownCtx, livery: BuildingPlan) {
     [leftX, leftZ] = E.rot2(-6, 0, livery.ry),
     [rightX, rightZ] = E.rot2(6, 0, livery.ry),
     [backX, backZ] = E.rot2(0, -14, livery.ry);
-  const left = [gateX + leftX, gateZ + leftZ],
-    right = [gateX + rightX, gateZ + rightZ];
-  E.fence(
-    ctx.root,
+  const left: E.Vec2 = [gateX + leftX, gateZ + leftZ],
+    right: E.Vec2 = [gateX + rightX, gateZ + rightZ];
+  addFence(
+    ctx,
     ground,
     [left, [left[0] + backX, left[1] + backZ], [right[0] + backX, right[1] + backZ], right],
     { h: 1.4, m: 'bark:#5a4a3a' },
@@ -95,6 +102,7 @@ export function addLiveryYard(ctx: TownCtx, livery: BuildingPlan) {
   const [troughX, troughZ] = toWorld(livery, 4.15, livery.o.d / 2 + 3);
   const troughY = ground(troughX, troughZ) - 0.04;
   E.add(ctx.root, E.model('livery-trough'), troughX, troughY, troughZ, 0, livery.ry);
+  solidBox(ctx, { x: troughX, z: troughZ, ry: livery.ry }, around(2.3, 0.76));
 
   // The shafts point away from the door and rest where the yard starts to fall.
   const [sleighX, sleighZ] = toWorld(livery, -6.8, livery.o.d / 2 + 1.8);
@@ -109,6 +117,8 @@ export function addLiveryYard(ctx: TownCtx, livery: BuildingPlan) {
     far = under(0.53, 0);
   const sleighY = (nose + tail + near + far) / 4 - 0.045;
   const sleigh = E.add(ctx.root, E.model('livery-sleigh'), sleighX, sleighY, sleighZ);
+  // The shafts lie low enough to step over.
+  solidBox(ctx, { x: sleighX, z: sleighZ, ry: yaw }, { x0: -0.7, x1: 0.7, z0: -1.5, z1: 1.6 });
   sleigh.rotation.set(Math.atan2(tail - nose, 2), yaw, Math.atan2(far - near, 1.06), 'YXZ');
 }
 
@@ -136,14 +146,9 @@ export function addPeople(ctx: TownCtx, buildings: BuildingPlace[], count: numbe
       standing.push([x, z]);
       y = snowHeight(ctx.H, x, z) - 0.025;
     }
-    E.person(
-      ctx.root,
-      x,
-      y,
-      z,
-      building.ry + PI + rr(-1.2, 1.2),
-      R() < 0.3 ? { dress: true, nohat: R() < 0.6 } : {},
-    );
+    const yaw = building.ry + PI + rr(-1.2, 1.2);
+    solidLine(ctx, { x, z, ry: yaw }, [-0.2, 0], [0.2, 0]);
+    E.person(ctx.root, x, y, z, yaw, R() < 0.3 ? { dress: true, nohat: R() < 0.6 } : {});
   }
 }
 
@@ -200,6 +205,7 @@ export function addHorses(ctx: TownCtx, building: BuildingPlan) {
   const rail = E.grp(ctx.root, railX, ground(railX, railZ), railZ, building.ry);
   [-1.6, 1.6].forEach((x) => E.add(rail, E.bx(0.16, 1.3, 0.16, darkTimber), x, 0.45, 0));
   E.add(rail, E.bx(3.5, 0.12, 0.12, darkTimber), 0, 1.05, 0);
+  solidLine(ctx, { x: railX, z: railZ, ry: building.ry }, [-1.75, 0], [1.75, 0], 1.1);
   for (const horse of horses) tieReins(ctx, horse, rail);
 }
 
@@ -250,8 +256,20 @@ export function addVegetation(ctx: TownCtx) {
   const isOpen = (x: number, z: number) => isClear(x, z, 2);
   const stumps = clearBridgeRoad(E.scatter(30, -90, 0, -70, 40, isOpen, 0.8, 1.2));
   E.trees(ctx.root, 'stump', stumps, ctx.H, { sink: 0.1 });
+  for (const { x, z, s = 1 } of stumps) {
+    const height = 0.7 * s - 0.1;
+    if (height > LOW) solidLine(ctx, { x, z, ry: 0 }, [-0.1, 0], [0.1, 0], height);
+  }
   const rocks = clearBridgeRoad(E.scatter(50, -120, 120, -120, 120, isOpen, 0.5, 2));
-  E.trees(ctx.root, 'rock', rocks, ctx.H, { c: { leaf: '#7a7a80' }, sink: 0.6 });
+  const sink = 0.6;
+  E.trees(ctx.root, 'rock', rocks, ctx.H, { c: { leaf: '#7a7a80' }, sink });
+  for (const { x, z, s = 1 } of rocks) {
+    if (0.93 * s - sink < LOW) continue;
+    // Six sides around the part of the ball above the snow.
+    const radius = 0.9 * Math.sqrt(s * s - sink * sink);
+    const corner = (i: number) => E.rot2(radius, 0, (i * PI) / 3);
+    for (let i = 0; i < 6; i++) solidLine(ctx, { x, z, ry: 0 }, corner(i), corner(i + 1));
+  }
 }
 
 /** Two mountain ranges and the clouds. */
