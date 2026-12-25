@@ -14,6 +14,23 @@ const records: ResidentRecord[] = [
     errands: [
       { id: 'front-door', kind: 'door' },
       { id: 'porch-lamp', kind: 'lamp', lamp: porch.id, dusk: 18 },
+      { id: 'wash', kind: 'wash', stops: [{ beside: 'pine-knot-saloon-wash-02', minutes: 10 }] },
+      {
+        id: 'kitchen-meal',
+        kind: 'meal',
+        stops: [
+          { beside: 'pine-knot-saloon-range-01', minutes: 6 },
+          { chair: 'pine-knot-saloon-chair-17', table: 'pine-knot-saloon-table-03', minutes: 20 },
+        ],
+      },
+      // A cold bite when the kitchen is out of reach, so he never starves.
+      { id: 'bar-meal', kind: 'meal', stops: [{ at: 'work', minutes: 10 }] },
+      { id: 'porch', kind: 'quiet', stops: [{ at: 'porch', minutes: 30 }] },
+      {
+        id: 'stove',
+        kind: 'quiet',
+        stops: [{ beside: 'pine-knot-saloon-stove-01', minutes: 180 }],
+      },
     ],
   },
 ];

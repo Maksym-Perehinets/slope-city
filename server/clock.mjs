@@ -1,10 +1,10 @@
 import porch from '../src/towns/hollow-pine/porch.json' with { type: 'json' };
 
 const hour = 60 * 60 * 1000;
-/** About four days with two lamp changes and four other resident events each. */
-export const historyLimit = 24;
+/** Four days with two lamp changes, three meals and four other resident events each, and some more. */
+export const historyLimit = 40;
 
-/** The saved world. Fills in what saves from before the residents or their errands do not have. */
+/** The saved world. Fills in what saves from before the residents, their errands or their needs do not have. */
 export function loadClock(saved, residents) {
   if (typeof saved === 'boolean')
     saved = { time: 17 * hour, mode: saved, paused: false, fast: false, history: [] };

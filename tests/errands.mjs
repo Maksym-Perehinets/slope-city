@@ -15,6 +15,7 @@ import {
   auto,
   run,
   texts,
+  lampTexts,
   worldAt,
   barmanAt,
   minutes,
@@ -24,7 +25,7 @@ test('a new lamp setting acts at the same moment with every tick', () => {
   const start = 17 * hour + 1234;
   const before = worldAt(start, { ...auto(true), auto: false });
   const whole = run([before.barman], start, 20 * hour, undefined, auto(true));
-  assert.deepEqual(texts(whole), [
+  assert.deepEqual(lampTexts(whole), [
     'Daylight · Barman put out the lamp',
     'Dusk · Barman lit the lamp',
   ]);
@@ -37,17 +38,30 @@ test('a restart in the middle of every walk and errand continues exactly', () =>
   for (const [hours, value] of [
     [18, 10],
     [18, 21],
-    [18, 40],
+    [18, 38],
+    [18, 42],
+    [18, 50],
+    [19, 4],
     [25, 5],
     [25, 21],
-    [25, 40],
-    [37, 25],
-    [37, 34],
+    [25, 50],
+    [26, 11],
+    [30, 0],
+    [34, 21],
+    [34, 28],
+    [34, 40],
+    [35, 30],
+    [35, 50],
+    [36, 15],
+    [36, 40],
+    [37, 18],
+    [37, 22],
+    [37, 30],
     [37, 45],
   ]) {
     const time = minutes(hours, value);
     const { barman, lamp } = worldAt(time);
-    activities.add(barman.activity + barman.errand);
+    activities.add(barman.activity + barman.errand + barman.stop);
     const loaded = residents.load(JSON.parse(JSON.stringify([barman])), time);
     assert.deepEqual(loaded, [barman]);
     const end = 40 * hour;
@@ -56,8 +70,8 @@ test('a restart in the middle of every walk and errand continues exactly', () =>
       run([barman], time, end, undefined, lamp),
     );
   }
-  assert.equal(activities.size, 6);
-  const { y } = onPlan(barmanAt(minutes(25, 40)).position);
+  assert.equal(activities.size, 18);
+  const { y } = onPlan(barmanAt(minutes(26, 11)).position);
   assert(y > 1 && y < 2.5, 'not on the stairs: ' + y);
 });
 
@@ -76,7 +90,6 @@ test('he never touches a lamp in manual mode', () => {
 test('with Automatic he corrects the lamp on his next chance', () => {
   const from = (time, on, to) =>
     run([worldAt(time, { ...auto(on), auto: false }).barman], time, to, undefined, auto(on));
-  const lampTexts = (result) => texts(result).filter((text) => text.includes('lamp'));
   // During the shift, by day and after dark.
   assert.deepEqual(lampTexts(from(15 * hour + 2 * day, true, 16 * hour + 2 * day)), [
     'Daylight · Barman put out the lamp',
@@ -85,8 +98,11 @@ test('with Automatic he corrects the lamp on his next chance', () => {
     'After dark · Barman lit the lamp',
   ]);
   assert.deepEqual(lampTexts(from(21 * hour, true, 22 * hour)), []);
-  // On the way to bed and asleep he leaves it for the next shift.
-  for (const time of [minutes(25, 10), 27 * hour]) {
+  // Still up after closing he goes back out. On the way to bed and asleep he leaves it.
+  assert.deepEqual(lampTexts(from(minutes(25, 10), true, 27 * hour)), [
+    'Closing · Barman put out the lamp',
+  ]);
+  for (const time of [minutes(25, 45), 27 * hour]) {
     assert.deepEqual(from(time, true, 38 * hour).lamp, auto(true));
     assert.deepEqual(lampTexts(from(time, true, 39 * hour)), [
       'Daylight · Barman put out the lamp',
@@ -96,8 +112,8 @@ test('with Automatic he corrects the lamp on his next chance', () => {
 
 test('he turns back when the owner takes over', () => {
   for (const [time, end, activity] of [
-    [minutes(18, 10), minutes(18, 50), 'working'],
-    [minutes(25, 10), minutes(25, 50), 'asleep'],
+    [minutes(18, 10), minutes(19, 0), 'working'],
+    [minutes(25, 10), minutes(26, 10), 'asleep'],
   ]) {
     const { barman, lamp } = worldAt(time);
     assert.equal(barman.errand, 'porch-lamp');
@@ -114,63 +130,85 @@ test('a blocked way leaves the lamp as it is', () => {
   const late = worldAt(24 * hour);
   const halfway = worldAt(minutes(18, 5));
   const asleep = barmanAt(30 * hour);
+  const unlit = 'Way blocked · Barman could not reach the lamp';
+  const meal = 'Hungry · Barman sat down to eat';
   residents.map = porchClosed;
   try {
-    const waiting = run([barman], time, 20 * hour);
-    assert.deepEqual(texts(waiting), ['Way blocked · Barman waiting']);
-    assert.equal(waiting.lamp.on, false);
-    assert.equal(residents.view(waiting.people[0], 20 * hour).waiting, true);
-    // Never free: he goes to bed as usual.
+    // He goes on with his evening and tells it once.
+    const evening = run([barman], time, 20 * hour);
+    assert.deepEqual(texts(evening), [unlit, meal]);
+    assert.equal(evening.lamp.on, false);
+    assert.equal(evening.people[0].activity, 'working');
     const night = run([barman], time, 27 * hour);
-    assert.deepEqual(texts(night).slice(1), [
+    assert.deepEqual(texts(night).slice(2), [
       'Shift end · Barman finished work',
-      'After work · Barman went to bed',
+      meal,
+      'Tired · Barman went to bed',
     ]);
     // Free again: he goes at the next try.
     residents.map = openTown;
-    const later = run(waiting.people, 20 * hour, 21 * hour, undefined, waiting.lamp);
+    const later = run(evening.people, 20 * hour, 21 * hour, undefined, evening.lamp);
     assert.deepEqual(texts(later), ['After dark · Barman lit the lamp']);
+    assert(later.lamp.changedAt < 20.5 * hour);
 
-    // Blocked at closing: he tries for an hour. Then the lamp burns until the next shift.
+    // Blocked at closing: he eats and tries for an hour. Then the lamp burns until the next shift.
     residents.map = porchClosed;
     const closing = run([late.barman], 24 * hour, 26.5 * hour, undefined, late.lamp);
     assert.deepEqual(texts(closing), [
       'Shift end · Barman finished work',
-      'Way blocked · Barman waiting',
-      'After work · Barman went to bed',
+      unlit,
+      meal,
+      'Tired · Barman went to bed',
     ]);
     assert.deepEqual(closing.lamp, late.lamp);
-    assert(closing.events[2].time > 26 * hour);
+    assert(closing.events[3].time > 26 * hour);
 
-    // Blocked on the way there. He waits where he is.
-    const stopped = run([halfway.barman], minutes(18, 5), 19 * hour, undefined, halfway.lamp);
-    assert.deepEqual(texts(stopped), ['Way blocked · Barman waiting']);
-    assert(onPlan(stopped.people[0].position).z < 6.3);
+    // Blocked on the way there. He turns around.
+    const stopped = run([halfway.barman], minutes(18, 5), 20 * hour, undefined, halfway.lamp);
+    assert.deepEqual(texts(stopped), [unlit, meal]);
+    assert.equal(stopped.people[0].activity, 'working');
 
     // The front door is no reason to be late.
     residents.map = blockedBy(wall(-5, 4, 5, 4, 0, 3));
     const morning = run([asleep], 30 * hour, minutes(38, 30));
     assert.equal(morning.people[0].activity, 'working');
-    assert.equal(texts(morning).filter((text) => text.startsWith('Way blocked')).length, 1);
+    assert.deepEqual(
+      texts(morning).filter((text) => text.startsWith('Way blocked')),
+      ['Way blocked · Barman could not reach the front door'],
+    );
   } finally {
     residents.map = openTown;
   }
 });
 
-test('residents saved before the errands carry on', () => {
-  const older = ({ barman }) => {
-    const saved = { ...barman };
-    for (const field of ['errand', 'doneAt', 'onShift']) delete saved[field];
+test('residents saved before the errands or the needs carry on', () => {
+  const needs = ['stop', 'ateAt', 'restedAt', 'done', 'blocked'];
+  const older = ({ barman }, fields) => {
+    const saved = { ...barman, retryAt: null };
+    for (const field of fields) delete saved[field];
     return [saved];
   };
-  const evening = residents.load(older(worldAt(20 * hour)), 20 * hour);
-  const { events } = run(evening, 20 * hour, 26 * hour, undefined, auto(true));
-  assert.equal(events[0].text, 'Shift end · Barman finished work');
-  assert.equal(events[1].text, 'Closing · Barman put out the lamp');
-  // On the stairs.
-  const time = minutes(25, 40);
+  const errands = [...needs, 'errand', 'doneAt', 'onShift'];
+  for (const fields of [needs, errands]) {
+    const evening = residents.load(older(worldAt(20 * hour), fields), 20 * hour);
+    const { events } = run(evening, 20 * hour, 26 * hour, undefined, auto(true));
+    assert.equal(events.at(-3).text, 'Shift end · Barman finished work');
+    assert.equal(events.at(-2).text, 'Closing · Barman put out the lamp');
+  }
+  // On the stairs, asleep, and waiting for a free way.
+  const time = minutes(26, 13);
   const walking = worldAt(time);
-  assert.deepEqual(residents.load(older(walking), time), [walking.barman]);
+  const [loaded] = residents.load(older(walking, errands), time);
+  assert.deepEqual(
+    [loaded.position, loaded.route],
+    [walking.barman.position, walking.barman.route],
+  );
+  assert.equal(run([loaded], time, 27 * hour).people[0].activity, 'asleep');
+  const [night] = residents.load(older(worldAt(30 * hour), needs), 30 * hour);
+  assert.deepEqual([night.activity, night.restedAt], ['asleep', 34 * hour]);
+  const [stuck] = older(walking, needs);
+  const [waiting] = residents.load([{ ...stuck, route: [], retryAt: time + 1000 }], time);
+  assert.equal(run([waiting], time, 28 * hour).people[0].activity, 'asleep');
 });
 
 test('the world keeps the lamp and one history in order', () => {
@@ -186,7 +224,9 @@ test('the world keeps the lamp and one history in order', () => {
     times.toSorted((a, b) => b - a),
   );
   const lamps = clock.history.filter(({ text }) => text.includes('lamp'));
-  assert.equal(lamps.length, 8);
+  assert(lamps.length >= 8);
+  // At least four days.
+  assert(times[0] - times.at(-1) > 4 * day);
   assert.deepEqual([clock.on, clock.changedAt], [false, lamps[0].time]);
   assert(poses.every(([name]) => name === id));
   assert.deepEqual(loadClock(JSON.parse(JSON.stringify(clock)), residents), clock);

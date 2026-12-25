@@ -24,8 +24,18 @@ const MARGIN = 0.35;
 const SINKING = 0.35;
 /** Keep them down this long after the view is free, so they do not bounce. */
 const HOLD = 0.6;
-/** Points to see, in metres above the feet: hips, chest and head. */
-const POINTS = [0.9, 1.3, 1.65];
+/** Points to see, from the feet of the body: hips, chest and head. */
+const STANDING = [
+  [0, 0.9, 0],
+  [0, 1.3, 0],
+  [0, 1.65, 0],
+];
+/** The table hides the hips of someone who eats. Show its far corners instead. */
+const SEATED = [
+  [-0.4, 1.2, 1],
+  [0.4, 1.2, 1],
+  [0, 1.65, 0],
+];
 /** Rays are only checked this often, in seconds. */
 const CHECK = 0.1;
 /** Metres around a building in which things can hide someone. */
@@ -107,12 +117,20 @@ let hold = 0;
 let wait = 0;
 
 /** Keep a view to `body`. Its origin is between the feet. */
-export function seeThrough(parts: Triangles, body: T.Object3D, seconds: number): void {
+export function seeThrough(
+  parts: Triangles,
+  body: T.Object3D,
+  seated: boolean,
+  seconds: number,
+): void {
   wait -= seconds;
   hold -= seconds;
   if (wait <= 0) {
     wait = CHECK;
-    const covered = POINTS.filter((y) => hidden(parts, body.localToWorld(point.set(0, y, 0))));
+    const points = seated ? SEATED : STANDING;
+    const covered = points.filter(([x, y, z]) =>
+      hidden(parts, body.localToWorld(point.set(x, y, z))),
+    );
     // A leg behind a chair is fine. Once down, the walls stay until nothing is covered.
     if (covered.length > (down ? 0 : 1)) hold = HOLD;
   }

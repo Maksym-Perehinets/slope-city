@@ -16,6 +16,7 @@ import {
   porchClosed,
   auto,
   run,
+  texts,
   worldAt,
   barmanAt,
   minutes,
@@ -38,26 +39,38 @@ function gapTo(x, z, ax, az, bx, bz) {
 }
 test('a full day has the right activity at the right hours', () => {
   const at = (time) => {
-    const { activity, errand } = barmanAt(time);
-    return errand ? activity + ' ' + errand : activity;
+    const { activity, errand, stop } = barmanAt(time);
+    return errand ? `${activity} ${errand} ${stop}` : activity;
   };
   const day = [
     [17, 0, 'working'],
     [17, 59, 'working'],
-    [18, 1, 'toErrand porch-lamp'],
-    [18, 21, 'atErrand porch-lamp'],
-    [18, 30, 'toWork'],
-    [18, 45, 'working'],
+    [18, 1, 'toErrand porch-lamp 0'],
+    [18, 21, 'atErrand porch-lamp 0'],
+    [18, 30, 'toErrand kitchen-meal 0'],
+    [18, 38, 'atErrand kitchen-meal 0'],
+    [18, 50, 'atErrand kitchen-meal 1'],
+    [19, 4, 'toWork'],
+    [19, 10, 'working'],
     [24, 59, 'working'],
-    [25, 1, 'toErrand porch-lamp'],
-    [25, 21, 'atErrand porch-lamp'],
-    [25, 30, 'toBed'],
-    [25, 50, 'asleep'],
-    [37, 14, 'asleep'],
-    [37, 16, 'toErrand front-door'],
-    [37, 34, 'atErrand front-door'],
-    [37, 40, 'toWork'],
-    [37, 56, 'opening'],
+    [25, 1, 'toErrand porch-lamp 0'],
+    [25, 21, 'atErrand porch-lamp 0'],
+    [25, 50, 'atErrand kitchen-meal 1'],
+    [26, 10, 'toBed'],
+    [26, 20, 'asleep'],
+    [34, 18, 'asleep'],
+    [34, 21, 'toErrand wash 0'],
+    [34, 28, 'atErrand wash 0'],
+    [35, 10, 'atErrand kitchen-meal 1'],
+    [35, 30, 'toErrand porch 0'],
+    [35, 50, 'atErrand porch 0'],
+    [36, 15, 'toErrand stove 0'],
+    [36, 40, 'atErrand stove 0'],
+    [37, 14, 'atErrand stove 0'],
+    [37, 16, 'toErrand front-door 0'],
+    [37, 22, 'atErrand front-door 0'],
+    [37, 30, 'toWork'],
+    [37, 45, 'opening'],
     [38, 0, 'working'],
     [48, 0, 'working'],
   ];
@@ -70,18 +83,21 @@ test('a full day has the right activity at the right hours', () => {
     whole.events.map(({ time, text }) => [Math.floor(time / minute), text]),
     [
       [18 * 60 + 20, 'Dusk · Barman lit the lamp'],
+      [18 * 60 + 42, 'Hungry · Barman sat down to eat'],
       [25 * 60, 'Shift end · Barman finished work'],
       [25 * 60 + 20, 'Closing · Barman put out the lamp'],
-      [25 * 60 + 48, 'After work · Barman went to bed'],
-      [37 * 60 + 15, 'Shift at 14:00 · Barman got up'],
+      [25 * 60 + 42, 'Hungry · Barman sat down to eat'],
+      [26 * 60 + 19, 'Tired · Barman went to bed'],
+      [34 * 60 + 19, 'Rested · Barman got up'],
+      [35 * 60 + 1, 'Hungry · Barman sat down to eat'],
       [38 * 60, 'Shift start · Barman started work'],
     ],
   );
-  assert.equal(whole.lamp.changedAt, whole.events[2].time);
+  assert.equal(whole.lamp.changedAt, whole.events[3].time);
 });
 
 test('he looks out of the front door and stands under the lamp', () => {
-  const door = barmanAt(minutes(37, 34));
+  const door = barmanAt(minutes(37, 22));
   const inside = onPlan(door.position);
   assert(Math.abs(inside.x - building.o.door) < 0.01 && inside.z > 4.5 && inside.z < 5.875);
   const { barman, lamp } = worldAt(minutes(18, 21));
@@ -122,8 +138,10 @@ test('he walks at a normal pace and never through a wall, furniture or the air',
     const before = people[0];
     people = residents.advance(people, time, time + step, lamps, { event() {}, pose() {} });
     const [now] = people;
-    // Getting into and out of bed is the only move without a step.
-    if ([before, now].some(({ activity }) => activity === 'asleep')) continue;
+    // Getting into and out of bed and a chair are the only moves without a step.
+    const isResting = ({ activity, stop }) =>
+      activity === 'asleep' || (activity === 'atErrand' && stop === 1);
+    if ([before, now].some(isResting)) continue;
     const { x, y, z } = now.position;
     const moved = Math.hypot(x - before.position.x, z - before.position.z);
     if (!moved) continue;
@@ -157,7 +175,7 @@ test('he walks at a normal pace and never through a wall, furniture or the air',
       assert(Math.abs(at.y - Math.max(0.04, height)) < 0.02, `${at.y} on a stair of ${height}`);
     }
   }
-  assert(steps > 2000 && climbed > 100, `${steps} steps, ${climbed} on the stairs`);
+  assert(steps > 3000 && climbed > 100, `${steps} steps, ${climbed} on the stairs`);
   assert(outside > 50, `${outside} steps on the porch`);
 });
 
@@ -181,11 +199,11 @@ test('a very long gap is quick and ends like the full calculation', () => {
   const night = 27 * hour;
   const { barman } = worldAt(night);
   const same = (people, time, lamp) => {
-    const to = time + 8.6 * day;
-    assert.deepEqual(
-      ends(run(people, time, to, undefined, lamp)),
-      ends(run(people, time, to, day, lamp)),
-    );
+    const to = time + 15.6 * day;
+    const jump = run(people, time, to, undefined, lamp);
+    const full = run(people, time, to, day, lamp);
+    assert(jump.poses.length < full.poses.length * 0.95, 'nothing skipped');
+    assert.deepEqual(ends(jump), ends(full));
   };
   same(start, from, auto(false));
   same(start, from, { ...auto(true), auto: false });
@@ -201,16 +219,16 @@ test('a very long gap is quick and ends like the full calculation', () => {
 });
 
 test('he walks around a new obstacle', () => {
-  const time = minutes(25, 24);
+  const time = minutes(26, 4);
   const before = barmanAt(time);
   // His own door, after he has set out. The way around leads through both other bedrooms.
   residents.map = blockedBy(wall(2, 0, 3.2, 0, 3.4, 6.8));
   try {
-    const { people, events, poses } = run([before], time, 26 * hour);
+    const { people, events, poses } = run([before], time, 27 * hour);
     assert.equal(people[0].activity, 'asleep');
     assert.deepEqual(
       events.map(({ text }) => text),
-      ['After work · Barman went to bed'],
+      ['Tired · Barman went to bed'],
     );
     assert(
       poses.some((pose) => onPlan(pose).x < -1 && onPlan(pose).z > 0),
@@ -221,33 +239,53 @@ test('he walks around a new obstacle', () => {
   }
 });
 
-test('he waits when every way is blocked and goes on when one opens', () => {
-  const time = minutes(25, 24);
+test('he makes do without his bed until the way is free', () => {
+  const time = minutes(26, 4);
   const before = barmanAt(time);
   // Across the whole stairs, in front of someone who is already on the way.
   residents.map = blockedBy(wall(4, -3, 5.4, -3, 0, 6));
   try {
     const waiting = run([before], time, 27 * hour);
-    assert.deepEqual(
-      waiting.events.map(({ text }) => text),
-      ['Way blocked · Barman waiting'],
-    );
-    assert.equal(residents.view(waiting.people[0], 27 * hour).waiting, true);
+    assert.deepEqual(texts(waiting), ['Way blocked · Barman could not get to bed']);
+    assert.equal(waiting.people[0].activity, 'idle');
     assert.deepEqual(residents.load(waiting.people, 27 * hour)[0].activity, 'asleep');
     residents.map = openTown;
-    const { people, events } = run(waiting.people, 27 * hour, 27.5 * hour);
-    assert.equal(people[0].activity, 'asleep');
-    assert.deepEqual(
-      events.map(({ text }) => text),
-      ['After work · Barman went to bed'],
-    );
+    const later = run(waiting.people, 27 * hour, 27.5 * hour);
+    assert.equal(later.people[0].activity, 'asleep');
+    assert.deepEqual(texts(later), ['Tired · Barman went to bed']);
 
-    // Still blocked at the next shift. He turns around and is on time again the day after.
+    // Still blocked at the next shift. He works, and sleeps after it.
     residents.map = blockedBy(wall(4, -3, 5.4, -3, 0, 6));
     const nextDay = run([before], time, 38.5 * hour);
     assert.equal(nextDay.people[0].activity, 'working');
+    assert.equal(residents.view(nextDay.people[0], 38.5 * hour).tiredness, 100);
     residents.map = openTown;
-    assert.equal(run(nextDay.people, 38.5 * hour, 50 * hour).people[0].activity, 'asleep');
+    assert.equal(run(nextDay.people, 38.5 * hour, 51 * hour).people[0].activity, 'asleep');
+  } finally {
+    residents.map = openTown;
+  }
+});
+
+test('he waits when every way is blocked and goes on when one opens', () => {
+  const time = minutes(37, 25);
+  const before = barmanAt(time);
+  const { x, z } = onPlan(before.position);
+  const box = [
+    [x - 0.6, z - 0.6, x + 0.6, z - 0.6],
+    [x + 0.6, z - 0.6, x + 0.6, z + 0.6],
+    [x + 0.6, z + 0.6, x - 0.6, z + 0.6],
+    [x - 0.6, z + 0.6, x - 0.6, z - 0.6],
+  ];
+  residents.map = blockedBy(...box.map((line) => wall(...line, 0, 3)));
+  try {
+    const waiting = run([before], time, 39 * hour);
+    assert.deepEqual(texts(waiting), ['Way blocked · Barman could not get to work']);
+    assert.equal(waiting.people[0].activity, 'idle');
+    assert.equal(residents.view(waiting.people[0], 39 * hour).waiting, true);
+    residents.map = openTown;
+    const later = run(waiting.people, 39 * hour, 40 * hour);
+    assert.equal(later.people[0].activity, 'working');
+    assert.deepEqual(texts(later), ['Shift start · Barman started work']);
   } finally {
     residents.map = openTown;
   }
@@ -280,7 +318,12 @@ test('invalid residents are rejected by field', () => {
     [[{ ...good, route: [[1]] }], /pine-knot-barman\.route/],
     [[{ ...good, activity: 'toBed' }], /pine-knot-barman\.route/],
     [[{ ...good, stalled: -1 }], /pine-knot-barman\.stalled/],
-    [[{ ...good, retryAt: 'soon' }], /pine-knot-barman\.retryAt/],
+    [[{ ...good, ateAt: 18 * hour }], /pine-knot-barman\.ateAt/],
+    [[{ ...good, restedAt: 'never' }], /pine-knot-barman\.restedAt/],
+    [[{ ...good, activity: 'asleep', restedAt: 26 * hour }], /pine-knot-barman\.restedAt/],
+    [[{ ...good, stop: -1 }], /pine-knot-barman\.stop/],
+    [[{ ...good, done: 'wash' }], /pine-knot-barman\.done/],
+    [[{ ...good, blocked: { bed: 'soon' } }], /pine-knot-barman\.blocked/],
     [[{ ...good, onShift: 'yes' }], /pine-knot-barman\.onShift/],
     [[{ ...good, errand: 'porch-lamp' }], /pine-knot-barman\.errand/],
     [[{ ...good, activity: 'atErrand', errand: 'porch-lamp' }], /pine-knot-barman\.doneAt/],
@@ -294,4 +337,5 @@ test('invalid residents are rejected by field', () => {
   assert.deepEqual(residents.load([lost], 17 * hour), [good]);
   const forgotten = { ...good, activity: 'atErrand', errand: 'old-job', doneAt: 18 * hour };
   assert.deepEqual(residents.load([forgotten], 17 * hour), [good]);
+  assert.deepEqual(residents.load([{ ...forgotten, errand: 'wash', stop: 1 }], 17 * hour), [good]);
 });
