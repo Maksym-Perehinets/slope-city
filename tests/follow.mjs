@@ -22,9 +22,18 @@ function until(hours) {
   tick();
 }
 
-const browser = await launchBrowser();
-async function open(url, options) {
-  const page = await (await browser.newContext(options)).newPage();
+// Only one page draws, so the test steps need little room between frames.
+const browser = await launchBrowser(20);
+async function open(url, pixels, options) {
+  const context = await browser.newContext(options);
+  // Software graphics needs seconds to start drawing. Only `visible` looks at pixels.
+  if (!pixels)
+    await context.addInitScript(() => {
+      const { prototype } = globalThis.WebGL2RenderingContext;
+      for (const name of ['drawArrays', 'drawElements'])
+        prototype[name] = prototype[name + 'Instanced'] = () => {};
+    });
+  const page = await context.newPage();
   page.setDefaultTimeout(45000);
   page.on('pageerror', (error) => errors.push(error));
   page.on('console', (msg) => msg.type() === 'error' && errors.push(msg.text()));
@@ -67,16 +76,18 @@ const visible = (page) =>
     const parts = [];
     town.scene.getObjectByName(id).children[0].traverse((o) => o.isMesh && parts.push(o));
     const looks = parts.map((part) => part.material);
+    // Software graphics needs minutes for a new shader with lights.
+    let plain;
+    town.scene.traverse((o) => {
+      if (o.material?.type === 'MeshBasicMaterial') plain = o.material.constructor;
+    });
+    const paint = new plain({ color: 0xff00ff, fog: false, toneMapped: false });
     const count = (covered) => {
-      parts.forEach((part, i) => {
-        const paint = (part.material = looks[i].clone());
-        paint.map = null;
-        paint.color.set(0);
-        paint.emissive.set(0xff00ff);
-        paint.fog = false;
-        paint.depthTest = covered;
-        // Drawn last, over everything.
-        paint.transparent = !covered;
+      paint.depthTest = covered;
+      // Drawn last, over everything.
+      paint.transparent = !covered;
+      parts.forEach((part) => {
+        part.material = paint;
         part.renderOrder = covered ? 0 : 999;
       });
       view.draw(town.scene, cam);
@@ -96,32 +107,51 @@ const visible = (page) =>
     return share;
   }, id);
 
-/** Wait until the page shows him where the server has him and the camera rests on him. */
-async function settled(page, url, rest = 1.4) {
+/** Wait until the page shows him where the server has him, and the camera is on him if it follows. */
+async function arrived(page, url, follows = true) {
   const [{ x, y, z }] = (await (await globalThis.fetch(url + 'api/residents')).json()).residents;
   await waitUntil(
     page,
-    async ([id, x, y, z]) => {
+    async ([id, x, y, z, follows]) => {
       const { town, oc } = await import('/src/app/state.ts');
       const root = town.scene.getObjectByName(id);
       const { position } = root;
       const there = Math.hypot(position.x - x, position.y - y, position.z - z) < 0.01;
-      const middle = root.children[0].localToWorld(oc.target.clone().set(0, 1, 0));
-      return there && oc.target.distanceTo(middle) < 0.1;
+      const [body] = root.children;
+      // A page that has not drawn yet still has the old place in its matrices.
+      body.updateWorldMatrix(true, false);
+      const middle = body.localToWorld(oc.target.clone().set(0, 1, 0));
+      return there && (!follows || oc.target.distanceTo(middle) < 0.1);
     },
-    [id, x, y, z],
+    [id, x, y, z, follows],
   );
-  // Seconds for the walls to sink and the angle to change. The page counts at most 0.05 per frame.
-  await page.evaluate(async (rest) => {
-    let last = globalThis.performance.now();
-    while (rest > 0) {
-      const now = await new Promise((done) => globalThis.requestAnimationFrame(done));
-      rest -= Math.min(0.05, Math.max(0, now - last) / 1000);
-      last = now;
+}
+/** Wait until camera and walls rest for some frames, longer than the time between two wall checks. */
+const atRest = (page) =>
+  page.evaluate(async () => {
+    const { cam, oc } = await import('/src/app/state.ts');
+    const { sinking } = await import('/src/app/see-through.ts');
+    const now = () => [...cam.position.toArray(), ...oc.target.toArray(), sinking.sinkHeight.value];
+    let last = now();
+    for (let same = 0; same < 5;) {
+      await new Promise((done) => globalThis.requestAnimationFrame(done));
+      const next = now();
+      same = next.every((value, i) => Math.abs(value - last[i]) < 0.001) ? same + 1 : 0;
+      last = next;
     }
-  }, rest);
+  });
+async function settled(page, url) {
+  await arrived(page, url);
+  await atRest(page);
   return look(page);
 }
+/** End the flight of Show at once. Only the view at its end matters. */
+const landed = (page) =>
+  waitUntil(page, async () => {
+    const { state } = await import('/src/app/state.ts');
+    if (state.tw) state.tw.s = 0;
+    return !state.tw;
+  });
 const FREE = [2, 320, 0, true];
 const between = (a, b) => Math.hypot(...a.map((value, i) => value - b[i]));
 async function ended(page, name) {
@@ -147,9 +177,9 @@ try {
   });
   const url = world.observer;
   const [one, two, still] = await Promise.all([
-    open(url),
-    open(url),
-    open(url, {
+    open(url, true),
+    open(url, false),
+    open(url, false, {
       reducedMotion: 'reduce',
       viewport: { width: 390, height: 844 },
       hasTouch: true,
@@ -160,8 +190,8 @@ try {
 
   // At the bar.
   assert.equal(await pressed(one), 'false');
-  await button(one).click();
   await button(still).click();
+  await button(one).click();
   assert.equal(await pressed(one), 'true');
   let now = await settled(one, url);
   assert.deepEqual([now.floor, now.roof, now.upper], [0, false, false]);
@@ -201,7 +231,7 @@ try {
   };
   for (const [name, end] of Object.entries(endings)) {
     if ((await pressed(one)) === 'false') await button(one).click();
-    const { camera } = await settled(one, url, 0);
+    const { camera } = (await arrived(one, url), await look(one));
     await end();
     if (name === 'inside') {
       assert.equal(await pressed(one), 'false');
@@ -291,7 +321,8 @@ try {
   now = await ended(one, 'bed');
   assert.deepEqual([now.floor, now.roof, now.upper], [null, true, true]);
 
-  assert.equal((await look(still)).floor, 1);
+  now = await settled(still, url);
+  assert.equal(now.floor, 1);
 
   // Show and Follow at every place of his morning.
   for (const [name, hours, floor, least] of [
@@ -307,7 +338,7 @@ try {
     now = await settled(one, url);
     const followed = await visible(one);
     await one.locator('#residentShow').click();
-    await waitUntil(one, async () => !(await import('/src/app/state.ts')).state.tw);
+    await landed(one);
     const shown = await visible(one);
     assert.equal(now.floor, floor, name);
     assert.equal((await look(one)).floor, floor, name);
@@ -316,11 +347,12 @@ try {
 
   // With reduced motion the camera rests while he stays near the middle, and cuts when he leaves it.
   until(37.3);
-  await still.waitForTimeout(1200);
+  await settled(still, url);
   const cameras = new Set();
   for (let step = 0; step < 4; step++) {
     until(37.3 + (0.3 * step) / 60);
-    await still.waitForTimeout(1200);
+    await arrived(still, url, false);
+    await atRest(still);
     const { gap, camera } = await look(still);
     assert(gap <= 2.5);
     cameras.add(camera.join());
@@ -330,9 +362,9 @@ try {
   // Show looks from the back at the front door, so the front wall does not hide him.
   until(37 + 22 / 60);
   await button(one).click();
-  await settled(one, url, 0);
+  await arrived(one, url);
   await one.locator('#residentShow').click();
-  await waitUntil(one, async () => !(await import('/src/app/state.ts')).state.tw);
+  await landed(one);
   assert((await visible(one)) > 0.6);
 
   // Full screen on the phone has the same button.

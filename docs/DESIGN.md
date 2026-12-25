@@ -51,6 +51,7 @@ Read this before a big change. It records what the owner asked for, what was dec
 - The livery sleigh tilts with the snow but the trough stays level so its water looks right. The sleepers hide the gap on the low side.
 - The town horses share one Blender model with two poses. Code tints the coat and uses its own noise for the hair, so the seeded textures and forest stay the same.
 - The townspeople and the barman share one Blender kit. Outfits follow from the existing arm-angle draw, so the seeded forest stays the same.
+- Knees and elbows are rigid parts with a round cap, not skinned meshes, so decorative people still bake together. Each living person costs a few more draw calls.
 - **The mine** is up the west slope. **The antler circle** is in the pines on the east slope.
 - **Visitors** keep the saloon, store and lodge busy: miners on Saturdays, the mail sled weekly, loggers in winter, a fur buyer and a circuit judge. They have no beds in town.
 - All 15 buildings require a [GLB and matching layout](architecture/interiors.md) so missing art cannot silently change collision or floor plans. Replay the recorded draws and texture order to preserve the landscape and palette.
@@ -101,7 +102,7 @@ Lodge 6, store 3, sheriff 2, doctor 2, school 1, livery 1, saloon 3, assay 1, sm
 - Stairs are steep (about 45 degrees).
 - The player can wade into the river.
 - Door leaves are fixed open. There are no door interactions yet.
-- The barman and the player walk through each other. He always sits on the same kitchen chair. His legs have no knees, so they reach under the table.
+- The barman and the player walk through each other. He always sits on the same kitchen chair.
 - Ideas not started: whole-town .glb export, residents besides the barman, interaction (talk, open, pick up), sound, day and night cycle, the mine interior, the inside of the antler circle story.
 
 ## Reference

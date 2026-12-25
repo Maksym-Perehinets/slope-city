@@ -26,28 +26,42 @@ const TEXT: Record<Exclude<Activity, 'toErrand' | 'atErrand'>, string> = {
   toBed: 'Walking to bed',
   idle: 'Taking a rest',
 };
-/** What someone does at one place of an errand. Arms are angles at the shoulders. */
+/** One pose, or two that an arm moves between. */
+type Arm = E.ArmPose | [E.ArmPose, E.ArmPose];
+/** What someone does at one place of an errand. The right arm comes first. */
 interface Task {
   going: string;
   there: string;
-  arms?: [left: number, right: number];
-  /** How far the arms move back and forth. */
-  sway?: number;
+  arms?: [Arm | undefined, Arm | undefined];
   seated?: boolean;
 }
+const ON_TABLE: E.ArmPose = { raise: 0.15, bend: 1.1, across: 0.35 };
+const TO_MOUTH: E.ArmPose = { raise: 1.2, bend: 2, across: 0.95 };
+const WASH: Arm = [
+  { raise: 0.5, bend: 0.5, across: 1.1 },
+  { raise: 0.7, bend: 0.9, across: 1.1 },
+];
+const STIR: Arm = [
+  { raise: 0.3, bend: 0.7, across: 0.35 },
+  { raise: 0.45, bend: 0.6, across: 0.1 },
+];
+const WARM: Arm = { raise: 0.6, bend: 0.6 };
 const ERRANDS: Record<string, Task[]> = {
   'front-door': [{ going: 'Walking to the front door', there: 'Checking the front door' }],
   'porch-lamp': [
-    { going: 'Walking to the porch lamp', there: 'At the porch lamp', arms: [0, -2.7] },
+    {
+      going: 'Walking to the porch lamp',
+      there: 'At the porch lamp',
+      arms: [undefined, { raise: 2.7, bend: 0 }],
+    },
   ],
-  wash: [{ going: 'Going to wash', there: 'Washing', arms: [-1.3, -1.3], sway: 0.3 }],
+  wash: [{ going: 'Going to wash', there: 'Washing', arms: [WASH, WASH] }],
   'kitchen-meal': [
-    { going: 'Walking to the kitchen', there: 'Cooking', arms: [-0.2, -1.1], sway: 0.15 },
+    { going: 'Walking to the kitchen', there: 'Cooking', arms: [STIR, undefined] },
     {
       going: 'Sitting down to eat',
       there: 'Eating in the kitchen',
-      arms: [-1.1, -1.55],
-      sway: 0.4,
+      arms: [[ON_TABLE, TO_MOUTH], ON_TABLE],
       seated: true,
     },
   ],
@@ -55,12 +69,11 @@ const ERRANDS: Record<string, Task[]> = {
     {
       going: 'Getting a cold meal',
       there: 'Eating behind the bar',
-      arms: [-0.2, -1.7],
-      sway: 0.4,
+      arms: [[ON_TABLE, TO_MOUTH], undefined],
     },
   ],
   porch: [{ going: 'Walking to the porch', there: 'Getting some air on the porch' }],
-  stove: [{ going: 'Walking to the stove', there: 'Warming up at the stove', arms: [-1.1, -1.1] }],
+  stove: [{ going: 'Walking to the stove', there: 'Warming up at the stove', arms: [WARM, WARM] }],
 };
 
 function describe({ activity, errand, stop, waiting }: ResidentView): string {
@@ -110,20 +123,27 @@ const CLOCK_JUMP = 45 * 60 * 1000;
 const MOST_POSES = 400;
 /** Metres walked in one full swing of both legs. */
 const STRIDE = 1.3;
-const SWING = 0.55;
 /** Radians per second of arms at work. */
-const SWAY = 3;
-/** The hips of someone on a chair are this much lower. The legs reach under the table. */
-const SEAT_DROP = 0.35;
-const SEATED_LEG = -1.25;
-/** Middle of a body that lies on the mattress. */
-const BED_HEIGHT = 0.74;
-const HALF_LENGTH = 0.92;
+const PACE = 3;
+/** Tops of a saloon chair and of a mattress above the floor. */
+const SEAT = 0.46;
+const BED = 0.59;
 /** The same cloth as on the beds. */
 const BLANKET = 'flat:#b8a888';
 const BOWL = 'flat:#8a5a34';
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+
+/** The arm at `t`, from 0 to 1 between its two poses. */
+function armAt(arm: Arm | undefined, t: number): E.ArmPose | undefined {
+  if (!Array.isArray(arm)) return arm;
+  const [a, b] = arm;
+  return {
+    raise: mix(a.raise, b.raise, t),
+    bend: mix(a.bend, b.bend, t),
+    across: mix(a.across ?? 0, b.across ?? 0, t),
+  };
+}
 
 /** Where someone is at `time`. Drops the poses that are over. */
 function poseAt(poses: Pose[], time: number): Pose {
@@ -150,7 +170,8 @@ function addResident(first: ResidentView) {
   // The outer group stands and turns. The figure inside it swings and lies down.
   const root = E.grp(st.scene);
   root.name = first.id;
-  const { group: body, legs, arms } = E.figure(root, 0, 0, 0, 0, BARMAN);
+  const figure = E.figure(root, 0, 0, 0, 0, BARMAN);
+  const { group: body } = figure;
   body.traverse((part) => {
     if (!(part instanceof Mesh)) return;
     // Shadows are drawn once per view, so his would stay behind.
@@ -163,7 +184,7 @@ function addResident(first: ResidentView) {
   const bowl = E.add(root, E.cyl(0.13, 0.08, 0.07, 8, BOWL), 0, 0.785, 0.5);
   let working = 0;
   let phase = 0;
-  let swing = 0;
+  let stride = 0;
   const floorAt = (y: number) =>
     Math.min((building.o.fl ?? 1) - 1, Math.floor((y - building.y + 0.6) / building.o.h!));
 
@@ -209,19 +230,18 @@ function addResident(first: ResidentView) {
       root.rotation.y = pose.heading;
       blanket.visible = asleep;
       bowl.visible = seated;
-      body.rotation.x = asleep ? -Math.PI / 2 : 0;
-      body.position.set(0, asleep ? BED_HEIGHT : seated ? -SEAT_DROP : 0, asleep ? HALF_LENGTH : 0);
       // Large moves are a fast clock or a jump. Keep the legs readable.
       phase += Math.min(0.6, (moved / STRIDE) * Math.PI * 2);
-      swing = mix(swing, !asleep && !reduce && moved > 0 ? SWING : 0, Math.min(1, seconds * 8));
-      const angle = Math.sin(phase) * swing;
-      if (!paused && !reduce) working += seconds * SWAY;
-      const sway = Math.sin(working) * (task?.sway ?? 0);
-      legs.forEach((leg, i) => (leg.rotation.x = seated ? SEATED_LEG : i ? -angle : angle));
-      arms.forEach((arm, i) => {
-        // The left hand of someone who eats stays on the table.
-        if (task?.arms) arm.rotation.x = task.arms[i] + (i || !seated ? sway : 0);
-        else arm.rotation.x = i ? angle : -angle;
+      stride = mix(stride, !asleep && !reduce && moved > 0 ? 1 : 0, Math.min(1, seconds * 8));
+      if (!paused && !reduce) working += seconds * PACE;
+      const t = (1 - Math.cos(working)) / 2;
+      E.poseFigure(figure, {
+        phase,
+        stride,
+        asleep,
+        seat: seated ? SEAT : undefined,
+        bed: asleep ? BED : undefined,
+        arms: task?.arms && [armAt(task.arms[0], t), armAt(task.arms[1], t)],
       });
       const cut = st.ins?.mode === 'cut' && st.ins.p === building ? st.ins.fl : Infinity;
       root.visible = floorAt(pose.y) <= cut;

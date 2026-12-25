@@ -159,13 +159,21 @@ try {
   await agree([one, two], world.observer);
   for (const page of [one, two]) {
     const { visible, drop } = await drawn(page);
-    assert(visible && drop < -0.3, `not seated: ${drop}`);
+    assert(visible && drop < -0.2, `not seated: ${drop}`);
     assert.deepEqual(await needs(page), ['A bit hungry', 'A bit tired']);
   }
   until(19 + 10 / 60);
   await status(one, 'Barman · Behind the bar');
   await agree([one, two], world.observer);
-  assert.equal((await drawn(one)).drop, 0);
+  // His legs come to rest just after the last step.
+  await waitUntil(
+    one,
+    async (id) => {
+      const { town } = await import('/src/app/state.ts');
+      return Math.abs(town.scene.getObjectByName(id).children[0].position.y) < 0.01;
+    },
+    id,
+  );
   assert.deepEqual(await needs(one), ['Full', 'A bit tired']);
 
   // Closing and the way to bed, on both pages. The upper floor hides him until he is there.
